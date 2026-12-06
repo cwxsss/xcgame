@@ -1502,7 +1502,7 @@
   max-width: 42px;
 }
 
-@media (max-width: 680px) {
+@media (max-width: 680px), (max-height: 540px) {
   .rk-arena {
     gap: 5px;
   }
@@ -1668,6 +1668,34 @@
   .rk-table-drop-pad {
     min-height: 32px;
     font-size: 11px;
+  }
+}
+
+@media (max-height: 540px) and (orientation: landscape) {
+  .rk-felt-table {
+    min-height: 120px;
+    max-height: 44dvh;
+  }
+
+  .rk-rack-top {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .rk-rack-actions {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 5px;
+  }
+
+  .rk-rack-actions .mg-btn {
+    padding: 4px 10px;
+  }
+
+  .rk-rack-row-ledge,
+  .rk-rack-row-ledge.rk-rack-compact-grid {
+    grid-template-columns: repeat(14, minmax(0, 1fr));
   }
 }
 

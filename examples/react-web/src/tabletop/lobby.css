@@ -1221,7 +1221,7 @@ a {
   text-decoration: none;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 760px), (max-height: 540px) {
   body.tt-in-game .tt-site-header,
   body.tt-in-game .tt-room-header.is-compact {
     display: none;
