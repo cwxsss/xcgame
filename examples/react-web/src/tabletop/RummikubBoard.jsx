@@ -535,9 +535,11 @@ export function RummikubBoard({
                     </button>
                   )}
                 </div>
-                <small className="rk-meld-badge">
-                  {valid ? `${res.score}分` : '未成组'}
-                </small>
+                {(!valid || (!me.brokenIce && gIdx >= G.table.length)) && (
+                  <small className="rk-meld-badge">
+                    {valid ? `${res.score}分` : '未成组'}
+                  </small>
+                )}
               </div>
             );
           })}
