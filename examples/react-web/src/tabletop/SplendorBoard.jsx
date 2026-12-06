@@ -1030,6 +1030,19 @@ function SplendorTable({
             <div
               className={`splendor-mobile-confirm-row${selected ? ' is-card-action' : ''}`}
             >
+              {selected && isSelectedMarket && (
+                <button
+                  type="button"
+                  className="is-reserve"
+                  disabled={!canReserve}
+                  onClick={() => {
+                    moves.reserveCard(selected.tier, selected.index);
+                    setSelected(null);
+                  }}
+                >
+                  预留
+                </button>
+              )}
               <button
                 type="button"
                 className="is-cancel"
@@ -1099,36 +1112,21 @@ function SplendorTable({
                 )}
               </span>
               {selected ? (
-                <>
-                  <button
-                    type="button"
-                    className="is-confirm"
-                    disabled={!canChooseAction || !selectedPayment}
-                    onClick={() => {
-                      moves.buyCard(
-                        selected.source,
-                        selected.tier,
-                        selected.index,
-                      );
-                      setSelected(null);
-                    }}
-                  >
-                    购买
-                  </button>
-                  {isSelectedMarket && (
-                    <button
-                      type="button"
-                      className="is-reserve"
-                      disabled={!canReserve}
-                      onClick={() => {
-                        moves.reserveCard(selected.tier, selected.index);
-                        setSelected(null);
-                      }}
-                    >
-                      预留
-                    </button>
-                  )}
-                </>
+                <button
+                  type="button"
+                  className="is-confirm"
+                  disabled={!canChooseAction || !selectedPayment}
+                  onClick={() => {
+                    moves.buyCard(
+                      selected.source,
+                      selected.tier,
+                      selected.index,
+                    );
+                    setSelected(null);
+                  }}
+                >
+                  购买
+                </button>
               ) : (
                 <button
                   type="button"
