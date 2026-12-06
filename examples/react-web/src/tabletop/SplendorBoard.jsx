@@ -93,6 +93,9 @@ export function SplendorBoard({
   onAcceptSwap,
   onSeatSwapped,
   onVoteAbandon,
+  onRename,
+  onRefreshRoom,
+  serverPlayers,
   seatBusy = false,
 }) {
   const [chosen, setChosen] = useState([]);
@@ -115,13 +118,16 @@ export function SplendorBoard({
     )
     .filter(Boolean)
     .at(-1);
+  const effectiveMatchData = serverPlayers?.length ? serverPlayers : matchData;
   const name = (id) =>
     bots.includes(id)
       ? `AI 玩家 ${Number(id) + 1}`
-      : (matchData?.find(({ id: seat }) => String(seat) === id)?.name ??
+      : (effectiveMatchData?.find(({ id: seat }) => String(seat) === id)?.name ??
         `座位 ${Number(id) + 1}`);
   const occupied = (id) =>
-    Boolean(matchData?.find(({ id: seat }) => String(seat) === id)?.name);
+    Boolean(
+      effectiveMatchData?.find(({ id: seat }) => String(seat) === id)?.name,
+    );
   const canAct = isActive && isConnected && !ctx.gameover;
   const ownTurn =
     started && canAct && String(ctx.currentPlayer) === String(playerID)
@@ -170,14 +176,19 @@ export function SplendorBoard({
     if (ctx.gameover) setShowResults(true);
   }, [ctx.gameover]);
 
+  const lastRefreshedSwapRef = useRef(null);
   useEffect(() => {
     if (started || !G.lastSeatSwap?.seq) return;
     const { a, b, seq } = G.lastSeatSwap;
+    if (lastRefreshedSwapRef.current !== seq) {
+      lastRefreshedSwapRef.current = seq;
+      onRefreshRoom?.();
+    }
     const currentId = String(playerID);
     if (currentId !== a && currentId !== b) return;
     const nextId = currentId === a ? b : a;
     onSeatSwapped?.(nextId, seq);
-  }, [G.lastSeatSwap, started, playerID, onSeatSwapped]);
+  }, [G.lastSeatSwap, started, playerID, onSeatSwapped, onRefreshRoom]);
 
   useEffect(() => {
     setChosen([]);
@@ -321,8 +332,9 @@ export function SplendorBoard({
         onSelectSeat={onSelectSeat}
         onAcceptSwap={onAcceptSwap}
         onVoteAbandon={onVoteAbandon}
+        onRename={onRename}
         seatBusy={seatBusy}
-        matchData={matchData}
+        matchData={effectiveMatchData}
       />
       {ctx.gameover && !showResults && (
         <div className="splendor-result-reopen">
@@ -773,11 +785,25 @@ function MobileLobby({
   onSelectSeat,
   onAcceptSwap,
   onVoteAbandon,
+  onRename,
   seatBusy,
   matchData,
 }) {
+  const [editingName, setEditingName] = useState(false);
+  const [draftName, setDraftName] = useState('');
   const swap = G.seatSwap;
   const myId = String(playerID);
+  const isMyReady = Boolean(G.ready[Number(playerID)]);
+  useEffect(() => {
+    if (isMyReady) setEditingName(false);
+  }, [isMyReady]);
+
+  async function submitRename(event) {
+    event.preventDefault();
+    if (!onRename || !draftName.trim() || seatBusy) return;
+    const ok = await onRename(draftName);
+    if (ok) setEditingName(false);
+  }
   return (
     <div className="splendor-mobile-lobby">
       <div className="splendor-mobile-status">
@@ -863,10 +889,51 @@ function MobileLobby({
                     换座
                   </button>
                 )}
+                {isSelf && !isMyReady && onRename && !editingName && (
+                  <button
+                    type="button"
+                    className="splendor-seat-swap-btn"
+                    disabled={seatBusy}
+                    onClick={() => {
+                      setDraftName(name(player.id));
+                      setEditingName(true);
+                    }}
+                    title="准备前修改我的昵称"
+                  >
+                    改名
+                  </button>
+                )}
               </span>
             );
           })}
         </div>
+        {editingName && !isMyReady && (
+          <form className="splendor-rename-row" onSubmit={submitRename}>
+            <input
+              value={draftName}
+              onChange={(event) => setDraftName(event.target.value)}
+              placeholder="输入新昵称"
+              maxLength={20}
+              required
+              autoFocus
+            />
+            <button
+              type="submit"
+              className="is-save"
+              disabled={seatBusy || !draftName.trim()}
+            >
+              保存
+            </button>
+            <button
+              type="button"
+              className="is-cancel"
+              disabled={seatBusy}
+              onClick={() => setEditingName(false)}
+            >
+              取消
+            </button>
+          </form>
+        )}
         {swap && (
           <div className="splendor-swap-banner" role="status">
             {swap.to === myId ? (
@@ -995,6 +1062,7 @@ function SplendorTable({
   onSelectSeat,
   onAcceptSwap,
   onVoteAbandon,
+  onRename,
   seatBusy,
   matchData,
 }) {
@@ -1043,6 +1111,7 @@ function SplendorTable({
         onSelectSeat={onSelectSeat}
         onAcceptSwap={onAcceptSwap}
         onVoteAbandon={onVoteAbandon}
+        onRename={onRename}
         seatBusy={seatBusy}
         matchData={matchData}
       />

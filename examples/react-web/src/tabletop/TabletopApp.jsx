@@ -662,6 +662,29 @@ function Room({ room }) {
     }
   }
 
+  async function renamePlayer(nextName) {
+    const trimmed = typeof nextName === 'string' ? nextName.trim() : '';
+    if (busy || !seat || !trimmed || room.game !== 'splendor') return false;
+    setBusy(true);
+    setError('');
+    try {
+      await request(`${roomPath(room)}/rename`, {
+        playerID: seat.playerID,
+        credentials: seat.credentials,
+        playerName: trimmed,
+      });
+      saveNickname(trimmed);
+      setName(trimmed);
+      setRetry((value) => value + 1);
+      return true;
+    } catch (cause) {
+      setError(cause.message);
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function voteAbandon(agree) {
     if (busy || !seat || room.game !== 'splendor') return;
     setBusy(true);
@@ -1040,6 +1063,9 @@ function Room({ room }) {
                     onAcceptSwap: waiting ? acceptSwap : undefined,
                     onSeatSwapped: handleSeatSwapped,
                     onVoteAbandon: voteAbandon,
+                    onRename: renamePlayer,
+                    onRefreshRoom: () => setRetry((value) => value + 1),
+                    serverPlayers: info?.players,
                     seatBusy: busy,
                   }
                 : {})}

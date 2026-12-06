@@ -3696,6 +3696,48 @@
   color: #fde68a;
 }
 
+/* 准备界面内联修改昵称行 */
+.splendor-rename-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 9px;
+  border: 1px solid rgba(228, 184, 91, 0.4);
+  background: rgba(8, 22, 19, 0.8);
+}
+
+.splendor-rename-row input {
+  flex: 1 1 0;
+  min-width: 0;
+  border: 1px solid rgba(228, 184, 91, 0.45);
+  border-radius: 6px;
+  background: rgba(6, 17, 15, 0.92);
+  color: #fff8e8;
+  padding: 5px 8px;
+  font-size: 13px;
+}
+
+.splendor-rename-row button {
+  flex: 0 0 auto;
+  border: 0;
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.splendor-rename-row button.is-save {
+  background: linear-gradient(180deg, #22c55e, #15803d);
+  color: #ffffff;
+}
+
+.splendor-rename-row button.is-cancel {
+  background: rgba(255, 255, 255, 0.16);
+  color: #fde68a;
+}
+
 /* 大厅准备卡片 */
 .splendor-mobile-lobby-card {
   border: 1px solid rgba(228, 184, 91, 0.45);

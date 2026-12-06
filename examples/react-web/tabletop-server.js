@@ -425,6 +425,59 @@ function clearSeatMetadata(seat) {
   return cleared;
 }
 
+async function renameMatchPlayer(ctx, gameName, matchID) {
+  const { playerID, credentials, playerName } = ctx.request.body ?? {};
+  const trimmed = typeof playerName === 'string' ? playerName.trim() : '';
+  if (
+    typeof playerID !== 'string' ||
+    !/^\d+$/.test(playerID) ||
+    !trimmed ||
+    trimmed.length > 20
+  ) {
+    ctx.throw(400, '昵称长度需在 1–20 个字符之间');
+  }
+  const { metadata, state } = await server.db.fetch(matchID, {
+    metadata: true,
+    state: true,
+  });
+  if (metadata?.gameName !== gameName || !state) ctx.throw(404);
+  if (!isWaiting(gameName, state.G)) {
+    ctx.throw(409, '游戏已经开始，不能修改昵称');
+  }
+  if (state.G.ready?.[Number(playerID)]) {
+    ctx.throw(409, '已准备状态下不能修改昵称');
+  }
+  if (
+    !(await server.auth.authenticateCredentials({
+      playerID,
+      credentials,
+      metadata,
+    }))
+  ) {
+    ctx.throw(403, 'Invalid credentials');
+  }
+
+  const nextMetadata = {
+    ...metadata,
+    players: {
+      ...metadata.players,
+      [playerID]: {
+        ...metadata.players[playerID],
+        name: trimmed,
+      },
+    },
+  };
+  await server.db.setMetadata(matchID, nextMetadata);
+  server.transport.createTransportAPI(matchID).sendAll({
+    type: 'matchData',
+    args: [
+      matchID,
+      publicMatchData(matchID, nextMetadata, state).players,
+    ],
+  });
+  ctx.body = { ok: true, name: trimmed };
+}
+
 async function voteSplendorAbandon(ctx, matchID) {
   const { playerID, credentials, agree } = ctx.request.body ?? {};
   if (typeof playerID !== 'string' || !/^\d+$/.test(playerID)) {
@@ -800,6 +853,13 @@ server.app.use(async (ctx, next) => {
     // Keeping an occupied seat bound to its credentials also enables reconnects.
     if (ctx.method === 'POST' && action === 'join') {
       return server.transport.getMatchQueue(matchID).add(handleRoom);
+    }
+    if (ctx.method === 'POST' && action === 'rename') {
+      return parseRoomRequest(ctx, () =>
+        server.transport
+          .getMatchQueue(matchID)
+          .add(() => renameMatchPlayer(ctx, gameName, matchID)),
+      );
     }
     if (
       ctx.method === 'POST' &&
