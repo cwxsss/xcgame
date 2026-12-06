@@ -601,7 +601,7 @@ export function VoicePanel({ gameName, matchID, playerID, credentials, onSeatRep
           }
         }
       }
-      if (modeRef.current !== 'push' || speakingRef.current) return;
+      if (speakingRef.current) return;
       if (!joinedRef.current) {
         pendingTalkRef.current = true;
         void join();
@@ -616,7 +616,6 @@ export function VoicePanel({ gameName, matchID, playerID, credentials, onSeatRep
 
   const stopTalking = useCallback(
     (event) => {
-      if (modeRef.current !== 'push') return;
       event?.preventDefault();
       if (
         event?.pointerId !== undefined &&
@@ -750,54 +749,10 @@ export function VoicePanel({ gameName, matchID, playerID, credentials, onSeatRep
     >
       {!expanded ? (
         <>
-          <div className="voice-quick-controls" aria-label="快速语音控制">
-            <div
-              className="voice-quick-status"
-              role="status"
-              aria-live="polite"
-            >
-              <span
-                className={`voice-quick-status-dot voice-status-${connectionState}`}
-                aria-hidden="true"
-              />
-              <span>
-                {voiceActivityLabel}
-              </span>
-            </div>
-            <div
-              className="voice-quick-mode"
-              role="group"
-              aria-label="选择说话方式"
-            >
+          {joined && (
+            <div className="voice-quick-controls is-floating-talk" aria-label="快速开麦控制">
               <button
-                className={mode === 'toggle' ? 'is-selected' : ''}
-                type="button"
-                aria-pressed={mode === 'toggle'}
-                onClick={() => changeMode('toggle')}
-              >
-                持续
-              </button>
-              <button
-                className={mode === 'push' ? 'is-selected' : ''}
-                type="button"
-                aria-pressed={mode === 'push'}
-                onClick={() => changeMode('push')}
-              >
-                按住
-              </button>
-            </div>
-            {mode === 'toggle' ? (
-              <button
-                className={`voice-quick-action ${micEnabled ? 'is-live' : ''}`}
-                type="button"
-                aria-pressed={micEnabled}
-                onClick={toggleMicrophone}
-              >
-                {micEnabled ? '关麦' : joined ? '开麦' : '加入开麦'}
-              </button>
-            ) : (
-              <button
-                className={`voice-quick-talk ${speaking ? 'is-live' : ''}`}
+                className={`voice-quick-talk ${speaking || micEnabled ? 'is-live' : ''}`}
                 type="button"
                 aria-label="按住说话，松开结束"
                 onPointerDown={startTalking}
@@ -821,33 +776,30 @@ export function VoicePanel({ gameName, matchID, playerID, credentials, onSeatRep
                 onBlur={stopTalking}
                 onContextMenu={(event) => event.preventDefault()}
               >
-                {speaking ? '松开结束' : joined ? '按住说话' : '按住加入'}
+                {speaking ? '🎙️ 松开闭麦' : '🎙️ 按住说话'}
               </button>
-            )}
-            {joined && audioBlocked && (
-              <button
-                className="voice-quick-join"
-                type="button"
-                onClick={unlockRemoteAudio}
-              >
-                恢复收听
-              </button>
-            )}
-          </div>
+              {audioBlocked && (
+                <button
+                  className="voice-quick-join"
+                  type="button"
+                  onClick={unlockRemoteAudio}
+                >
+                  恢复收听
+                </button>
+              )}
+            </div>
+          )}
           <button
             ref={launcherRef}
-            className={`voice-launcher ${micEnabled ? 'is-live' : ''}`}
+            className={`voice-launcher is-icon-only ${micEnabled || speaking ? 'is-live' : ''}`}
             type="button"
+            title={joined ? `房间语音（${connectionLabel}）` : '打开房间语音'}
             aria-label="打开房间语音控制"
             aria-expanded={false}
             onClick={() => setExpanded(true)}
           >
             <span className="voice-launcher-icon" aria-hidden="true">
-              {micEnabled ? '🎙️' : '🔊'}
-            </span>
-            <span className="voice-launcher-copy">
-              <strong>语音</strong>
-              <span>{joined ? connectionLabel : '点击打开'}</span>
+              {micEnabled || speaking ? '🎙️' : '🔊'}
             </span>
             <span
               className={`voice-launcher-status voice-status-${connectionState}`}
@@ -885,30 +837,34 @@ export function VoicePanel({ gameName, matchID, playerID, credentials, onSeatRep
             {voiceActivityLabel}
           </p>
 
+          <div className="voice-toolbar">
+            <label className="voice-mode-label" htmlFor="voice-mode">
+              说话方式
+            </label>
+            <select
+              id="voice-mode"
+              className="voice-mode-select"
+              value={mode}
+              onChange={(event) => changeMode(event.target.value)}
+            >
+              <option value="toggle">持续说话（点击开关/按住）</option>
+              <option value="push">按住说话</option>
+            </select>
+          </div>
+
           {!joined ? (
             <button
               className="voice-primary-button"
               type="button"
-              onClick={join}
+              onClick={() => {
+                if (mode === 'toggle') pendingToggleRef.current = true;
+                void join();
+              }}
             >
-              加入语音
+              加入开麦
             </button>
           ) : (
             <>
-              <div className="voice-toolbar">
-                <label className="voice-mode-label" htmlFor="voice-mode">
-                  说话方式
-                </label>
-                <select
-                  id="voice-mode"
-                  className="voice-mode-select"
-                  value={mode}
-                  onChange={(event) => changeMode(event.target.value)}
-                >
-                  <option value="toggle">持续开麦（点击开关）</option>
-                  <option value="push">按住说话</option>
-                </select>
-              </div>
 
               {mode === 'toggle' ? (
                 <button

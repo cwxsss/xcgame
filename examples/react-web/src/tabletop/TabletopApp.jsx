@@ -399,11 +399,6 @@ function Home() {
   }
 
   function selectGame(key) {
-    const path = configurationPath(key);
-    if (path) {
-      window.location.assign(path);
-      return;
-    }
     setGame(key);
     if (game !== key) setCount(games[key].counts[0]);
     setError('');
@@ -557,7 +552,11 @@ function Home() {
                       <strong>{item.title}</strong>
                       <span className="tt-game-desc">{item.description}</span>
                       <span className="tt-game-status">
-                        {path ? '进入配置 →' : selected ? '右侧直接开房' : '点击选择'}
+                        {selected
+                          ? path
+                            ? '右侧进入游戏'
+                            : '右侧直接开房'
+                          : '点击选择'}
                       </span>
                     </span>
                   </button>
@@ -585,28 +584,48 @@ function Home() {
               </div>
             </div>
 
-            <div className="tt-dock-tabs" role="tablist">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={panelTab === 'create'}
-                className={panelTab === 'create' ? 'is-active' : ''}
-                onClick={() => setPanelTab('create')}
-              >
-                创建房间
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={panelTab === 'join'}
-                className={panelTab === 'join' ? 'is-active' : ''}
-                onClick={() => setPanelTab('join')}
-              >
-                加入房间
-              </button>
-            </div>
+            {(() => {
+              const dockPath = configurationPath(game);
+              if (dockPath) {
+                return (
+                  <div className="tt-panel tt-dock-form">
+                    <p className="tt-notice">
+                      {games[game].description}
+                    </p>
+                    <button
+                      type="button"
+                      className="tt-button tt-primary"
+                      onClick={() => window.location.assign(dockPath)}
+                    >
+                      进入「{games[game].title}」游戏 →
+                    </button>
+                  </div>
+                );
+              }
+              return (
+                <>
+                  <div className="tt-dock-tabs" role="tablist">
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={panelTab === 'create'}
+                      className={panelTab === 'create' ? 'is-active' : ''}
+                      onClick={() => setPanelTab('create')}
+                    >
+                      创建房间
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={panelTab === 'join'}
+                      className={panelTab === 'join' ? 'is-active' : ''}
+                      onClick={() => setPanelTab('join')}
+                    >
+                      加入房间
+                    </button>
+                  </div>
 
-            {panelTab === 'create' ? (
+                  {panelTab === 'create' ? (
               <form className="tt-panel tt-dock-form" id="create-room" onSubmit={create}>
                 <label>
                   你的昵称
@@ -689,6 +708,9 @@ function Home() {
                 )}
               </form>
             )}
+                </>
+              );
+            })()}
           </aside>
         )}
       </div>

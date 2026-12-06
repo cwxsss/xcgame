@@ -249,6 +249,40 @@
   background: #d9f4e7;
 }
 
+.voice-launcher.is-icon-only {
+  height: 46px;
+  min-height: 46px;
+  padding: 0;
+  width: 46px;
+  justify-content: center;
+  position: relative;
+}
+
+.voice-launcher.is-icon-only .voice-launcher-icon {
+  height: 36px;
+  width: 36px;
+  font-size: 1.15rem;
+}
+
+.voice-launcher.is-icon-only .voice-launcher-status {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  margin: 0;
+}
+
+.voice-quick-controls.is-floating-talk {
+  border-radius: 999px;
+  padding: 4px 6px;
+}
+
+.voice-quick-controls.is-floating-talk .voice-quick-talk {
+  border-radius: 999px;
+  min-height: 36px;
+  padding: 0 13px;
+  font-size: 0.82rem;
+}
+
 .voice-launcher-copy {
   align-items: flex-start;
   display: flex;

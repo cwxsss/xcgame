@@ -386,3 +386,234 @@ export const Rummikub = {
     };
   },
 };
+
+/**
+ * 智能理牌：从手牌中找出可打出的合法牌组（以及破冰后可拼接到桌面牌组的散牌），
+ * 返回 { nextTable, remainingHand, playedCount, newScore, message }
+ */
+export function smartArrangePlay(hand, currentTable = [], brokenIce = false) {
+  const tiles = Array.isArray(hand) ? [...hand] : [];
+  const baseTable = Array.isArray(currentTable)
+    ? currentTable.map((g) => [...g])
+    : [];
+
+  if (tiles.length === 0) {
+    return {
+      nextTable: baseTable,
+      remainingHand: [],
+      playedCount: 0,
+      newScore: 0,
+      message: '手牌为空',
+    };
+  }
+
+  // 构建可复用的候选生成器（针对当前剩余手牌，最多跑两轮以支持两副相同牌）
+  function findBestMelds(poolTiles, preferScoreForIce) {
+    const normals = poolTiles.filter((t) => !t.joker);
+    const jokers = poolTiles.filter((t) => t.joker);
+    const candidates = [];
+
+    // 1. 顺子候选：按颜色分组
+    for (const color of TILE_COLORS) {
+      const byNum = new Map();
+      for (const t of normals) {
+        if (t.color === color && !byNum.has(t.num)) {
+          byNum.set(t.num, t);
+        }
+      }
+      if (byNum.size === 0) continue;
+      for (let start = 1; start <= 11; start++) {
+        for (let end = start + 2; end <= 13; end++) {
+          const group = [];
+          let missing = 0;
+          let sum = 0;
+          for (let n = start; n <= end; n++) {
+            sum += n;
+            if (byNum.has(n)) {
+              group.push(byNum.get(n));
+            } else {
+              missing++;
+            }
+          }
+          if (missing <= jokers.length && group.length >= 1) {
+            const full = [...group, ...jokers.slice(0, missing)];
+            const analyzed = analyzeMeld(full);
+            if (analyzed) {
+              candidates.push({
+                tiles: analyzed.sorted,
+                ids: analyzed.sorted.map((t) => t.id),
+                score: analyzed.score,
+                count: analyzed.sorted.length,
+                jokerCount: missing,
+              });
+            }
+          }
+        }
+      }
+    }
+
+    // 2. 群组候选：按数字分组
+    for (let num = 1; num <= 13; num++) {
+      const byColor = [];
+      const seenColor = new Set();
+      for (const t of normals) {
+        if (t.num === num && !seenColor.has(t.color)) {
+          seenColor.add(t.color);
+          byColor.push(t);
+        }
+      }
+      if (byColor.length === 0) continue;
+      const maxMask = 1 << byColor.length;
+      for (let mask = 1; mask < maxMask; mask++) {
+        const picked = [];
+        for (let i = 0; i < byColor.length; i++) {
+          if (mask & (1 << i)) picked.push(byColor[i]);
+        }
+        const needJoker = Math.max(0, 3 - picked.length);
+        if (needJoker <= jokers.length && picked.length + needJoker <= 4) {
+          const full = [...picked, ...jokers.slice(0, needJoker)];
+          const analyzed = analyzeMeld(full);
+          if (analyzed) {
+            candidates.push({
+              tiles: analyzed.sorted,
+              ids: analyzed.sorted.map((t) => t.id),
+              score: analyzed.score,
+              count: analyzed.sorted.length,
+              jokerCount: needJoker,
+            });
+          }
+        }
+      }
+    }
+
+    // 排序：少用鬼牌优先，张数多/分数高优先
+    candidates.sort((a, b) => {
+      if (preferScoreForIce) {
+        return b.score - a.score || b.count - a.count || a.jokerCount - b.jokerCount;
+      }
+      return (
+        a.jokerCount - b.jokerCount ||
+        b.count - a.count ||
+        b.score - a.score
+      );
+    });
+
+    let bestMelds = [];
+    let bestCount = 0;
+    let bestScore = 0;
+    let steps = 0;
+    const usedIds = new Set();
+
+    function dfs(idx, curMelds, curCount, curScore) {
+      if (++steps > 6000) return;
+      const better = preferScoreForIce
+        ? curScore >= 30 &&
+          (bestScore < 30 ||
+            curCount > bestCount ||
+            (curCount === bestCount && curScore > bestScore))
+        : curCount > bestCount ||
+          (curCount === bestCount && curScore > bestScore);
+
+      if (better) {
+        bestMelds = [...curMelds];
+        bestCount = curCount;
+        bestScore = curScore;
+      }
+
+      for (let i = idx; i < candidates.length; i++) {
+        const cand = candidates[i];
+        let conflict = false;
+        for (const id of cand.ids) {
+          if (usedIds.has(id)) {
+            conflict = true;
+            break;
+          }
+        }
+        if (conflict) continue;
+
+        for (const id of cand.ids) usedIds.add(id);
+        curMelds.push(cand.tiles);
+        dfs(i + 1, curMelds, curCount + cand.count, curScore + cand.score);
+        curMelds.pop();
+        for (const id of cand.ids) usedIds.delete(id);
+      }
+    }
+
+    dfs(0, [], 0, 0);
+    return { melds: bestMelds, count: bestCount, score: bestScore };
+  }
+
+  let workingHand = [...tiles];
+  const addedMelds = [];
+  let newScore = 0;
+
+  // 跑两轮以支持两副牌中出现两套相同牌组
+  for (let round = 0; round < 2; round++) {
+    const res = findBestMelds(workingHand, !brokenIce && newScore < 30);
+    if (res.melds.length === 0) break;
+    const used = new Set(res.melds.flat().map((t) => t.id));
+    addedMelds.push(...res.melds);
+    newScore += res.score;
+    workingHand = workingHand.filter((t) => !used.has(t.id));
+  }
+
+  // 如果未破冰且凑出的独立牌组总分 < 30，说明无法破冰
+  if (!brokenIce && newScore < 30) {
+    return {
+      nextTable: baseTable,
+      remainingHand: tiles,
+      playedCount: 0,
+      newScore,
+      message:
+        addedMelds.length > 0
+          ? `手牌可成组仅 ${newScore} 分，不足 30 分暂无法破冰`
+          : '当前手牌暂无可成组的牌型',
+    };
+  }
+
+  const nextTable = [...baseTable, ...addedMelds];
+
+  // 已破冰时，尝试把剩余单张牌拼接到桌面已有牌组上
+  if (brokenIce && workingHand.length > 0) {
+    let changed = true;
+    while (changed) {
+      changed = false;
+      for (let hIdx = 0; hIdx < workingHand.length; hIdx++) {
+        const tile = workingHand[hIdx];
+        if (tile.joker) continue; // 不主动把鬼牌单张乱贴
+        let mergedInto = false;
+        for (let gIdx = 0; gIdx < nextTable.length; gIdx++) {
+          const analyzed = analyzeMeld([...nextTable[gIdx], tile]);
+          if (analyzed) {
+            nextTable[gIdx] = analyzed.sorted;
+            workingHand.splice(hIdx, 1);
+            newScore += analyzed.score;
+            changed = true;
+            mergedInto = true;
+            break;
+          }
+        }
+        if (mergedInto) break;
+      }
+    }
+  }
+
+  const playedCount = tiles.length - workingHand.length;
+  if (playedCount === 0) {
+    return {
+      nextTable: baseTable,
+      remainingHand: tiles,
+      playedCount: 0,
+      newScore: 0,
+      message: '当前手牌暂无可打出的牌型',
+    };
+  }
+
+  return {
+    nextTable,
+    remainingHand: workingHand,
+    playedCount,
+    newScore,
+    message: `已智能预打出 ${playedCount} 张牌（共 ${addedMelds.length} 组），请确认或微调`,
+  };
+}
