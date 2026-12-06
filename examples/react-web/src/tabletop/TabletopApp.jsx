@@ -54,6 +54,7 @@ const games = {
   gomoku: {
     title: '五子棋',
     kind: '经典棋类',
+    category: 'board',
     symbol: '●',
     counts: [2],
     description: '黑白双方轮流落子，率先在横、竖或斜向连成五子者获胜。',
@@ -64,6 +65,7 @@ const games = {
   xiangqi: {
     title: '中国象棋',
     kind: '经典棋类',
+    category: 'board',
     symbol: '帥',
     counts: [2],
     description: '楚河汉界双雄对弈，完整规则校验，支持将军提示与悔棋认输。',
@@ -74,6 +76,7 @@ const games = {
   codenames: {
     title: '行动代号',
     kind: '组队猜词',
+    category: 'party',
     symbol: '🕵️',
     counts: [4, 5, 6, 7, 8],
     description: '红蓝双队队长给词提示，队员默契破译所有代号，小心避开刺客。',
@@ -84,6 +87,7 @@ const games = {
   'love-letter': {
     title: '情书',
     kind: '推理卡牌',
+    category: 'party',
     symbol: '💌',
     counts: [2, 3, 4],
     description: '16 张宫廷角色牌快速博弈，猜身份、比大小，把情书送达公主手中。',
@@ -94,6 +98,7 @@ const games = {
   rummikub: {
     title: '拉密（以色列麻将）',
     kind: '数字组合',
+    category: 'strategy',
     symbol: '🀄',
     counts: [2, 3, 4],
     description: '组合同色顺子与同数群组，破冰后自由拆组桌面，率先出完手牌获胜。',
@@ -104,6 +109,7 @@ const games = {
   'im-the-boss': {
     title: '我是大老板',
     kind: '商业谈判',
+    category: 'strategy',
     symbol: '💼',
     counts: [3, 4, 5, 6],
     description: '轮流坐庄洽谈商业大单，用否决、抢庄和分红方案谈判赚取最多资产。',
@@ -114,6 +120,7 @@ const games = {
   lifeboat: {
     title: '海浪求生',
     kind: '心理求生',
+    category: 'party',
     symbol: '⛵',
     counts: [4, 5, 6],
     description: '海上漂流抢夺物资、划桨靠岸，保护你的秘密挚爱并提防宿敌。',
@@ -198,6 +205,40 @@ function clearSeat(room, expectedCredentials) {
 }
 
 const NICKNAME_KEY = 'tabletop-nickname';
+
+const NICKNAME_PREFIXES = [
+  '清风', '星海', '云端', '月影', '翡翠', '南山', '晓雾', '琥珀', '青衫', '长空',
+  '听雪', '逐浪', '墨羽', '银杏', '初夏', '晚风', '松间', '流萤', '丹枫', '微光',
+];
+const NICKNAME_ROLES = [
+  '旅人', '棋手', '剑客', '船长', '学者', '大师', '隐士', '少侠', '掌柜', '游侠',
+  '大亨', '侦探', '诗人', '画师', '领主', '水手', '骑士', '狐狸', '熊猫', '飞鸟',
+];
+const NICKNAME_SOLO = [
+  '小司', '文仙', '阿洛', '清欢', '星辰', '长安', '知秋', '南风', '望舒', '云深',
+];
+
+function randomChineseNickname(current = '') {
+  for (let i = 0; i < 8; i++) {
+    const mode = Math.random();
+    let candidate = '';
+    if (mode < 0.2) {
+      candidate = NICKNAME_SOLO[Math.floor(Math.random() * NICKNAME_SOLO.length)];
+    } else if (mode < 0.85) {
+      const p = NICKNAME_PREFIXES[Math.floor(Math.random() * NICKNAME_PREFIXES.length)];
+      const r = NICKNAME_ROLES[Math.floor(Math.random() * NICKNAME_ROLES.length)];
+      candidate = `${p}${r}`;
+    } else {
+      const p = NICKNAME_PREFIXES[Math.floor(Math.random() * NICKNAME_PREFIXES.length)];
+      const r = NICKNAME_ROLES[Math.floor(Math.random() * NICKNAME_ROLES.length)];
+      candidate = `快乐的${p}${r}`.slice(0, 6);
+    }
+    if (candidate.length >= 2 && candidate.length <= 6 && candidate !== current) {
+      return candidate;
+    }
+  }
+  return '星海旅人';
+}
 
 function readSavedNickname() {
   try {
@@ -292,6 +333,9 @@ function openRoom(room) {
 }
 
 function playerCount(counts) {
+  if (counts.length === 1 || counts[0] === counts.at(-1)) {
+    return `${counts[0]} 人`;
+  }
   return `${counts[0]}–${counts.at(-1)} 人`;
 }
 
@@ -308,7 +352,7 @@ function safeGamePath(path) {
 
 function Home() {
   const accessInfo = useContext(EntryAccessContext);
-  const [game, setGame] = useState(null);
+  const [game, setGame] = useState('splendor');
   const [count, setCount] = useState(games.splendor.counts[0]);
   const [name, setName] = useState(readSavedNickname);
   const [code, setCode] = useState('');
@@ -316,6 +360,9 @@ function Home() {
   const [error, setError] = useState('');
   const [joinError, setJoinError] = useState('');
   const [options, setOptions] = useState({ mode: 'base', customRoles: [] });
+  const [category, setCategory] = useState('all');
+  const [searchText, setSearchText] = useState('');
+  const [panelTab, setPanelTab] = useState('create');
 
   function configurationPath(key) {
     return safeGamePath(accessInfo?.[`${key}Path`]);
@@ -331,7 +378,28 @@ function Home() {
     if (game !== key) setCount(games[key].counts[0]);
     setError('');
     setJoinError('');
+    if (window.innerWidth < 920) {
+      window.setTimeout(() => {
+        document
+          .getElementById('lobby-action-dock')
+          ?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }, 60);
+    }
   }
+
+  const allEntries = Object.entries(games);
+  const filteredEntries = allEntries.filter(([key, item]) => {
+    const cat =
+      item.category ?? (key === 'avalon' ? 'party' : 'strategy');
+    if (category !== 'all' && cat !== category) return false;
+    const q = searchText.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      item.title.toLowerCase().includes(q) ||
+      item.kind.toLowerCase().includes(q) ||
+      item.description.toLowerCase().includes(q)
+    );
+  });
 
   async function create(event) {
     event.preventDefault();
@@ -375,138 +443,226 @@ function Home() {
   }
 
   return (
-    <>
-      <section className="tt-intro" aria-labelledby="tt-title">
-        <h1 id="tt-title">找朋友，开一局。</h1>
-        <p>创建房间，把邀请链接发给朋友。大家入座后即可开局。</p>
+    <div className="tt-hall">
+      <section className="tt-hero" aria-labelledby="tt-title">
+        <div className="tt-hero-copy">
+          <span className="tt-hero-badge">在线桌游大厅 · 共 {allEntries.length} 款可玩</span>
+          <h1 id="tt-title">找朋友，随时开一局。</h1>
+          <p>
+            点选左侧任意游戏，在右侧面板填好昵称即可一键建房，把邀请链接发给好友即刻开黑。
+          </p>
+        </div>
+        <button
+          type="button"
+          className="tt-hero-jump"
+          onClick={() =>
+            document
+              .getElementById('lobby-action-dock')
+              ?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+          }
+        >
+          立即开房 · {games[game]?.title ?? ''} ↓
+        </button>
       </section>
 
-      <section className="tt-step tt-step--games" aria-labelledby="tt-game-step">
-        <div className="tt-step-heading">
-          <span className="tt-step-number" aria-hidden="true">1</span>
-          <div>
-            <h2 id="tt-game-step">选择游戏</h2>
-            <p>先选择要玩的游戏，再设置人数和玩法。</p>
-          </div>
-        </div>
-        <div className="tt-games" aria-label="选择游戏">
-          {Object.entries(games).map(([key, item]) => {
-            const path = configurationPath(key);
-            return (
-              <button
-                className={`tt-game tt-game--${key}`}
-                key={key}
-                type="button"
-                aria-pressed={game === key}
-                disabled={busy}
-                onClick={() => selectGame(key)}
-              >
-                <span className="tt-game-art" aria-hidden="true">
-                  <span>{item.symbol}</span>
-                </span>
-                <span className="tt-game-info">
-                  <span className="tt-game-meta">
-                    {item.kind} · {playerCount(item.counts)}
-                  </span>
-                  <strong>{item.title}</strong>
-                  <span>{item.description}</span>
-                  <span className="tt-game-status">
-                    {path ? '进入配置' : game === key ? '✓ 已选择' : '选择游戏'}
-                  </span>
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </section>
-
-      {game && (
-        <section className="tt-step tt-step--config" aria-labelledby="tt-config-step">
-          <div className="tt-step-heading">
-            <span className="tt-step-number" aria-hidden="true">2</span>
-            <div>
-              <h2 id="tt-config-step">配置{games[game].title}</h2>
-              <p>填写昵称后创建房间，或输入好友分享的房间号加入。</p>
-            </div>
-          </div>
-          <div className="tt-actions">
-        <form className="tt-panel" id="create-room" onSubmit={create}>
-          <h2>创建{games[game].title}房间</h2>
-          <label>
-            你的昵称
-            <input
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              placeholder="请输入昵称"
-              autoComplete="nickname"
-              maxLength={20}
-              required
-            />
-          </label>
-          {game === 'avalon' && (
-            <AvalonOptions
-              options={options}
-              setOptions={setOptions}
-              setCount={setCount}
-            />
-          )}
-          <label>
-            游戏人数
-            <select
-              value={count}
-              onChange={(event) => setCount(Number(event.target.value))}
-            >
-              {games[game].counts.map((value) => (
-                <option value={value} key={value}>
-                  {value} 人
-                </option>
+      <div className="tt-workbench">
+        <section className="tt-catalog" aria-labelledby="tt-game-step">
+          <div className="tt-catalog-toolbar">
+            <div className="tt-filter-pills" role="tablist" aria-label="游戏分类">
+              {[
+                { id: 'all', label: `全部 (${allEntries.length})` },
+                { id: 'strategy', label: '策略与组合' },
+                { id: 'party', label: '推理与聚会' },
+                { id: 'board', label: '经典棋类' },
+              ].map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={category === tab.id}
+                  className={`tt-filter-pill${category === tab.id ? ' is-active' : ''}`}
+                  onClick={() => setCategory(tab.id)}
+                >
+                  {tab.label}
+                </button>
               ))}
-            </select>
-          </label>
-          <button
-            className="tt-button tt-primary"
-            disabled={busy}
-            type="submit"
-          >
-            {busy ? '正在创建…' : `创建${games[game].title}房间`}
-          </button>
-          {error && (
-            <p className="tt-notice tt-error" role="alert">
-              {error}
-            </p>
-          )}
-        </form>
-
-        <form className="tt-panel" id="join-room" onSubmit={join}>
-          <h2>加入{games[game].title}房间</h2>
-          <label>
-            房间号
+            </div>
             <input
-              value={code}
-              onChange={(event) => setCode(event.target.value)}
-              maxLength={80}
-              placeholder="输入朋友分享的房间号"
-              spellCheck={false}
-              required
+              type="search"
+              className="tt-search-input"
+              value={searchText}
+              onChange={(e) => setSearchText(e.target.value)}
+              placeholder="搜索游戏名或玩法…"
+              aria-label="搜索游戏"
             />
-          </label>
-          <button
-            className="tt-button tt-secondary"
-            disabled={busy}
-            type="submit"
-          >
-            {`加入${games[game].title}房间`}
-          </button>
-          {joinError && (
-            <p className="tt-notice tt-error" role="alert">
-              {joinError}
-            </p>
-          )}
-        </form>
           </div>
+
+          {filteredEntries.length === 0 ? (
+            <div className="tt-empty-catalog">
+              没有找到匹配「{searchText}」的游戏
+            </div>
+          ) : (
+            <div className="tt-games" aria-label="选择游戏">
+              {filteredEntries.map(([key, item]) => {
+                const path = configurationPath(key);
+                const selected = game === key;
+                return (
+                  <button
+                    className={`tt-game tt-game--${key}${selected ? ' is-selected' : ''}`}
+                    key={key}
+                    type="button"
+                    aria-pressed={selected}
+                    disabled={busy}
+                    onClick={() => selectGame(key)}
+                  >
+                    <span className="tt-game-art" aria-hidden="true">
+                      <span>{item.symbol}</span>
+                      <em className="tt-game-count-badge">
+                        {playerCount(item.counts)}
+                      </em>
+                      {selected && <em className="tt-game-selected-badge">✓ 已选</em>}
+                    </span>
+                    <span className="tt-game-info">
+                      <span className="tt-game-meta">{item.kind}</span>
+                      <strong>{item.title}</strong>
+                      <span className="tt-game-desc">{item.description}</span>
+                      <span className="tt-game-status">
+                        {path ? '进入配置 →' : selected ? '右侧直接开房' : '点击选择'}
+                      </span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </section>
-      )}
-    </>
+
+        {game && (
+          <aside
+            id="lobby-action-dock"
+            className="tt-dock"
+            aria-labelledby="tt-config-step"
+          >
+            <div className="tt-dock-head">
+              <span className="tt-dock-symbol" aria-hidden="true">
+                {games[game].symbol}
+              </span>
+              <div>
+                <span className="tt-dock-kind">
+                  {games[game].kind} · {playerCount(games[game].counts)}
+                </span>
+                <h2 id="tt-config-step">{games[game].title}</h2>
+              </div>
+            </div>
+
+            <div className="tt-dock-tabs" role="tablist">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={panelTab === 'create'}
+                className={panelTab === 'create' ? 'is-active' : ''}
+                onClick={() => setPanelTab('create')}
+              >
+                创建房间
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={panelTab === 'join'}
+                className={panelTab === 'join' ? 'is-active' : ''}
+                onClick={() => setPanelTab('join')}
+              >
+                加入房间
+              </button>
+            </div>
+
+            {panelTab === 'create' ? (
+              <form className="tt-panel tt-dock-form" id="create-room" onSubmit={create}>
+                <label>
+                  你的昵称
+                  <span className="tt-nickname-row">
+                    <input
+                      value={name}
+                      onChange={(event) => setName(event.target.value)}
+                      placeholder="请输入昵称"
+                      autoComplete="nickname"
+                      maxLength={20}
+                      required
+                    />
+                    <button
+                      type="button"
+                      className="tt-random-name-btn"
+                      onClick={() => setName((prev) => randomChineseNickname(prev))}
+                      title="随机生成 2–6 个汉字的昵称"
+                    >
+                      🎲 随机
+                    </button>
+                  </span>
+                </label>
+                {game === 'avalon' && (
+                  <AvalonOptions
+                    options={options}
+                    setOptions={setOptions}
+                    setCount={setCount}
+                  />
+                )}
+                <label>
+                  游戏人数
+                  <select
+                    value={count}
+                    onChange={(event) => setCount(Number(event.target.value))}
+                  >
+                    {games[game].counts.map((value) => (
+                      <option value={value} key={value}>
+                        {value} 人
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <button
+                  className="tt-button tt-primary"
+                  disabled={busy}
+                  type="submit"
+                >
+                  {busy ? '正在创建…' : `立即创建「${games[game].title}」`}
+                </button>
+                {error && (
+                  <p className="tt-notice tt-error" role="alert">
+                    {error}
+                  </p>
+                )}
+              </form>
+            ) : (
+              <form className="tt-panel tt-dock-form" id="join-room" onSubmit={join}>
+                <label>
+                  房间号
+                  <input
+                    value={code}
+                    onChange={(event) => setCode(event.target.value)}
+                    maxLength={80}
+                    placeholder="输入朋友分享的房间号"
+                    spellCheck={false}
+                    required
+                  />
+                </label>
+                <button
+                  className="tt-button tt-secondary"
+                  disabled={busy}
+                  type="submit"
+                >
+                  {`加入「${games[game].title}」房间`}
+                </button>
+                {joinError && (
+                  <p className="tt-notice tt-error" role="alert">
+                    {joinError}
+                  </p>
+                )}
+              </form>
+            )}
+          </aside>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -1223,14 +1379,24 @@ function Room({ room }) {
               )}
               <label>
                 你的昵称
-                <input
-                  value={name}
-                  onChange={(event) => setName(event.target.value)}
-                  placeholder="请输入昵称"
-                  autoComplete="nickname"
-                  maxLength={20}
-                  required
-                />
+                <span className="tt-nickname-row">
+                  <input
+                    value={name}
+                    onChange={(event) => setName(event.target.value)}
+                    placeholder="请输入昵称"
+                    autoComplete="nickname"
+                    maxLength={20}
+                    required
+                  />
+                  <button
+                    type="button"
+                    className="tt-random-name-btn"
+                    onClick={() => setName((prev) => randomChineseNickname(prev))}
+                    title="随机生成 2–6 个汉字的昵称"
+                  >
+                    🎲 随机
+                  </button>
+                </span>
               </label>
               <button
                 className="tt-button tt-primary"
