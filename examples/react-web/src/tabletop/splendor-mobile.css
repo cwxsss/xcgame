@@ -3220,6 +3220,74 @@
   white-space: nowrap;
 }
 
+/* 玩家栏与详情弹窗中的已获得贵族牌展示 */
+.splendor-player-noble-count {
+  font-style: normal;
+  color: var(--sp-gold-strong);
+  font-weight: 800;
+}
+
+.splendor-player-nobles-strip {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  flex-wrap: wrap;
+}
+
+.splendor-player-noble-badge {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  border: 1px solid #f6cf73;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+
+.splendor-mobile-dialog-nobles {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(228, 184, 91, 0.22);
+}
+
+.splendor-mobile-dialog-nobles > span {
+  color: var(--sp-gold);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.splendor-dialog-noble-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: 6px;
+}
+
+.splendor-dialog-noble {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  align-items: center;
+  gap: 2px 6px;
+  padding: 5px 6px;
+  border-radius: 8px;
+  border: 1px solid rgba(228, 184, 91, 0.46);
+  background: linear-gradient(155deg, #382615 0%, #22160c 100%);
+  color: #fbecc9;
+}
+
+.splendor-dialog-noble-art {
+  grid-row: 1 / span 2;
+  width: 26px;
+  height: 26px;
+  border-radius: 5px;
+}
+
+.splendor-dialog-noble b {
+  font-size: 11px;
+  color: var(--sp-gold-strong);
+}
+
 /* 大厅准备卡片 */
 .splendor-mobile-lobby-card {
   border: 1px solid rgba(228, 184, 91, 0.45);

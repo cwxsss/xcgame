@@ -581,7 +581,8 @@ function MobilePlayerDetails({ player, name, onClose }) {
           </button>
         </div>
         <p className="splendor-mobile-dialog-score">
-          {player.points} 分 · {player.cards.length} 张发展卡 · 预留{' '}
+          {player.points} 分 · {player.cards.length} 张发展卡 ·{' '}
+          {player.nobles?.length ?? 0} 位贵族 · 预留{' '}
           {player.reservedCount ?? player.reserved?.length ?? 0} 张
         </p>
         <div className="splendor-mobile-dialog-row">
@@ -600,6 +601,28 @@ function MobilePlayerDetails({ player, name, onClose }) {
             </span>
           ))}
         </div>
+        {player.nobles?.length > 0 && (
+          <div className="splendor-mobile-dialog-nobles">
+            <span>已接待贵族 ({player.nobles.length})</span>
+            <div className="splendor-dialog-noble-grid">
+              {player.nobles.map((noble) => (
+                <div
+                  key={noble.id}
+                  className="splendor-dialog-noble"
+                  title={`贵族 · ${noble.points}分`}
+                >
+                  <span
+                    className="splendor-card-portrait splendor-dialog-noble-art"
+                    style={artPosition(noble.id)}
+                    aria-hidden="true"
+                  />
+                  <b>{noble.points}分</b>
+                  <MobileCost requirements={noble.requirements} />
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
         {player.cards?.length > 0 && (
           <div className="splendor-mobile-dialog-cards">
             <span>已购发展卡 ({player.cards.length})</span>
@@ -858,8 +881,32 @@ function SplendorTable({
             </strong>
             <span>
               {player.points}分 · {player.cards.length}卡
+              {player.nobles?.length > 0 && (
+                <i
+                  className="splendor-player-noble-count"
+                  title={`已接待 ${player.nobles.length} 位贵族`}
+                >
+                  {' '}
+                  · 👑{player.nobles.length}
+                </i>
+              )}
               {G.afkPlayers?.includes(player.id) && ' · 已跳过'}
             </span>
+            {player.nobles?.length > 0 && (
+              <span
+                className="splendor-player-nobles-strip"
+                aria-label={`已获得 ${player.nobles.length} 张贵族牌`}
+              >
+                {player.nobles.map((noble) => (
+                  <i
+                    key={noble.id}
+                    className="splendor-card-portrait splendor-player-noble-badge"
+                    style={artPosition(noble.id)}
+                    title={`贵族 ${noble.points}分`}
+                  />
+                ))}
+              </span>
+            )}
             <span className="splendor-player-chip-strip" aria-label="筹码">
               {splendorColorOrder.map((color) => (
                 <i
