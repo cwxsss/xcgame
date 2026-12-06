@@ -90,6 +90,47 @@ const games = [
 
 const roomCode = /^[A-Za-z0-9_-]{1,80}$/;
 const roomTimers = new Map();
+// 未开始房间在无操作 5 分钟后自动销毁，避免僵尸房间长期占用磁盘与内存
+const UNSTARTED_ROOM_TTL_MS = 5 * 60 * 1000;
+let pruningUnstartedMatches = false;
+
+async function pruneUnstartedMatches() {
+  if (pruningUnstartedMatches) return 0;
+  pruningUnstartedMatches = true;
+  let removed = 0;
+  const cutoff = Date.now() - UNSTARTED_ROOM_TTL_MS;
+  try {
+    for (const { name: gameName } of games) {
+      const matches = await server.db.listMatches({
+        gameName,
+        where: { isGameover: false, updatedBefore: cutoff },
+      });
+      for (const matchID of matches) {
+        const { metadata, state } = await server.db.fetch(matchID, {
+          metadata: true,
+          state: true,
+        });
+        const lastActive = metadata?.updatedAt ?? metadata?.createdAt ?? 0;
+        if (!state?.G || !isWaiting(gameName, state.G) || lastActive > cutoff) {
+          continue;
+        }
+        const timer = roomTimers.get(matchID);
+        if (timer) {
+          clearTimeout(timer);
+          roomTimers.delete(matchID);
+        }
+        seatRecoveryRecords.delete(matchID);
+        await server.db.wipe(matchID);
+        removed++;
+      }
+    }
+  } catch (error) {
+    console.error('pruneUnstartedMatches failed:', error);
+  } finally {
+    pruningUnstartedMatches = false;
+  }
+  return removed;
+}
 // Recovery codes are short-lived secrets. Keep only their digests in this
 // process so boardgame.io's public socket metadata can never expose them.
 const seatRecoveryRecords = new Map();
@@ -686,6 +727,13 @@ server
     port: Number(process.env.PORT || 8000),
   })
   .then(async () => {
+    const pruned = await pruneUnstartedMatches();
+    if (pruned > 0) {
+      console.log(`pruned ${pruned} unstarted room(s) older than 5m`);
+    }
+    setInterval(() => {
+      void pruneUnstartedMatches();
+    }, 60_000).unref();
     const matches = await server.db.listMatches({
       gameName: 'splendor',
       where: { isGameover: false },
