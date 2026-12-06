@@ -510,7 +510,7 @@ async function shuffleSplendorSeats(ctx, matchID) {
         .players,
     ],
   });
-  ctx.body = { ok: true, playerID: seatMap[playerID] ?? playerID };
+  ctx.body = { ok: true, playerID: seatMap[playerID] ?? playerID, seq };
 }
 
 async function renameMatchPlayer(ctx, gameName, matchID) {
@@ -722,6 +722,7 @@ async function swapSplendorSeats(ctx, matchID) {
   ctx.body = {
     playerID: swap.from,
     playerCredentials: toSeat.credentials,
+    seq,
   };
 }
 

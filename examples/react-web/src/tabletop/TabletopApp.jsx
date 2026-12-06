@@ -663,7 +663,8 @@ function Room({ room }) {
   }
 
   async function shuffleSeats() {
-    if (busy || !seat || room.game !== 'splendor') return;
+    if (busy || !seat || seat.playerID !== '0' || room.game !== 'splendor')
+      return;
     setBusy(true);
     setError('');
     try {
@@ -671,6 +672,9 @@ function Room({ room }) {
         playerID: seat.playerID,
         credentials: seat.credentials,
       });
+      if (result?.seq) {
+        handledSwapSeqRef.current = result.seq;
+      }
       if (result?.playerID && String(result.playerID) !== String(seat.playerID)) {
         setSeat(
           saveSeat(room, {
@@ -736,6 +740,9 @@ function Room({ room }) {
         playerID: seat.playerID,
         credentials: seat.credentials,
       });
+      if (result?.seq) {
+        handledSwapSeqRef.current = result.seq;
+      }
       setSeat(saveSeat(room, result));
       setRetry((value) => value + 1);
     } catch (cause) {
@@ -1085,7 +1092,10 @@ function Room({ room }) {
                     rematchBusy,
                     rematchError,
                     onSelectSeat: canChangeSeat ? changeSeat : undefined,
-                    onShuffleSeats: waiting ? shuffleSeats : undefined,
+                    onShuffleSeats:
+                      waiting && seat.playerID === '0'
+                        ? shuffleSeats
+                        : undefined,
                     onAcceptSwap: waiting ? acceptSwap : undefined,
                     onSeatSwapped: handleSeatSwapped,
                     onVoteAbandon: voteAbandon,
