@@ -3827,6 +3827,172 @@
   cursor: wait;
 }
 
+/* ==========================================================================
+   桌游动态效果：筹码/购卡/贵族飞向玩家 + 新牌3D翻牌抽入 + 玩家脉冲高亮
+   ========================================================================== */
+.splendor-fx-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.splendor-fx-token,
+.splendor-fx-card,
+.splendor-fx-noble {
+  position: fixed;
+  transform: translate(-50%, -50%);
+  animation: splendor-fx-fly 720ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.splendor-fx-token {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 7px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 255, 255, 0.75);
+  font-size: 11px;
+  font-weight: 900;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+}
+
+.splendor-fx-token.is-black {
+  background: linear-gradient(180deg, #3c4452, #1f242d);
+  color: #ffffff;
+}
+.splendor-fx-token.is-red {
+  background: linear-gradient(180deg, #e11d48, #9f1239);
+  color: #ffffff;
+}
+.splendor-fx-token.is-green {
+  background: linear-gradient(180deg, #22c55e, #15803d);
+  color: #ffffff;
+}
+.splendor-fx-token.is-blue {
+  background: linear-gradient(180deg, #3b82f6, #1d4ed8);
+  color: #ffffff;
+}
+.splendor-fx-token.is-white {
+  background: linear-gradient(180deg, #ffffff, #e2e8f0);
+  color: #0f172a;
+  border-color: #64748b;
+}
+.splendor-fx-token.is-gold {
+  background: linear-gradient(180deg, #fde047, #d97706);
+  color: #2d1800;
+}
+
+.splendor-fx-card,
+.splendor-fx-noble {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 7px;
+  border-radius: 9px;
+  border: 1.5px solid #f6cf73;
+  background: linear-gradient(160deg, #fffcf4, #f5e7c6);
+  color: #27374c;
+  font-size: 11px;
+  font-weight: 900;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.48);
+}
+
+.splendor-fx-card.is-level-2 {
+  background: linear-gradient(160deg, #f6faff, #dbeafe);
+  border-color: #60a5fa;
+}
+
+.splendor-fx-card.is-level-3 {
+  background: linear-gradient(160deg, #fbf8ff, #ede9fe);
+  border-color: #a78bfa;
+}
+
+.splendor-fx-noble {
+  background: linear-gradient(155deg, #4b3116, #24160a);
+  color: #fde68a;
+  border-color: #fde047;
+}
+
+.splendor-fx-card-art {
+  width: 24px;
+  height: 24px;
+  border-radius: 5px;
+}
+
+@keyframes splendor-fx-fly {
+  0% {
+    opacity: 0.96;
+    transform: translate(-50%, -50%) scale(1.06);
+  }
+  45% {
+    opacity: 1;
+    transform: translate(
+        calc(-50% + var(--fx-dx) * 0.52),
+        calc(-50% + var(--fx-dy) * 0.52 - 22px)
+      )
+      scale(0.95);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--fx-dx)), calc(-50% + var(--fx-dy)))
+      scale(0.42);
+  }
+}
+
+/* 玩家卡片收到资源/卡牌/贵族时的脉冲反馈 */
+.splendor-mobile-players button.is-fx-pulse {
+  animation: splendor-player-receive 680ms ease-out;
+}
+
+@keyframes splendor-player-receive {
+  0% {
+    box-shadow:
+      0 0 0 2px #fde047 inset,
+      0 0 20px rgba(253, 224, 71, 0.65);
+    transform: scale(1.03);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* 升级原位新补卡牌动画：3D 翻牌滑入 + 鎏金光晕 */
+.splendor-mobile-market-card.is-newly-dealt {
+  animation: splendor-card-deal 820ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes splendor-card-deal {
+  0% {
+    opacity: 0.35;
+    transform: perspective(600px) rotateY(-78deg) translateX(-18px) scale(0.86);
+    box-shadow: 0 0 0 2px #fde047, 0 0 22px rgba(253, 224, 71, 0.72);
+  }
+  60% {
+    opacity: 1;
+    transform: perspective(600px) rotateY(8deg) translateX(0) scale(1.03);
+    box-shadow: 0 0 0 2px #fde047, 0 0 16px rgba(253, 224, 71, 0.45);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(600px) rotateY(0) translateX(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .splendor-fx-token,
+  .splendor-fx-card,
+  .splendor-fx-noble,
+  .splendor-mobile-players button.is-fx-pulse,
+  .splendor-mobile-market-card.is-newly-dealt {
+    animation: none;
+  }
+}
+
 /* 大厅准备卡片 */
 .splendor-mobile-lobby-card {
   border: 1px solid rgba(228, 184, 91, 0.45);

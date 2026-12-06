@@ -590,6 +590,7 @@ function MobileMarketCard({
   return (
     <button
       type="button"
+      data-fx-card={card.id}
       className={`splendor-mobile-market-card is-level-${card.tier} is-bonus-${card.color} ${
         selected ? 'is-selected' : ''
       }${affordable ? ' is-affordable' : ''}${newlyDealt ? ' is-newly-dealt' : ''}`}
@@ -636,6 +637,7 @@ function MobileNoble({ noble, canClaim, onClaim }) {
   return (
     <button
       type="button"
+      data-fx-noble={noble.id}
       className={`splendor-mobile-noble ${canClaim ? 'is-eligible' : ''}`}
       disabled={!canClaim}
       onClick={onClaim}
@@ -662,6 +664,7 @@ function MobileTokens({
   includeGold = true,
   onBlockedSelect,
   order = RESOURCES,
+  fxBank = false,
 }) {
   return (
     <div className="splendor-mobile-gems" aria-label="宝石供应">
@@ -675,6 +678,7 @@ function MobileTokens({
             <button
               type="button"
               key={color}
+              data-fx-bank={fxBank ? color : undefined}
               className={`splendor-mobile-gem is-${color} ${
                 isSelected ? 'is-selected' : ''
               }${blocked && onBlockedSelect ? ' is-blocked' : ''}`}
@@ -1100,7 +1104,12 @@ function SplendorTable({
   const [selected, setSelected] = useState(null);
   const [expandedPlayer, setExpandedPlayer] = useState(null);
   const [newlyDealtIds, setNewlyDealtIds] = useState(() => new Set());
+  const [fxItems, setFxItems] = useState([]);
+  const [pulsedPlayers, setPulsedPlayers] = useState(() => new Set());
   const prevMarketIdsRef = useRef(null);
+  const prevFxSnapshotRef = useRef(null);
+  const prevFxRectsRef = useRef(null);
+  const tableRef = useRef(null);
 
   useEffect(() => {
     setSelected(null);
@@ -1109,21 +1118,157 @@ function SplendorTable({
   useEffect(() => {
     if (!started) {
       prevMarketIdsRef.current = null;
+      prevFxSnapshotRef.current = null;
+      prevFxRectsRef.current = null;
       setNewlyDealtIds(new Set());
-      return;
+      setFxItems([]);
+      setPulsedPlayers(new Set());
+      return undefined;
     }
     const currentIds = new Set(
       (G.tiers ?? []).flat().filter(Boolean).map((card) => card.id),
     );
     const prevIds = prevMarketIdsRef.current;
     prevMarketIdsRef.current = currentIds;
-    if (!prevIds) return;
+    if (!prevIds) return undefined;
     const added = [...currentIds].filter((id) => !prevIds.has(id));
-    if (!added.length) return;
+    if (!added.length) return undefined;
     setNewlyDealtIds(new Set(added));
-    const timer = window.setTimeout(() => setNewlyDealtIds(new Set()), 1400);
+    const timer = window.setTimeout(() => setNewlyDealtIds(new Set()), 1200);
     return () => window.clearTimeout(timer);
   }, [G.tiers, started]);
+
+  useEffect(() => {
+    if (!started) return undefined;
+    const root = tableRef.current;
+    const measureRects = () => {
+      if (!root) return null;
+      const centerOf = (el) => {
+        const rect = el.getBoundingClientRect();
+        if (!rect.width && !rect.height) return null;
+        return {
+          x: rect.left + rect.width / 2,
+          y: rect.top + rect.height / 2,
+        };
+      };
+      const playersMap = {};
+      root.querySelectorAll('[data-fx-player]').forEach((el) => {
+        const c = centerOf(el);
+        if (c) playersMap[el.dataset.fxPlayer] = c;
+      });
+      const bankMap = {};
+      root.querySelectorAll('[data-fx-bank]').forEach((el) => {
+        const c = centerOf(el);
+        if (c) bankMap[el.dataset.fxBank] = c;
+      });
+      const cardsMap = {};
+      root.querySelectorAll('[data-fx-card]').forEach((el) => {
+        const c = centerOf(el);
+        if (c) cardsMap[el.dataset.fxCard] = c;
+      });
+      const noblesMap = {};
+      root.querySelectorAll('[data-fx-noble]').forEach((el) => {
+        const c = centerOf(el);
+        if (c) noblesMap[el.dataset.fxNoble] = c;
+      });
+      return {
+        players: playersMap,
+        bank: bankMap,
+        cards: cardsMap,
+        nobles: noblesMap,
+      };
+    };
+
+    const prevSnap = prevFxSnapshotRef.current;
+    const prevRects = prevFxRectsRef.current;
+    const currentSnap = players.map((player) => ({
+      id: String(player.id),
+      tokens: { ...player.tokens },
+      cardsCount: player.cards.length,
+      noblesIds: (player.nobles ?? []).map((noble) => noble.id),
+    }));
+
+    const spawned = [];
+    const hitPlayers = new Set();
+    if (prevSnap && prevRects && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const nowKey = Date.now();
+      players.forEach((player, idx) => {
+        const id = String(player.id);
+        const old = prevSnap.find((item) => item.id === id);
+        const to = prevRects.players[id];
+        if (!old || !to) return;
+
+        // 1. 拿取筹码飞向玩家动画
+        let gemIndex = 0;
+        for (const color of RESOURCES) {
+          const gained = (player.tokens[color] ?? 0) - (old.tokens[color] ?? 0);
+          const from = prevRects.bank[color];
+          if (gained > 0 && from) {
+            spawned.push({
+              id: `gem-${nowKey}-${id}-${color}-${idx}`,
+              kind: 'gem',
+              color,
+              count: gained,
+              delay: gemIndex * 60,
+              from,
+              to,
+            });
+            gemIndex++;
+            hitPlayers.add(id);
+          }
+        }
+
+        // 2. 购买发展卡飞向玩家动画
+        if (player.cards.length > old.cardsCount && player.lastPurchase?.card) {
+          const card = player.lastPurchase.card;
+          const from = prevRects.cards[card.id];
+          if (from) {
+            spawned.push({
+              id: `card-${nowKey}-${id}-${card.id}`,
+              kind: 'card',
+              card,
+              delay: 0,
+              from,
+              to,
+            });
+            hitPlayers.add(id);
+          }
+        }
+
+        // 3. 接待贵族飞向玩家动画
+        if ((player.nobles ?? []).length > old.noblesIds.length) {
+          const gainedNoble = player.nobles.find(
+            (noble) => !old.noblesIds.includes(noble.id),
+          );
+          const from = gainedNoble ? prevRects.nobles[gainedNoble.id] : null;
+          if (gainedNoble && from) {
+            spawned.push({
+              id: `noble-${nowKey}-${id}-${gainedNoble.id}`,
+              kind: 'noble',
+              noble: gainedNoble,
+              delay: 80,
+              from,
+              to,
+            });
+            hitPlayers.add(id);
+          }
+        }
+      });
+    }
+
+    prevFxSnapshotRef.current = currentSnap;
+    prevFxRectsRef.current = measureRects();
+
+    if (!spawned.length) return undefined;
+    setFxItems((current) => [...current, ...spawned]);
+    setPulsedPlayers(hitPlayers);
+    const ids = new Set(spawned.map((item) => item.id));
+    const fxTimer = window.setTimeout(() => {
+      setFxItems((current) => current.filter((item) => !ids.has(item.id)));
+      setPulsedPlayers(new Set());
+    }, 900);
+    return () => window.clearTimeout(fxTimer);
+  }, [started, players, G.tiers, G.nobles, G.tokens]);
 
   if (!started) {
     return (
@@ -1182,7 +1327,56 @@ function SplendorTable({
   ).length;
 
   return (
-    <div className="splendor-mobile" aria-label="宝石商人棋盘">
+    <div ref={tableRef} className="splendor-mobile" aria-label="宝石商人棋盘">
+      {fxItems.length > 0 && (
+        <div className="splendor-fx-layer" aria-hidden="true">
+          {fxItems.map((item) => {
+            const style = {
+              left: `${item.from.x}px`,
+              top: `${item.from.y}px`,
+              '--fx-dx': `${item.to.x - item.from.x}px`,
+              '--fx-dy': `${item.to.y - item.from.y}px`,
+              animationDelay: `${item.delay ?? 0}ms`,
+            };
+            if (item.kind === 'gem') {
+              return (
+                <span
+                  key={item.id}
+                  className={`splendor-fx-token is-${item.color}`}
+                  style={style}
+                >
+                  {mobileColorName[item.color]}
+                  {item.count > 1 ? `+${item.count}` : ''}
+                </span>
+              );
+            }
+            if (item.kind === 'card') {
+              return (
+                <span
+                  key={item.id}
+                  className={`splendor-fx-card is-level-${item.card.tier} is-bonus-${item.card.color}`}
+                  style={style}
+                >
+                  <span
+                    className="splendor-card-portrait splendor-fx-card-art"
+                    style={artPosition(item.card.id)}
+                  />
+                  <b>{item.card.points}分</b>
+                </span>
+              );
+            }
+            return (
+              <span key={item.id} className="splendor-fx-noble" style={style}>
+                <span
+                  className="splendor-card-portrait splendor-fx-card-art"
+                  style={artPosition(item.noble.id)}
+                />
+                <b>👑+{item.noble.points}</b>
+              </span>
+            );
+          })}
+        </div>
+      )}
       <div className="splendor-mobile-status">
         <span className={isConnected ? 'is-live' : 'is-warn'}>
           {isConnected ? '在线' : '重连中'}
@@ -1305,11 +1499,14 @@ function SplendorTable({
           <button
             type="button"
             key={player.id}
+            data-fx-player={player.id}
             className={`${
               String(player.id) === String(ctx.currentPlayer)
                 ? 'is-current'
                 : ''
-            } ${String(player.id) === String(playerID) ? 'is-you' : ''}`}
+            } ${String(player.id) === String(playerID) ? 'is-you' : ''}${
+              pulsedPlayers.has(String(player.id)) ? ' is-fx-pulse' : ''
+            }`}
             onClick={() => setExpandedPlayer(player)}
             title="查看该玩家筹码与折扣"
           >
@@ -1433,6 +1630,7 @@ function SplendorTable({
         <MobileTokens
           tokens={G.tokens}
           selectable
+          fxBank
           chosen={chosen}
           canAdd={canAdd}
           onSelect={(color) => {
