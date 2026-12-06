@@ -205,6 +205,20 @@ const readyUp = {
   },
 };
 
+const unready = {
+  client: false,
+  ignoreStaleStateID: true,
+  move({ G, playerID }) {
+    if (
+      G.started ||
+      !G.players[Number(playerID)] ||
+      !G.ready[Number(playerID)]
+    )
+      return INVALID_MOVE;
+    G.ready[Number(playerID)] = false;
+  },
+};
+
 const startGame = {
   client: false,
   move({ G, playerID, random, events }) {
@@ -446,6 +460,7 @@ export const Splendor = {
       turn: { activePlayers: ActivePlayers.ALL },
       moves: {
         readyUp,
+        unready,
         startGame,
         setActionSeconds,
         syncSeats,

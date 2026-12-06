@@ -984,10 +984,11 @@ function MobileLobby({
         <div className="splendor-mobile-actions tabletop-pregame-actions">
           <button
             type="button"
-            disabled={!isActive || G.ready[Number(playerID)]}
-            onClick={() => moves.readyUp()}
+            className={isMyReady ? 'is-ready' : ''}
+            disabled={!isActive}
+            onClick={() => (isMyReady ? moves.unready() : moves.readyUp())}
           >
-            {G.ready[Number(playerID)] ? '已准备' : '准备'}
+            {isMyReady ? '取消准备' : '准备'}
           </button>
           {playerID === '0' && (
             <button

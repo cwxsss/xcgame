@@ -2466,6 +2466,13 @@
   box-shadow: 0 2px 0 #92400e;
 }
 
+.splendor-mobile-lobby .splendor-mobile-actions button:first-child.is-ready {
+  border: 1px solid rgba(228, 184, 91, 0.45);
+  background: rgba(14, 40, 34, 0.9);
+  color: var(--sp-gold-strong);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+}
+
 .splendor-mobile-lobby .splendor-mobile-actions button:nth-child(2) {
   background: linear-gradient(180deg, #22c55e, #15803d);
   box-shadow: 0 2px 0 #14532d;
