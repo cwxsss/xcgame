@@ -836,16 +836,21 @@ function SplendorTable({
                   {player.bonuses[color] ?? 0}
                 </i>
               ))}
-              <i
-                className="splendor-player-mini-bonus is-placeholder"
-                aria-hidden="true"
-              />
+              {String(player.id) !== String(playerID) ? (
+                <i
+                  className="splendor-player-mini-bonus is-reserve-slot"
+                  title={`预留牌 ${player.reservedCount ?? 0}/3`}
+                  aria-label={`预留 ${player.reservedCount ?? 0}/3`}
+                >
+                  留{player.reservedCount ?? 0}/3
+                </i>
+              ) : (
+                <i
+                  className="splendor-player-mini-bonus is-placeholder"
+                  aria-hidden="true"
+                />
+              )}
             </span>
-            {String(player.id) !== String(playerID) && (
-              <span className="splendor-mobile-opponent-reserves">
-                预留 {player.reservedCount ?? 0}/3
-              </span>
-            )}
             {!!G.timeoutCounts?.[player.id] && (
               <em aria-label={`超时 ${G.timeoutCounts[player.id]} 次`}>
                 {'💩'.repeat(Math.min(5, G.timeoutCounts[player.id]))}

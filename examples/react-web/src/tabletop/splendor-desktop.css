@@ -61,6 +61,11 @@
     line-height: 19px;
   }
 
+  .splendor-player-mini-bonus.is-reserve-slot {
+    font-size: 10px;
+    letter-spacing: 0;
+  }
+
   .splendor-mobile-market {
     gap: 5px;
   }
