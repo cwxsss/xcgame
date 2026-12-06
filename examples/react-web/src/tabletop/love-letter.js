@@ -1,5 +1,5 @@
 import { ActivePlayers, INVALID_MOVE, TurnOrder } from 'boardgame.io/core';
-import { buildLobbyMoves } from './SharedGameLobby';
+import { buildLobbyMoves } from './lobby-moves';
 
 export const LOVE_CARDS = {
   1: { value: 1, name: '卫兵', count: 5, desc: '指定一名玩家并猜测其手牌（不能猜卫兵），猜中则对方出局' },

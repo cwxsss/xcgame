@@ -1,5 +1,5 @@
 import { ActivePlayers, INVALID_MOVE, TurnOrder } from 'boardgame.io/core';
-import { buildLobbyMoves } from './SharedGameLobby';
+import { buildLobbyMoves } from './lobby-moves';
 
 export const BOSS_FAMILIES = [
   { id: 'A', name: '红心财团', color: '#ef4444' },

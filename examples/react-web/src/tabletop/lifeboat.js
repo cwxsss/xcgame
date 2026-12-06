@@ -1,5 +1,5 @@
 import { ActivePlayers, INVALID_MOVE, TurnOrder } from 'boardgame.io/core';
-import { buildLobbyMoves } from './SharedGameLobby';
+import { buildLobbyMoves } from './lobby-moves';
 
 export const LIFEBOAT_CHARS = [
   { id: 'lady', name: '贵妇', maxHp: 4, value: 8, desc: '幸存得分高，但体力较低' },

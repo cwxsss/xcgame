@@ -1,5 +1,5 @@
 import { ActivePlayers, INVALID_MOVE, TurnOrder } from 'boardgame.io/core';
-import { buildLobbyMoves } from './SharedGameLobby';
+import { buildLobbyMoves } from './lobby-moves';
 
 const SIZE = 15;
 

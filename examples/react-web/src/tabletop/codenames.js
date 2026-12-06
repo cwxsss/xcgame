@@ -1,5 +1,5 @@
 import { ActivePlayers, INVALID_MOVE, TurnOrder } from 'boardgame.io/core';
-import { buildLobbyMoves } from './SharedGameLobby';
+import { buildLobbyMoves } from './lobby-moves';
 import { CODENAMES_WORDS } from './codenames-words';
 
 function setupBoard(random, numPlayers) {
