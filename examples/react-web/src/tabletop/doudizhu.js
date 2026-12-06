@@ -1,5 +1,6 @@
 import { ActivePlayers, INVALID_MOVE, TurnOrder } from 'boardgame.io/core';
 import { buildLobbyMoves } from './lobby-moves';
+import { actionClockView, updateClocks } from './action-clock';
 
 const SUITS = ['♠', '♥', '♣', '♦'];
 const RANKS = [
@@ -16,6 +17,24 @@ const RANKS = [
   { rank: 13, label: 'K' },
   { rank: 14, label: 'A' },
   { rank: 15, label: '2' },
+];
+
+export const DDZ_COUNTER_RANKS = [
+  { rank: 17, label: '大王', total: 1 },
+  { rank: 16, label: '小王', total: 1 },
+  { rank: 15, label: '2', total: 4 },
+  { rank: 14, label: 'A', total: 4 },
+  { rank: 13, label: 'K', total: 4 },
+  { rank: 12, label: 'Q', total: 4 },
+  { rank: 11, label: 'J', total: 4 },
+  { rank: 10, label: '10', total: 4 },
+  { rank: 9, label: '9', total: 4 },
+  { rank: 8, label: '8', total: 4 },
+  { rank: 7, label: '7', total: 4 },
+  { rank: 6, label: '6', total: 4 },
+  { rank: 5, label: '5', total: 4 },
+  { rank: 4, label: '4', total: 4 },
+  { rank: 3, label: '3', total: 4 },
 ];
 
 function createDeck(random) {
@@ -41,6 +60,23 @@ export function sortPokerHand(hand) {
   return [...hand].sort((a, b) => b.rank - a.rank || a.id - b.id);
 }
 
+export const DDZ_TYPE_LABEL = {
+  single: '单张',
+  pair: '对子',
+  triple: '三张',
+  triple_1: '三带一',
+  triple_2: '三带二',
+  straight: '顺子',
+  double_straight: '连对',
+  airplane: '飞机',
+  airplane_1: '飞机带翅膀',
+  airplane_2: '飞机带对',
+  four_2_single: '四带二',
+  four_2_pair: '四带两对',
+  bomb: '炸弹',
+  rocket: '王炸',
+};
+
 /** 识别斗地主牌型：返回 { type, rank, len } 或 null */
 export function classifyDdzHand(cards) {
   if (!Array.isArray(cards) || cards.length === 0) return null;
@@ -53,39 +89,28 @@ export function classifyDdzHand(cards) {
     (a, b) => b[1] - a[1] || b[0] - a[0],
   );
 
-  // 王炸
   if (n === 2 && counts.has(16) && counts.has(17)) {
     return { type: 'rocket', rank: 17, len: 2 };
   }
-  // 单张
-  if (n === 1) {
-    return { type: 'single', rank: entries[0][0], len: 1 };
-  }
-  // 对子
+  if (n === 1) return { type: 'single', rank: entries[0][0], len: 1 };
   if (n === 2 && entries[0][1] === 2) {
     return { type: 'pair', rank: entries[0][0], len: 2 };
   }
-  // 三不带
   if (n === 3 && entries[0][1] === 3) {
     return { type: 'triple', rank: entries[0][0], len: 3 };
   }
-  // 炸弹
   if (n === 4 && entries[0][1] === 4) {
     return { type: 'bomb', rank: entries[0][0], len: 4 };
   }
-  // 三带一
-  if (n === 4 && entries[0][1] === 3 && entries[1][1] === 1) {
+  if (n === 4 && entries[0][1] === 3 && entries[1]?.[1] === 1) {
     return { type: 'triple_1', rank: entries[0][0], len: 4 };
   }
-  // 三带二
-  if (n === 5 && entries[0][1] === 3 && entries[1][1] === 2) {
+  if (n === 5 && entries[0][1] === 3 && entries[1]?.[1] === 2) {
     return { type: 'triple_2', rank: entries[0][0], len: 5 };
   }
-  // 四带二单
   if (n === 6 && entries[0][1] === 4) {
     return { type: 'four_2_single', rank: entries[0][0], len: 6 };
   }
-  // 四带二对
   if (
     n === 8 &&
     entries[0][1] === 4 &&
@@ -95,37 +120,29 @@ export function classifyDdzHand(cards) {
     return { type: 'four_2_pair', rank: entries[0][0], len: 8 };
   }
 
-  // 顺子 (>=5张，不能含2或王)
-  if (
-    n >= 5 &&
-    entries.every(([r, cnt]) => cnt === 1 && r <= 14)
-  ) {
+  if (n >= 5 && entries.every(([r, cnt]) => cnt === 1 && r <= 14)) {
     const ranks = entries.map(([r]) => r).sort((a, b) => a - b);
     if (ranks[ranks.length - 1] - ranks[0] === n - 1) {
       return { type: 'straight', rank: ranks[0], len: n };
     }
   }
 
-  // 连对 (>=3对，不能含2或王)
-  if (
-    n >= 6 &&
-    n % 2 === 0 &&
-    entries.every(([r, cnt]) => cnt === 2 && r <= 14)
-  ) {
+  if (n >= 6 && n % 2 === 0 && entries.every(([r, cnt]) => cnt === 2 && r <= 14)) {
     const ranks = entries.map(([r]) => r).sort((a, b) => a - b);
     const pairCount = n / 2;
-    if (ranks.length === pairCount && ranks[ranks.length - 1] - ranks[0] === pairCount - 1) {
+    if (
+      ranks.length === pairCount &&
+      ranks[ranks.length - 1] - ranks[0] === pairCount - 1
+    ) {
       return { type: 'double_straight', rank: ranks[0], len: n };
     }
   }
 
-  // 飞机（不带 / 带单 / 带对）
   const triples = entries
     .filter(([r, cnt]) => cnt >= 3 && r <= 14)
     .map(([r]) => r)
     .sort((a, b) => a - b);
   if (triples.length >= 2) {
-    // 找最长连续三张
     for (let k = triples.length; k >= 2; k--) {
       for (let startIdx = 0; startIdx <= triples.length - k; startIdx++) {
         if (triples[startIdx + k - 1] - triples[startIdx] !== k - 1) continue;
@@ -136,7 +153,6 @@ export function classifyDdzHand(cards) {
           return { type: 'airplane_1', rank: triples[startIdx], len: n, wing: k };
         }
         if (n === k * 5) {
-          // 剩下的牌必须全部是对子
           const used = new Set(triples.slice(startIdx, startIdx + k));
           const remOk = entries
             .filter(([r]) => !used.has(r))
@@ -165,7 +181,7 @@ export function canBeatDdz(nextCards, prevPlay) {
   return false;
 }
 
-/** 从手牌中寻找一个能压过 prevPlay 的提示组合 */
+/** 全面升级版提示：支持单、对、三、三带、顺子、连对、炸弹、王炸 */
 export function findDdzHint(hand, prevPlay) {
   if (!hand.length) return null;
   const sortedAsc = [...hand].sort((a, b) => a.rank - b.rank || a.id - b.id);
@@ -215,9 +231,36 @@ export function findDdzHint(hand, prevPlay) {
         }
       }
     }
+  } else if (prevPlay.type === 'straight') {
+    const len = prevPlay.len;
+    for (let start = prevPlay.rank + 1; start + len - 1 <= 14; start++) {
+      let ok = true;
+      const ids = [];
+      for (let r = start; r < start + len; r++) {
+        if (!byRank.get(r)?.length) {
+          ok = false;
+          break;
+        }
+        ids.push(byRank.get(r)[0].id);
+      }
+      if (ok) return ids;
+    }
+  } else if (prevPlay.type === 'double_straight') {
+    const pairLen = prevPlay.len / 2;
+    for (let start = prevPlay.rank + 1; start + pairLen - 1 <= 14; start++) {
+      let ok = true;
+      const ids = [];
+      for (let r = start; r < start + pairLen; r++) {
+        if ((byRank.get(r)?.length ?? 0) < 2) {
+          ok = false;
+          break;
+        }
+        ids.push(byRank.get(r)[0].id, byRank.get(r)[1].id);
+      }
+      if (ok) return ids;
+    }
   }
 
-  // 尝试炸弹
   for (const r of ranksAsc) {
     if (byRank.get(r).length === 4) {
       if (prevPlay.type !== 'bomb' || r > prevPlay.rank) {
@@ -225,7 +268,6 @@ export function findDdzHint(hand, prevPlay) {
       }
     }
   }
-  // 尝试王炸
   if (byRank.has(16) && byRank.has(17)) {
     return [byRank.get(16)[0].id, byRank.get(17)[0].id];
   }
@@ -237,8 +279,12 @@ function dealRound(G, random) {
   for (let i = 0; i < 3; i++) {
     G.players[i].hand = sortPokerHand(deck.splice(0, 17));
     G.players[i].passed = false;
+    G.players[i].tableCards = [];
+    G.players[i].doubleChoice = null;
+    G.players[i].playCount = 0;
   }
   G.kitty = deck.splice(0, 3);
+  G.playedCards = [];
   G.stage = 'bid';
   G.highestBid = 0;
   G.highestBidder = null;
@@ -249,8 +295,30 @@ function dealRound(G, random) {
   G.lastPlayCards = [];
   G.lastPlayer = null;
   G.passCount = 0;
+  G.spring = false;
   G.winners = null;
+  G.actionSeq = (G.actionSeq ?? 0) + 1;
   G.lastAction = '发牌完成，请依次叫分抢地主';
+}
+
+function updateDdzActionClocks({ G, ctx }) {
+  const finished = Boolean(G.winners);
+  const unlimited = (G.actionSeconds ?? 60) === 0;
+  const seats =
+    finished || unlimited
+      ? []
+      : G.stage === 'double'
+        ? G.players
+            .filter((p) => p.doubleChoice == null && !G.bots?.includes(p.id))
+            .map((p) => p.id)
+        : ctx.currentPlayer != null
+          ? [ctx.currentPlayer]
+          : [];
+  return updateClocks(G, {
+    label: finished || unlimited ? null : '回合操作',
+    seats,
+    key: [ctx.turn, ctx.currentPlayer, G.stage, finished].join(':'),
+  });
 }
 
 export const Doudizhu = {
@@ -262,13 +330,18 @@ export const Doudizhu = {
     return {
       started: false,
       ready: Array(ctx.numPlayers).fill(false),
+      actionSeconds: 60,
       stage: 'bid',
       kitty: [],
+      playedCards: [],
       players: Array.from({ length: 3 }, (_, i) => ({
         id: String(i),
         hand: [],
         score: 0,
         passed: false,
+        tableCards: [],
+        doubleChoice: null,
+        playCount: 0,
       })),
       highestBid: 0,
       highestBidder: null,
@@ -279,8 +352,10 @@ export const Doudizhu = {
       lastPlayCards: [],
       lastPlayer: null,
       passCount: 0,
+      spring: false,
       winners: null,
       lastAction: '',
+      actionSeq: 0,
     };
   },
   phases: {
@@ -290,6 +365,16 @@ export const Doudizhu = {
       turn: { activePlayers: ActivePlayers.ALL },
       moves: {
         ...buildLobbyMoves(),
+        setStepSeconds: {
+          client: false,
+          noLimit: true,
+          ignoreStaleStateID: true,
+          move({ G, playerID }, sec) {
+            if (String(playerID) !== '0' || G.started) return INVALID_MOVE;
+            if (![0, 30, 60, 90].includes(sec)) return INVALID_MOVE;
+            G.actionSeconds = sec;
+          },
+        },
         startGame: {
           client: false,
           move({ G, playerID, random, events }) {
@@ -303,7 +388,11 @@ export const Doudizhu = {
       },
     },
     play: {
-      turn: { order: TurnOrder.RESET },
+      turn: {
+        order: TurnOrder.RESET,
+        onBegin: updateDdzActionClocks,
+        onMove: updateDdzActionClocks,
+      },
       moves: {
         bidScore: {
           client: false,
@@ -321,7 +410,6 @@ export const Doudizhu = {
 
             if (score === 3 || G.bidCount >= 3) {
               if (!G.highestBidder) {
-                // 没人叫分，重新发牌
                 dealRound(G, random);
                 G.lastAction = '无人叫地主，已重新发牌';
                 events.endTurn({ next: '0' });
@@ -330,20 +418,49 @@ export const Doudizhu = {
               const landlordId = G.highestBidder;
               G.landlord = landlordId;
               G.multiplier = G.highestBid;
-              G.stage = 'play';
+              G.stage = 'double';
               G.players[Number(landlordId)].hand = sortPokerHand([
                 ...G.players[Number(landlordId)].hand,
                 ...G.kitty,
               ]);
-              G.lastAction = `座位${Number(landlordId) + 1} 以 ${G.highestBid} 分成为地主！`;
-              events.endTurn({ next: landlordId });
+              for (const p of G.players) {
+                p.doubleChoice = G.bots?.includes(p.id) ? 1 : null;
+              }
+              G.actionSeq = (G.actionSeq ?? 0) + 1;
+              G.lastAction = `座位${Number(landlordId) + 1} 以 ${G.highestBid} 分成为地主，进入加倍阶段`;
+              if (G.players.every((p) => p.doubleChoice != null)) {
+                G.stage = 'play';
+                events.endTurn({ next: landlordId });
+              } else {
+                events.setActivePlayers({ all: ActivePlayers.ALL });
+              }
               return;
             }
+            G.actionSeq = (G.actionSeq ?? 0) + 1;
             G.lastAction =
               score === 0
                 ? `座位${Number(pid) + 1} 不叫`
                 : `座位${Number(pid) + 1} 叫 ${score} 分`;
             events.endTurn();
+          },
+        },
+        chooseDouble: {
+          client: false,
+          noLimit: true,
+          move({ G, playerID, events }, factor) {
+            if (G.stage !== 'double' || G.winners) return INVALID_MOVE;
+            const pid = String(playerID);
+            const p = G.players[Number(pid)];
+            if (!p || p.doubleChoice != null || ![1, 2, 4].includes(factor))
+              return INVALID_MOVE;
+            p.doubleChoice = factor;
+            if (factor > 1) G.multiplier *= factor;
+            G.actionSeq = (G.actionSeq ?? 0) + 1;
+            G.lastAction = `座位${Number(pid) + 1} ${factor === 4 ? '超级加倍 ×4' : factor === 2 ? '加倍 ×2' : '不加倍'}`;
+            if (G.players.every((pl) => pl.doubleChoice != null)) {
+              G.stage = 'play';
+              events.endTurn({ next: G.landlord });
+            }
           },
         },
         playCards: {
@@ -362,23 +479,40 @@ export const Doudizhu = {
             const activeLastPlay = G.lastPlayer === pid ? null : G.lastPlay;
             if (!canBeatDdz(selected, activeLastPlay)) return INVALID_MOVE;
             const pattern = classifyDdzHand(selected);
+            const sortedSel = sortPokerHand(selected);
 
             player.hand = player.hand.filter((c) => !idSet.has(c.id));
-            for (const p of G.players) p.passed = false;
+            player.playCount += 1;
+            for (const p of G.players) {
+              p.passed = false;
+              if (p.id === pid) p.tableCards = sortedSel;
+              else if (G.lastPlayer === pid) p.tableCards = [];
+            }
+            G.playedCards.push(...sortedSel);
             G.lastPlay = pattern;
-            G.lastPlayCards = sortPokerHand(selected);
+            G.lastPlayCards = sortedSel;
             G.lastPlayer = pid;
             G.passCount = 0;
             if (pattern.type === 'bomb' || pattern.type === 'rocket') {
               G.multiplier *= 2;
             }
-            G.lastAction = `座位${Number(pid) + 1} 出牌`;
+            G.actionSeq = (G.actionSeq ?? 0) + 1;
+            G.lastAction = `${DDZ_TYPE_LABEL[pattern.type] ?? '出牌'}`;
 
             if (player.hand.length === 0) {
               const landlordWon = pid === G.landlord;
+              const landlordPlayer = G.players[Number(G.landlord)];
+              const farmers = G.players.filter((p) => p.id !== G.landlord);
+              const isSpring = landlordWon
+                ? farmers.every((f) => f.playCount === 0)
+                : landlordPlayer.playCount <= 1;
+              if (isSpring) {
+                G.spring = true;
+                G.multiplier *= 2;
+              }
               G.winners = landlordWon
                 ? [G.landlord]
-                : G.players.filter((p) => p.id !== G.landlord).map((p) => p.id);
+                : farmers.map((p) => p.id);
               for (const p of G.players) {
                 if (p.id === G.landlord) {
                   p.score += (landlordWon ? 2 : -2) * G.multiplier;
@@ -386,7 +520,7 @@ export const Doudizhu = {
                   p.score += (landlordWon ? -1 : 1) * G.multiplier;
                 }
               }
-              G.lastAction = landlordWon ? '地主获胜！' : '农民合作获胜！';
+              G.lastAction = `${landlordWon ? '地主获胜' : '农民获胜'}${isSpring ? ' · 🌸 春天 ×2' : ''}`;
               return;
             }
             events.endTurn();
@@ -399,12 +533,18 @@ export const Doudizhu = {
             const pid = String(playerID);
             if (!G.lastPlay || G.lastPlayer === pid) return INVALID_MOVE;
             G.players[Number(pid)].passed = true;
+            G.players[Number(pid)].tableCards = [];
             G.passCount += 1;
-            G.lastAction = `座位${Number(pid) + 1} 要不起`;
+            G.actionSeq = (G.actionSeq ?? 0) + 1;
+            G.lastAction = `座位${Number(pid) + 1} 不出`;
             if (G.passCount >= 2) {
               G.lastPlay = null;
               G.lastPlayCards = [];
               G.passCount = 0;
+              for (const p of G.players) {
+                p.passed = false;
+                p.tableCards = [];
+              }
             }
             events.endTurn();
           },
@@ -425,19 +565,25 @@ export const Doudizhu = {
     if (!G.winners) return;
     return {
       winners: G.winners,
-      reason: G.winners.includes(G.landlord) ? '地主胜出' : '农民胜出',
+      reason: `${G.winners.includes(G.landlord) ? '地主胜出' : '农民胜出'}${G.spring ? '（🌸春天 ×2）' : ''}`,
     };
   },
   playerView({ G, playerID }) {
     const id = String(playerID);
+    const {
+      actionClocks: _actionClocks,
+      resetActionClocks: _resetActionClocks,
+      ...publicState
+    } = G;
     return {
-      ...G,
-      kitty: G.stage === 'play' || G.winners ? G.kitty : [],
+      ...publicState,
+      kitty: G.stage !== 'bid' || G.winners ? G.kitty : [],
       players: G.players.map((p) => ({
         ...p,
         hand: p.id === id || G.winners ? p.hand : [],
         handCount: p.hand.length,
       })),
+      ...(G.winners ? { actionClock: null } : actionClockView(G, playerID)),
     };
   },
 };

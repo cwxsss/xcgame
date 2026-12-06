@@ -1877,3 +1877,405 @@
     font-size: 13px;
   }
 }
+
+
+/* ==========================================================================
+   斗地主进阶版：三角绒布牌桌 + 真实叠牌 + 实时记牌器 + 炸弹特效
+   ========================================================================== */
+.ddz-arena {
+  max-width: 960px;
+}
+
+.ddz-kitty-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+  padding: 2px 7px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.28);
+}
+
+.ddz-kitty-chip {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: #ffffff;
+  color: #0f172a;
+  font-weight: 900;
+  font-size: 11px;
+}
+
+.ddz-kitty-chip.is-red {
+  color: #dc2626;
+}
+
+.ddz-kitty-back {
+  width: 18px;
+  height: 22px;
+  border-radius: 4px;
+  background: linear-gradient(135deg, #1d4ed8, #1e3a8a);
+  border: 1px solid #93c5fd;
+  color: #fde68a;
+  display: inline-grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 900;
+}
+
+.ddz-counter-bar {
+  display: grid;
+  grid-template-columns: repeat(15, minmax(0, 1fr));
+  gap: 3px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: rgba(12, 32, 28, 0.94);
+  border: 1px solid rgba(228, 184, 91, 0.35);
+}
+
+.ddz-counter-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 2px 0;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.06);
+  font-size: 10.5px;
+}
+
+.ddz-counter-cell b {
+  font-size: 12px;
+  color: #fde68a;
+}
+
+.ddz-counter-cell.is-zero {
+  opacity: 0.35;
+}
+
+.ddz-counter-cell.is-bomb-risk b {
+  color: #fca5a5;
+}
+
+.ddz-felt-table {
+  min-height: 210px;
+  padding: 12px 14px;
+  border-radius: 20px;
+  background: radial-gradient(ellipse at 50% 42%, #176250 0%, #0d3a2f 75%, #07221c 100%);
+  border: 3px solid #754b23;
+  box-shadow:
+    inset 0 0 32px rgba(0, 0, 0, 0.44),
+    0 12px 26px rgba(15, 23, 42, 0.3);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ddz-opponents-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.ddz-side-seat {
+  flex: 1;
+  max-width: 48%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ddz-side-seat.is-right {
+  align-items: flex-end;
+}
+
+.ddz-avatar-card {
+  padding: 7px 10px;
+  border-radius: 11px;
+  background: rgba(8, 26, 22, 0.85);
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 145px;
+}
+
+.ddz-side-seat.is-turn .ddz-avatar-card {
+  border-color: #fbbf24;
+  box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.3);
+}
+
+.ddz-avatar-card.is-landlord {
+  border-color: rgba(245, 158, 11, 0.65);
+}
+
+.ddz-avatar-top {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
+}
+
+.ddz-avatar-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: rgba(226, 232, 240, 0.85);
+}
+
+.ddz-card-back-badge {
+  padding: 0 5px;
+  border-radius: 5px;
+  background: rgba(59, 130, 246, 0.25);
+  color: #bfdbfe;
+  font-weight: 800;
+}
+
+.ddz-card-back-badge.is-alert {
+  background: rgba(239, 68, 68, 0.35);
+  color: #fecaca;
+}
+
+.ddz-double-tag {
+  font-style: normal;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: #f59e0b;
+  color: #231400;
+  font-weight: 900;
+}
+
+.ddz-clock-mini {
+  font-style: normal;
+  font-weight: 800;
+  color: #fde68a;
+}
+
+.ddz-clock-mini.is-urgent {
+  color: #fca5a5;
+}
+
+.ddz-center-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-height: 76px;
+  justify-content: center;
+}
+
+.ddz-fx-banner {
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #dc2626, #f59e0b);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 900;
+  box-shadow: 0 4px 14px rgba(220, 38, 38, 0.5);
+}
+
+.ddz-stage-status {
+  font-size: 12px;
+  color: #fde68a;
+  background: rgba(0, 0, 0, 0.28);
+  padding: 2px 12px;
+  border-radius: 999px;
+}
+
+.ddz-pass-bubble {
+  display: inline-block;
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(248, 113, 113, 0.5);
+  color: #fecaca;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.ddz-mini-fan {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.ddz-action-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.ddz-sel-preview {
+  font-size: 12px;
+  font-weight: 800;
+  color: #0f172a;
+  background: #fde68a;
+  padding: 2px 10px;
+  border-radius: 999px;
+}
+
+.ddz-action-row {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ddz-hand-area {
+  padding: 10px 12px 14px;
+  border-radius: 16px;
+  background: rgba(12, 32, 28, 0.94);
+  border: 1.5px solid rgba(228, 184, 91, 0.4);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ddz-my-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12.5px;
+  color: #fde68a;
+}
+
+.ddz-hand-fan {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  padding: 10px 6px 2px;
+  overflow-x: auto;
+  touch-action: none;
+}
+
+/* 真实质感扑克牌 */
+.ddz-card {
+  position: relative;
+  flex: 0 0 auto;
+  width: 54px;
+  height: 78px;
+  padding: 4px 5px;
+  border-radius: 9px;
+  border: 1.5px solid #cbd5e1;
+  background: linear-gradient(175deg, #ffffff 0%, #f8fafc 70%, #e2e8f0 100%);
+  box-shadow: -2px 3px 8px rgba(0, 0, 0, 0.34);
+  display: inline-flex;
+  flex-direction: column;
+  justify-content: space-between;
+  cursor: pointer;
+  user-select: none;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.ddz-card.is-overlap {
+  margin-left: -18px;
+}
+
+.ddz-card.is-mini {
+  width: 36px;
+  height: 52px;
+  padding: 2px 3px;
+  border-radius: 6px;
+  cursor: default;
+}
+
+.ddz-mini-fan .ddz-card.is-mini + .ddz-card.is-mini {
+  margin-left: -12px;
+}
+
+.ddz-card.is-red {
+  color: #dc2626;
+}
+
+.ddz-card.is-black {
+  color: #0f172a;
+}
+
+.ddz-card.is-joker {
+  background: linear-gradient(175deg, #fffbeb 0%, #fef3c7 100%);
+  border-color: #f59e0b;
+}
+
+.ddz-card.is-selected {
+  transform: translateY(-13px);
+  border-color: #f59e0b;
+  box-shadow: 0 0 0 2px #fde047, 0 10px 18px rgba(0, 0, 0, 0.45);
+}
+
+.ddz-card-corner {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1;
+}
+
+.ddz-card-corner b {
+  font-size: 14px;
+  font-weight: 900;
+}
+
+.ddz-card-corner i {
+  font-style: normal;
+  font-size: 12px;
+}
+
+.ddz-card-center {
+  align-self: center;
+  font-size: 22px;
+  line-height: 1;
+  margin-bottom: 4px;
+}
+
+.ddz-card.is-mini .ddz-card-corner b {
+  font-size: 11px;
+}
+
+.ddz-card.is-mini .ddz-card-corner i {
+  font-size: 9.5px;
+}
+
+.ddz-card.is-mini .ddz-card-center {
+  font-size: 14px;
+  margin-bottom: 2px;
+}
+
+@media (max-width: 680px) {
+  .ddz-counter-bar {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 2px;
+    padding: 4px 6px;
+  }
+
+  .ddz-felt-table {
+    min-height: 165px;
+    padding: 8px 10px;
+  }
+
+  .ddz-avatar-card {
+    min-width: 0;
+    padding: 5px 7px;
+  }
+
+  .ddz-avatar-top {
+    font-size: 11px;
+  }
+
+  .ddz-card {
+    width: 44px;
+    height: 64px;
+  }
+
+  .ddz-card.is-overlap {
+    margin-left: -17px;
+  }
+
+  .ddz-card-corner b {
+    font-size: 12px;
+  }
+
+  .ddz-card-center {
+    font-size: 17px;
+  }
+}

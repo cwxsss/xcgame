@@ -1,21 +1,75 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   SharedGameLobby,
   SharedResultBanner,
   playerNameFromMatch,
 } from './SharedGameLobby';
-import { canBeatDdz, findDdzHint } from './doudizhu';
+import {
+  DDZ_COUNTER_RANKS,
+  DDZ_TYPE_LABEL,
+  canBeatDdz,
+  classifyDdzHand,
+  findDdzHint,
+} from './doudizhu';
 
-function PokerCard({ card, selected, onClick, disabled, mini = false }) {
+function playDdzSound(kind) {
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if (!AudioCtx) return;
+  try {
+    const ctx = new AudioCtx();
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = kind === 'bomb' ? 'sawtooth' : 'triangle';
+    const freq =
+      kind === 'bomb' ? 160 : kind === 'pass' ? 300 : kind === 'win' ? 660 : 520;
+    osc.frequency.setValueAtTime(freq, now);
+    osc.frequency.exponentialRampToValueAtTime(
+      kind === 'bomb' ? 75 : kind === 'win' ? 880 : 380,
+      now + (kind === 'bomb' ? 0.22 : 0.09),
+    );
+    gain.gain.setValueAtTime(kind === 'bomb' ? 0.09 : 0.055, now);
+    gain.gain.exponentialRampToValueAtTime(
+      0.001,
+      now + (kind === 'bomb' ? 0.24 : 0.1),
+    );
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.26);
+    window.setTimeout(() => ctx.close().catch(() => {}), 350);
+  } catch {
+    // 忽略音频异常
+  }
+}
+
+function RealisticPokerCard({
+  card,
+  selected = false,
+  onClick,
+  onPointerEnter,
+  onPointerDown,
+  disabled = false,
+  overlap = false,
+  mini = false,
+}) {
+  const isJoker = card.rank >= 16;
   return (
     <button
       type="button"
-      className={`pk-card${card.red ? ' is-red' : ' is-black'}${selected ? ' is-selected' : ''}${mini ? ' is-mini' : ''}`}
+      className={`ddz-card${card.red ? ' is-red' : ' is-black'}${isJoker ? ' is-joker' : ''}${selected ? ' is-selected' : ''}${overlap ? ' is-overlap' : ''}${mini ? ' is-mini' : ''}`}
       disabled={disabled}
       onClick={onClick}
+      onPointerDown={onPointerDown}
+      onPointerEnter={onPointerEnter}
     >
-      <span className="pk-card-rank">{card.label}</span>
-      <span className="pk-card-suit">{card.suit}</span>
+      <span className="ddz-card-corner">
+        <b>{isJoker ? (card.rank === 17 ? '王' : '王') : card.label}</b>
+        <i>{card.suit}</i>
+      </span>
+      <span className="ddz-card-center" aria-hidden="true">
+        {isJoker ? (card.rank === 17 ? '👑' : '🃏') : card.suit}
+      </span>
     </button>
   );
 }
@@ -28,22 +82,85 @@ export function DoudizhuBoard({
   matchData,
   isActive,
   isConnected,
-  onStartWithAI,
-  startingWithAI,
 }) {
   const myId = String(playerID);
   const me = G.players[Number(myId)];
   const [selectedIds, setSelectedIds] = useState(() => new Set());
+  const [showCounter, setShowCounter] = useState(true);
+  const [soundOn, setSoundOn] = useState(true);
+  const [now, setNow] = useState(Date.now);
+  const dragSelectModeRef = useRef(null); // 'add' | 'remove' | null
+  const prevSeqRef = useRef(G.actionSeq ?? 0);
 
   useEffect(() => {
     setSelectedIds(new Set());
   }, [ctx.turn, G.stage, G.started]);
 
+  useEffect(() => {
+    const endDrag = () => {
+      dragSelectModeRef.current = null;
+    };
+    window.addEventListener('pointerup', endDrag);
+    return () => window.removeEventListener('pointerup', endDrag);
+  }, []);
+
+  const currentDeadline =
+    !ctx.gameover && ctx.currentPlayer != null
+      ? G.actionDeadlines?.[String(ctx.currentPlayer)]
+      : null;
+  const endsAt = G.actionClock?.endsAt ?? currentDeadline ?? null;
+
+  useEffect(() => {
+    if (!G.started || ctx.gameover || !endsAt) return undefined;
+    setNow(Date.now());
+    const id = window.setInterval(() => setNow(Date.now()), 250);
+    return () => window.clearInterval(id);
+  }, [G.started, ctx.gameover, ctx.turn, endsAt]);
+
+  useEffect(() => {
+    const seq = G.actionSeq ?? 0;
+    if (seq > prevSeqRef.current && soundOn) {
+      if (G.winners) playDdzSound('win');
+      else if (
+        G.lastPlay?.type === 'bomb' ||
+        G.lastPlay?.type === 'rocket'
+      ) {
+        playDdzSound('bomb');
+      } else if (G.lastAction?.includes('不出')) {
+        playDdzSound('pass');
+      } else {
+        playDdzSound('play');
+      }
+    }
+    prevSeqRef.current = seq;
+  }, [G.actionSeq, G.winners, G.lastPlay, G.lastAction, soundOn]);
+
+  const counterData = useMemo(() => {
+    const myCounts = new Map();
+    for (const c of me?.hand ?? []) {
+      myCounts.set(c.rank, (myCounts.get(c.rank) ?? 0) + 1);
+    }
+    const playedCounts = new Map();
+    for (const c of G.playedCards ?? []) {
+      playedCounts.set(c.rank, (playedCounts.get(c.rank) ?? 0) + 1);
+    }
+    return DDZ_COUNTER_RANKS.map((item) => {
+      const left = Math.max(
+        0,
+        item.total -
+          (myCounts.get(item.rank) ?? 0) -
+          (playedCounts.get(item.rank) ?? 0),
+      );
+      return { ...item, left };
+    });
+  }, [me?.hand, G.playedCards]);
+
   if (!G.started) {
+    const curStep = G.actionSeconds ?? 60;
     return (
       <SharedGameLobby
         title="斗地主"
-        subtitle="3 人经典扑克 · 叫分抢地主，支持火箭炸弹飞机"
+        subtitle="3 人经典扑克 · 叫分加倍 · 含记牌器与春天判定"
         symbol="🃏"
         G={G}
         ctx={ctx}
@@ -52,29 +169,65 @@ export function DoudizhuBoard({
         matchData={matchData}
         isActive={isActive}
         isConnected={isConnected}
-        onStartWithAI={onStartWithAI}
-        startingWithAI={startingWithAI}
-      />
+      >
+        <div className="xq-lobby-time-box">
+          <div className="xq-lobby-time-row">
+            <span>回合限时</span>
+            <div className="xq-time-pills">
+              {[
+                { val: 30, label: '30秒' },
+                { val: 60, label: '60秒' },
+                { val: 90, label: '90秒' },
+                { val: 0, label: '不限' },
+              ].map((opt) => (
+                <button
+                  key={opt.val}
+                  type="button"
+                  className={curStep === opt.val ? 'is-active' : ''}
+                  disabled={myId !== '0' || !isConnected}
+                  onClick={() => moves.setStepSeconds?.(opt.val)}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </SharedGameLobby>
     );
   }
+
+  const displayName = (id) => {
+    if (G.bots?.includes(String(id))) return `🤖 AI 玩家 ${Number(id) + 1}`;
+    return playerNameFromMatch(matchData, id);
+  };
+
+  // 按座次逆时针排列：左家(上家) = (myIdx + 2) % 3, 右家(下家) = (myIdx + 1) % 3
+  const myIdx = Number(myId);
+  const leftPlayer = G.players[(myIdx + 2) % 3];
+  const rightPlayer = G.players[(myIdx + 1) % 3];
 
   const isMyTurn =
     !ctx.gameover &&
     isActive &&
     isConnected &&
-    String(ctx.currentPlayer) === myId;
+    (G.stage === 'double'
+      ? me.doubleChoice == null
+      : String(ctx.currentPlayer) === myId);
   const activePrevPlay = G.lastPlayer === myId ? null : G.lastPlay;
   const selectedCards = me.hand.filter((c) => selectedIds.has(c.id));
+  const selectedPattern = classifyDdzHand(selectedCards);
   const canPlaySelected =
     isMyTurn && G.stage === 'play' && canBeatDdz(selectedCards, activePrevPlay);
   const canPass = isMyTurn && G.stage === 'play' && Boolean(activePrevPlay);
 
-  function toggleCard(id) {
+  function toggleCard(id, forceMode = null) {
     if (!isMyTurn || G.stage !== 'play') return;
     setSelectedIds((prev) => {
       const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
+      const shouldAdd = forceMode ? forceMode === 'add' : !next.has(id);
+      if (shouldAdd) next.add(id);
+      else next.delete(id);
       return next;
     });
   }
@@ -88,29 +241,123 @@ export function DoudizhuBoard({
     }
   }
 
+  function renderOpponentCorner(player, side) {
+    const isTurn =
+      !ctx.gameover &&
+      (G.stage === 'double'
+        ? player.doubleChoice == null
+        : String(ctx.currentPlayer) === player.id);
+    const isLandlord = G.landlord === player.id;
+    const deadline = !ctx.gameover ? G.actionDeadlines?.[player.id] : null;
+    const sec =
+      deadline != null
+        ? Math.min(G.actionSeconds ?? 60, Math.max(0, Math.ceil((deadline - now) / 1000)))
+        : null;
+
+    return (
+      <div className={`ddz-side-seat is-${side}${isTurn ? ' is-turn' : ''}`}>
+        <div className={`ddz-avatar-card${isLandlord ? ' is-landlord' : ''}`}>
+          <div className="ddz-avatar-top">
+            <span className="ddz-role-icon" aria-hidden="true">
+              {isLandlord ? '👑' : G.landlord ? '🌾' : '👤'}
+            </span>
+            <strong>{displayName(player.id)}</strong>
+          </div>
+          <div className="ddz-avatar-stats">
+            <span className={`ddz-card-back-badge${player.handCount <= 3 ? ' is-alert' : ''}`}>
+              🂠 {player.handCount}张
+            </span>
+            <span>分 {player.score}</span>
+            {player.doubleChoice > 1 && (
+              <em className="ddz-double-tag">×{player.doubleChoice}</em>
+            )}
+            {sec != null && (
+              <em className={`ddz-clock-mini${sec <= 10 ? ' is-urgent' : ''}`}>
+                {sec}s
+              </em>
+            )}
+          </div>
+        </div>
+        <div className="ddz-side-desk">
+          {player.passed ? (
+            <span className="ddz-pass-bubble">不出</span>
+          ) : player.tableCards?.length > 0 ? (
+            <div className="ddz-mini-fan">
+              {player.tableCards.map((c) => (
+                <RealisticPokerCard key={c.id} card={c} mini disabled />
+              ))}
+            </div>
+          ) : null}
+        </div>
+      </div>
+    );
+  }
+
+  const mySec =
+    !ctx.gameover && G.actionDeadlines?.[myId] != null
+      ? Math.min(
+          G.actionSeconds ?? 60,
+          Math.max(0, Math.ceil((G.actionDeadlines[myId] - now) / 1000)),
+        )
+      : null;
+
   return (
-    <div className="mg-board-wrap pk-arena">
+    <div className="mg-board-wrap ddz-arena">
       <div className="mg-status-bar">
         <span className={`mg-pill ${isConnected ? 'is-live' : 'is-warn'}`}>
           {isConnected ? '在线' : '重连中'}
         </span>
-        <span className="mg-status-text">
-          {ctx.gameover
-            ? '对局已结束'
-            : `轮到 ${playerNameFromMatch(matchData, ctx.currentPlayer)}`}
-        </span>
-        <span className="mg-pill is-gold">倍数 ×{G.multiplier}</span>
-        {G.kitty?.length > 0 && (
-          <div className="pk-kitty-row">
-            <span>底牌：</span>
-            {G.kitty.map((c) => (
-              <span key={c.id} className={`pk-kitty-tag ${c.red ? 'is-red' : ''}`}>
-                {c.suit}{c.label}
+        <span className="mg-pill is-gold">总倍数 ×{G.multiplier}</span>
+        <div className="ddz-kitty-box">
+          <span>底牌</span>
+          {G.kitty?.length > 0 ? (
+            G.kitty.map((c) => (
+              <span
+                key={c.id}
+                className={`ddz-kitty-chip${c.red ? ' is-red' : ''}`}
+              >
+                {c.suit}
+                {c.rank >= 16 ? (c.rank === 17 ? '大' : '小') : c.label}
               </span>
-            ))}
-          </div>
-        )}
+            ))
+          ) : (
+            <>
+              <span className="ddz-kitty-back">?</span>
+              <span className="ddz-kitty-back">?</span>
+              <span className="ddz-kitty-back">?</span>
+            </>
+          )}
+        </div>
+        <button
+          type="button"
+          className={`xq-sound-btn${showCounter ? ' is-active' : ''}`}
+          onClick={() => setShowCounter((v) => !v)}
+        >
+          📋 记牌器
+        </button>
+        <button
+          type="button"
+          className="xq-sound-btn"
+          onClick={() => setSoundOn((v) => !v)}
+          title={soundOn ? '静音' : '开启音效'}
+        >
+          {soundOn ? '🔊' : '🔇'}
+        </button>
       </div>
+
+      {showCounter && (
+        <div className="ddz-counter-bar" aria-label="实时记牌器（外牌剩余张数）">
+          {counterData.map((item) => (
+            <div
+              key={item.rank}
+              className={`ddz-counter-cell${item.left === 0 ? ' is-zero' : item.left === 4 ? ' is-bomb-risk' : ''}`}
+            >
+              <span>{item.label}</span>
+              <b>{item.left}</b>
+            </div>
+          ))}
+        </div>
+      )}
 
       <SharedResultBanner
         ctx={ctx}
@@ -119,54 +366,38 @@ export function DoudizhuBoard({
         onRestart={() => moves.restartMatch?.()}
       />
 
-      <div className="pk-players-row">
-        {G.players.map((p) => {
-          const isTurn = !ctx.gameover && String(ctx.currentPlayer) === p.id;
-          const isLandlord = G.landlord === p.id;
-          return (
-            <div
-              key={p.id}
-              className={`pk-seat-card${isTurn ? ' is-current' : ''}${p.id === myId ? ' is-self' : ''}`}
-            >
-              <div className="pk-seat-head">
-                <strong>
-                  {isLandlord ? '👑地主·' : G.landlord ? '🌾农民·' : ''}
-                  {playerNameFromMatch(matchData, p.id)}
-                  {p.id === myId ? '·你' : ''}
-                </strong>
-                <span className="mg-pill">余 {p.handCount} 张</span>
-              </div>
-              <div className="pk-seat-meta">
-                <span>累计分：{p.score}</span>
-                {p.passed && <span className="pk-pass-tag">不出</span>}
-              </div>
-            </div>
-          );
-        })}
-      </div>
+      <section className="ddz-felt-table">
+        <div className="ddz-opponents-row">
+          {renderOpponentCorner(leftPlayer, 'left')}
+          {renderOpponentCorner(rightPlayer, 'right')}
+        </div>
 
-      <section className="pk-table-felt">
-        <div className="pk-table-notice">{G.lastAction}</div>
-        {G.lastPlayCards?.length > 0 ? (
-          <div className="pk-played-wrap">
-            <small>
-              {playerNameFromMatch(matchData, G.lastPlayer)} 打出：
-            </small>
-            <div className="pk-played-cards">
-              {G.lastPlayCards.map((c) => (
-                <PokerCard key={c.id} card={c} mini disabled />
-              ))}
+        <div className="ddz-center-stage">
+          {G.lastPlay && (G.lastPlay.type === 'bomb' || G.lastPlay.type === 'rocket') && (
+            <div className="ddz-fx-banner">
+              {G.lastPlay.type === 'rocket' ? '🚀 王炸！！倍数 ×2' : '💣 炸弹！倍数 ×2'}
             </div>
-          </div>
-        ) : (
-          <div className="pk-played-empty">
-            {G.stage === 'bid' ? '叫分阶段，等待确定地主…' : '桌面清空，请领出任意牌型'}
-          </div>
-        )}
+          )}
+          <div className="ddz-stage-status">{G.lastAction}</div>
+
+          {me.passed ? (
+            <div className="ddz-my-desk">
+              <span className="ddz-pass-bubble">不出</span>
+            </div>
+          ) : me.tableCards?.length > 0 ? (
+            <div className="ddz-my-desk">
+              <div className="ddz-mini-fan">
+                {me.tableCards.map((c) => (
+                  <RealisticPokerCard key={c.id} card={c} mini disabled />
+                ))}
+              </div>
+            </div>
+          ) : null}
+        </div>
       </section>
 
       {isMyTurn && G.stage === 'bid' && (
-        <div className="mg-footer-actions pk-action-bar">
+        <div className="ddz-action-row">
           {[1, 2, 3].map((s) => (
             <button
               key={s}
@@ -188,46 +419,116 @@ export function DoudizhuBoard({
         </div>
       )}
 
-      {isMyTurn && G.stage === 'play' && (
-        <div className="mg-footer-actions pk-action-bar">
+      {isMyTurn && G.stage === 'double' && (
+        <div className="ddz-action-row">
           <button
             type="button"
             className="mg-btn"
-            disabled={!canPass}
-            onClick={() => moves.passTurn()}
+            onClick={() => moves.chooseDouble(1)}
           >
-            不出
+            不加倍
           </button>
           <button
             type="button"
             className="mg-btn is-primary"
-            onClick={handleHint}
+            onClick={() => moves.chooseDouble(2)}
           >
-            提示
+            加倍 ×2
           </button>
           <button
             type="button"
             className="mg-btn is-gold"
-            disabled={!canPlaySelected}
-            onClick={() => {
-              moves.playCards([...selectedIds]);
-              setSelectedIds(new Set());
-            }}
+            onClick={() => moves.chooseDouble(4)}
           >
-            出牌 ({selectedCards.length})
+            超级加倍 ×4
           </button>
         </div>
       )}
 
-      <section className="pk-hand-dock" aria-label="我的手牌">
-        <div className="pk-hand-list">
-          {me.hand.map((c) => (
-            <PokerCard
+      {isMyTurn && G.stage === 'play' && (
+        <div className="ddz-action-wrap">
+          {selectedCards.length > 0 && (
+            <div className="ddz-sel-preview">
+              {selectedPattern
+                ? `已选：${DDZ_TYPE_LABEL[selectedPattern.type] ?? '合法牌型'} (${selectedCards.length}张)`
+                : `已选 ${selectedCards.length} 张（暂不成合法牌型）`}
+            </div>
+          )}
+          <div className="ddz-action-row">
+            <button
+              type="button"
+              className="mg-btn"
+              disabled={selectedIds.size === 0}
+              onClick={() => setSelectedIds(new Set())}
+            >
+              重选
+            </button>
+            <button
+              type="button"
+              className="mg-btn"
+              disabled={!canPass}
+              onClick={() => moves.passTurn()}
+            >
+              不出
+            </button>
+            <button
+              type="button"
+              className="mg-btn is-primary"
+              onClick={handleHint}
+            >
+              提示
+            </button>
+            <button
+              type="button"
+              className="mg-btn is-gold"
+              disabled={!canPlaySelected}
+              onClick={() => {
+                moves.playCards([...selectedIds]);
+                setSelectedIds(new Set());
+              }}
+            >
+              出牌
+            </button>
+          </div>
+        </div>
+      )}
+
+      <section className="ddz-hand-area" aria-label="我的手牌">
+        <div className="ddz-my-bar">
+          <span>
+            {G.landlord === myId ? '👑 地主' : G.landlord ? '🌾 农民' : '等待叫地主'} ·{' '}
+            <b>{displayName(myId)}</b> · 积分 {me.score}
+            {me.doubleChoice > 1 ? ` · ×${me.doubleChoice}` : ''}
+          </span>
+          <span>
+            余 {me.hand.length} 张
+            {mySec != null && (
+              <em className={`ddz-clock-mini${mySec <= 10 ? ' is-urgent' : ''}`}>
+                {' '}
+                ⏰ {mySec}s
+              </em>
+            )}
+          </span>
+        </div>
+        <div className="ddz-hand-fan">
+          {me.hand.map((c, idx) => (
+            <RealisticPokerCard
               key={c.id}
               card={c}
+              overlap={idx > 0}
               selected={selectedIds.has(c.id)}
               disabled={!isMyTurn || G.stage !== 'play'}
-              onClick={() => toggleCard(c.id)}
+              onPointerDown={() => {
+                if (!isMyTurn || G.stage !== 'play') return;
+                const mode = selectedIds.has(c.id) ? 'remove' : 'add';
+                dragSelectModeRef.current = mode;
+                toggleCard(c.id, mode);
+              }}
+              onPointerEnter={() => {
+                if (dragSelectModeRef.current) {
+                  toggleCard(c.id, dragSelectModeRef.current);
+                }
+              }}
             />
           ))}
         </div>
