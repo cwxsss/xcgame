@@ -2358,6 +2358,149 @@
     0 0 4px rgba(255, 255, 255, 0.85);
 }
 
+/* ==========================================================================
+   等待界面 (Lobby) 与 操作倒计时 (ActionTimer) 重设计
+   ========================================================================== */
+.splendor-board > .splendor-mobile-lobby {
+  min-height: auto;
+  padding: 12px;
+  gap: 10px;
+}
+
+.splendor-mobile-lobby-card {
+  border: 1px solid rgba(228, 184, 91, 0.38);
+  border-radius: 14px;
+  background: rgba(10, 28, 24, 0.82);
+  color: var(--sp-ink-light);
+  padding: 14px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.splendor-mobile-lobby-heading {
+  align-items: center;
+  color: var(--sp-gold-strong);
+  font-size: 14px;
+}
+
+.splendor-mobile-lobby-heading span {
+  color: var(--sp-ink-muted);
+  font-size: 12px;
+}
+
+.splendor-mobile-lobby-players {
+  gap: 8px;
+}
+
+.splendor-mobile-lobby-players > span {
+  min-height: 36px;
+  border-radius: 9px;
+  padding: 4px 10px;
+  font-size: 12px;
+}
+
+.splendor-mobile-lobby-players > span.is-occupied {
+  border: 1px solid rgba(228, 184, 91, 0.45);
+  background: linear-gradient(
+    145deg var(--sp-in-oklab),
+    rgba(22, 60, 52, 0.92),
+    rgba(12, 34, 29, 0.94)
+  );
+  color: #fff8e8;
+}
+
+.splendor-mobile-lobby-players > span.is-empty {
+  border: 1px dashed rgba(228, 184, 91, 0.28);
+  background: rgba(7, 20, 17, 0.52);
+  color: #8ea59a;
+}
+
+.splendor-mobile-seat-icon {
+  background: linear-gradient(145deg, #fbe08d, #c6861e);
+  color: #2c1a00;
+}
+
+.splendor-mobile-lobby-players > span.is-empty .splendor-mobile-seat-icon {
+  background: rgba(228, 184, 91, 0.16);
+  color: var(--sp-gold);
+}
+
+.splendor-mobile-lobby .splendor-mobile-actions {
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.splendor-mobile-lobby .splendor-mobile-actions button {
+  min-height: 38px;
+  border-radius: 8px;
+  padding: 6px 14px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.splendor-mobile-lobby .splendor-mobile-actions button:first-child {
+  background: linear-gradient(180deg, #f59e0b, #d97706);
+  color: #231400;
+  box-shadow: 0 2px 0 #92400e;
+}
+
+.splendor-mobile-lobby .splendor-mobile-actions button:nth-child(2) {
+  background: linear-gradient(180deg, #22c55e, #15803d);
+  box-shadow: 0 2px 0 #14532d;
+}
+
+.splendor-mobile-lobby .splendor-mobile-actions button:nth-child(3) {
+  background: linear-gradient(180deg, #3b82f6, #1d4ed8);
+  box-shadow: 0 2px 0 #1e3a8a;
+}
+
+/* 彻底修复等待界面底部的操作倒计时白底白字问题 */
+.splendor-mobile-lobby .tabletop-card.avalon-timer {
+  margin: 0;
+  border: 1px solid rgba(228, 184, 91, 0.34);
+  border-radius: 14px;
+  background: rgba(10, 28, 24, 0.84);
+  color: var(--sp-ink-light);
+  padding: 12px 14px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.splendor-mobile-lobby .avalon-timer h2 {
+  color: var(--sp-gold-strong);
+  font-size: 14px;
+}
+
+.splendor-mobile-lobby .avalon-timer p,
+.splendor-mobile-lobby .avalon-timer span,
+.splendor-mobile-lobby .avalon-timer label {
+  color: var(--sp-ink-muted);
+}
+
+.splendor-mobile-lobby .avalon-timer input {
+  border: 1px solid rgba(228, 184, 91, 0.45);
+  border-radius: 6px;
+  background: rgba(6, 17, 15, 0.9);
+  color: #fff8e8;
+  font-weight: 700;
+  text-align: center;
+}
+
+.splendor-mobile-lobby .avalon-timer .tabletop-actions button {
+  border: 0;
+  border-radius: 7px;
+  background: linear-gradient(180deg, #22c55e, #15803d);
+  color: #ffffff;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.splendor-mobile-lobby .avalon-timer .tabletop-actions button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 /* 我的资源区：筹码与卡牌折扣间距区分（无虚线） */
 .splendor-mobile-self > .splendor-mobile-gems {
   margin-bottom: 3px;
