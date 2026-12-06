@@ -2203,6 +2203,241 @@
   color: #fbbf24;
 }
 
+/* ==========================================================================
+   第二轮视觉精修：
+   1. 持有筹码（圆形宝石币） vs 折扣卡牌（方形卡槽）强区分
+   2. 购买需求费用徽章（高饱和实心色块 + 大号粗体数字）
+   ========================================================================== */
+
+/* 玩家信息栏：筹码（圆币）与折扣（方卡）区分 */
+.splendor-player-chip-strip {
+  padding-bottom: 2px;
+  border-bottom: 1px dashed rgba(228, 184, 91, 0.22);
+}
+
+.splendor-player-chip-strip i {
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.splendor-player-chip-strip i.is-black {
+  background: #2b323f;
+  color: #f1f5f9;
+  border-color: #64748b;
+}
+.splendor-player-chip-strip i.is-red {
+  background: #9f252d;
+  color: #ffe4e6;
+  border-color: #f87171;
+}
+.splendor-player-chip-strip i.is-green {
+  background: #176b47;
+  color: #dcfce7;
+  border-color: #4ade80;
+}
+.splendor-player-chip-strip i.is-blue {
+  background: #1e4f96;
+  color: #dbeafe;
+  border-color: #60a5fa;
+}
+.splendor-player-chip-strip i.is-white {
+  background: #f8fafc;
+  color: #1e293b;
+  border-color: #cbd5e1;
+}
+.splendor-player-chip-strip i.is-gold {
+  background: #e5b13a;
+  color: #2d1a00;
+  border-color: #fde047;
+}
+
+.splendor-player-mini-bonus,
+.splendor-mobile-mini-bonus {
+  position: relative;
+  border-radius: 3px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-top-width: 2.5px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.38);
+}
+
+.splendor-player-mini-bonus.is-black,
+.splendor-mobile-mini-bonus.is-black {
+  background: #181c24;
+  border-color: #475569;
+  border-top-color: #94a3b8;
+  color: #f8fafc;
+}
+.splendor-player-mini-bonus.is-red,
+.splendor-mobile-mini-bonus.is-red {
+  background: #88131d;
+  border-color: #be123c;
+  border-top-color: #fda4af;
+  color: #fff1f2;
+}
+.splendor-player-mini-bonus.is-green,
+.splendor-mobile-mini-bonus.is-green {
+  background: #0f5234;
+  border-color: #15803d;
+  border-top-color: #86efac;
+  color: #ecfdf5;
+}
+.splendor-player-mini-bonus.is-blue,
+.splendor-mobile-mini-bonus.is-blue {
+  background: #173a70;
+  border-color: #1d4ed8;
+  border-top-color: #93c5fd;
+  color: #eff6ff;
+}
+.splendor-player-mini-bonus.is-white,
+.splendor-mobile-mini-bonus.is-white {
+  background: #e2e8f0;
+  border-color: #64748b;
+  border-top-color: #ffffff;
+  color: #0f172a;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+
+/* 我的资源区：筹码与卡牌折扣分隔及样式 */
+.splendor-mobile-self > .splendor-mobile-gems {
+  padding-bottom: 4px;
+  border-bottom: 1px dashed rgba(228, 184, 91, 0.28);
+}
+
+.splendor-mobile-self > .splendor-mobile-bonus-row {
+  padding-top: 3px;
+}
+
+.splendor-mobile-mini-bonus {
+  gap: 2px;
+  height: 17px;
+  border-radius: 4px;
+  font-size: 9px;
+}
+
+.splendor-mobile-mini-bonus em {
+  font-style: normal;
+  font-size: 8px;
+  opacity: 0.88;
+}
+
+.splendor-mobile-mini-bonus strong {
+  font-size: 10px;
+  font-weight: 900;
+}
+
+.splendor-self-bonus-tag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 17px;
+  border-radius: 4px;
+  border: 1px dashed rgba(228, 184, 91, 0.4);
+  background: rgba(228, 184, 91, 0.12);
+  color: var(--sp-gold);
+  font-size: 8px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* 购买需要的卡牌颜色和数量：高饱和实心宝石费用徽章 */
+.splendor-mobile-cost {
+  gap: 3px;
+}
+
+.splendor-mobile-cost-token {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5px;
+  min-width: 21px;
+  height: 17px;
+  border-radius: 5px;
+  padding: 0 4px;
+  font-size: 9px;
+  line-height: 1;
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24);
+}
+
+.splendor-cost-color {
+  font-style: normal;
+  font-size: 0.85em;
+  font-weight: 700;
+  opacity: 0.92;
+}
+
+.splendor-cost-num {
+  font-size: 1.15em;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.splendor-mobile-cost-token.is-black {
+  background: linear-gradient(180deg, #333a47, #1f242d);
+  color: #ffffff;
+}
+.splendor-mobile-cost-token.is-red {
+  background: linear-gradient(180deg, #d62d38, #a71c25);
+  color: #ffffff;
+}
+.splendor-mobile-cost-token.is-green {
+  background: linear-gradient(180deg, #1b9354, #126d3d);
+  color: #ffffff;
+}
+.splendor-mobile-cost-token.is-blue {
+  background: linear-gradient(180deg, #256ce0, #194da5);
+  color: #ffffff;
+}
+.splendor-mobile-cost-token.is-white {
+  background: linear-gradient(180deg, #ffffff, #eef2f6);
+  box-shadow:
+    inset 0 0 0 1px #64748b,
+    0 1px 2px rgba(15, 23, 42, 0.16);
+  color: #0f172a;
+}
+.splendor-mobile-cost-token.is-gold {
+  background: linear-gradient(180deg, #facc15, #d99b08);
+  color: #2d1800;
+}
+
+/* 市场卡“实付”区域与原价区分 */
+.splendor-mobile-payment {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin-top: 2px;
+  padding: 2px 4px;
+  border-radius: 5px;
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.32);
+  color: #065f46;
+}
+
+.splendor-mobile-payment small {
+  font-weight: 800;
+}
+
+.splendor-mobile-payment .splendor-mobile-cost-token {
+  min-width: 17px;
+  height: 14px;
+  font-size: 8px;
+  padding: 0 3px;
+}
+
+/* 上一轮购买播报 & 确认条里的费用胶囊微调 */
+.splendor-purchase-notice .splendor-mobile-cost-token {
+  min-width: 16px;
+  height: 14px;
+  font-size: 8px;
+  padding: 0 3px;
+}
+
 .splendor-mobile-confirm-row .is-confirm {
   background: linear-gradient(180deg, #22c55e, #15803d);
   color: #ffffff;

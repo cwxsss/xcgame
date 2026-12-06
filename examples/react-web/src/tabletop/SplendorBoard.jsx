@@ -420,8 +420,8 @@ function MobileCost({ requirements }) {
           className={`splendor-mobile-cost-token is-${color}`}
           title={`${colorName[color]} ${requirements[color]}`}
         >
-          {mobileColorName[color]}
-          {requirements[color]}
+          <em className="splendor-cost-color">{mobileColorName[color]}</em>
+          <strong className="splendor-cost-num">{requirements[color]}</strong>
         </span>
       ))}
     </span>
@@ -1104,14 +1104,16 @@ function SplendorTable({
               key={color}
               className={`splendor-mobile-mini-bonus is-${color}`}
             >
-              {mobileColorName[color]}
-              {me.bonuses[color]}
+              <em>{mobileColorName[color]}</em>
+              <strong>{me.bonuses[color]}</strong>
             </span>
           ))}
           <span
-            className="splendor-mobile-mini-bonus is-placeholder"
-            aria-hidden="true"
-          />
+            className="splendor-self-bonus-tag"
+            title="已购发展卡提供的永久折扣"
+          >
+            卡折
+          </span>
         </div>
         <div className="splendor-mobile-reserved-row" aria-label="预留牌">
           {[0, 1, 2].map((index) => {
