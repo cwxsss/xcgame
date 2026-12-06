@@ -1624,3 +1624,256 @@
     margin-top: 2px;
   }
 }
+
+
+/* ==========================================================================
+   扑克竞技通用界面（斗地主 & 掼蛋）
+   ========================================================================== */
+.pk-arena {
+  max-width: 960px;
+}
+
+.pk-kitty-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+}
+
+.pk-kitty-tag {
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: #ffffff;
+  color: #0f172a;
+  font-weight: 900;
+}
+
+.pk-kitty-tag.is-red {
+  color: #dc2626;
+}
+
+.pk-players-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+}
+
+.pk-seat-card {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #132a24;
+  border: 1.5px solid rgba(228, 184, 91, 0.25);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pk-seat-card.is-current {
+  border-color: #fbbf24;
+  box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.25);
+}
+
+.pk-seat-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+}
+
+.pk-seat-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11.5px;
+  color: rgba(226, 232, 240, 0.78);
+}
+
+.pk-pass-tag {
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(248, 113, 113, 0.24);
+  color: #fecaca;
+  font-weight: 800;
+}
+
+.gd-team-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 5px;
+}
+
+.gd-team-dot.is-red {
+  background: #ef4444;
+}
+
+.gd-team-dot.is-blue {
+  background: #3b82f6;
+}
+
+.pk-table-felt {
+  min-height: 130px;
+  padding: 12px;
+  border-radius: 14px;
+  background: radial-gradient(ellipse at 50% 35%, #165e4c 0%, #0b352b 80%);
+  border: 2.5px solid #6b4722;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+}
+
+.pk-table-notice {
+  font-size: 12px;
+  color: #fde68a;
+  background: rgba(0, 0, 0, 0.26);
+  padding: 2px 10px;
+  border-radius: 999px;
+}
+
+.pk-played-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.pk-played-cards {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+}
+
+.pk-played-empty {
+  font-size: 12.5px;
+  color: rgba(241, 245, 249, 0.7);
+}
+
+.pk-action-bar {
+  justify-content: center;
+}
+
+.pk-hand-dock {
+  padding: 12px;
+  border-radius: 14px;
+  background: rgba(12, 32, 28, 0.92);
+  border: 1.5px solid rgba(228, 184, 91, 0.35);
+}
+
+.pk-hand-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  justify-content: center;
+}
+
+.pk-card {
+  position: relative;
+  width: 44px;
+  height: 64px;
+  padding: 4px 3px;
+  border-radius: 8px;
+  border: 1.5px solid #cbd5e1;
+  background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.3);
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.pk-card.is-mini {
+  width: 34px;
+  height: 48px;
+  cursor: default;
+}
+
+.pk-card.is-red {
+  color: #dc2626;
+}
+
+.pk-card.is-black {
+  color: #0f172a;
+}
+
+.pk-card.is-wild {
+  border-color: #f59e0b;
+  background: linear-gradient(180deg, #fffbeb 0%, #fef3c7 100%);
+}
+
+.pk-card.is-selected {
+  transform: translateY(-9px);
+  border-color: #f59e0b;
+  box-shadow: 0 0 0 2px #fde047, 0 8px 16px rgba(0, 0, 0, 0.45);
+}
+
+.pk-card-rank {
+  font-size: 14px;
+  font-weight: 900;
+  line-height: 1.1;
+}
+
+.pk-card.is-mini .pk-card-rank {
+  font-size: 11.5px;
+}
+
+.pk-card-suit {
+  font-size: 15px;
+  line-height: 1.1;
+}
+
+.pk-card.is-mini .pk-card-suit {
+  font-size: 12px;
+}
+
+.pk-wild-badge {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  font-style: normal;
+  font-size: 9px;
+  font-weight: 900;
+  padding: 0 3px;
+  border-radius: 4px;
+  background: #f59e0b;
+  color: #231400;
+}
+
+@media (max-width: 680px) {
+  .pk-arena {
+    gap: 6px;
+  }
+
+  .pk-players-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+  }
+
+  .pk-seat-card {
+    padding: 5px 8px;
+  }
+
+  .pk-table-felt {
+    min-height: 100px;
+    padding: 8px;
+  }
+
+  .pk-card {
+    width: 36px;
+    height: 52px;
+  }
+
+  .pk-card-rank {
+    font-size: 12px;
+  }
+
+  .pk-card-suit {
+    font-size: 13px;
+  }
+}

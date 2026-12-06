@@ -18,6 +18,8 @@ import { LoveLetter } from './src/tabletop/love-letter';
 import { Rummikub } from './src/tabletop/rummikub';
 import { ImTheBoss } from './src/tabletop/im-the-boss';
 import { Lifeboat } from './src/tabletop/lifeboat';
+import { Doudizhu } from './src/tabletop/doudizhu';
+import { Guandan } from './src/tabletop/guandan';
 import { registerTabletopVoice } from './tabletop-voice';
 import { registerTabletopAccess } from './tabletop-access';
 import { replayMatchID } from './tabletop-rematch';
@@ -100,6 +102,8 @@ const games = [
   Rummikub,
   ImTheBoss,
   Lifeboat,
+  Doudizhu,
+  Guandan,
 ];
 
 const roomCode = /^[A-Za-z0-9_-]{1,80}$/;

@@ -24,6 +24,10 @@ import { ImTheBoss } from './im-the-boss';
 import { ImTheBossBoard } from './ImTheBossBoard';
 import { Lifeboat } from './lifeboat';
 import { LifeboatBoard } from './LifeboatBoard';
+import { Doudizhu } from './doudizhu';
+import { DoudizhuBoard } from './DoudizhuBoard';
+import { Guandan } from './guandan';
+import { GuandanBoard } from './GuandanBoard';
 import { VoicePanel } from './VoicePanel';
 import { EntryAccessContext } from './EntryGate';
 import './lobby.css';
@@ -126,6 +130,28 @@ const games = {
     description: '海上漂流抢夺物资、划桨靠岸，保护你的秘密挚爱并提防宿敌。',
     game: Lifeboat,
     board: LifeboatBoard,
+    isWaiting: (G) => !G.started,
+  },
+  doudizhu: {
+    title: '斗地主',
+    kind: '扑克竞技',
+    category: 'board',
+    symbol: '🃏',
+    counts: [3],
+    description: '3 人经典扑克对战，叫分抢地主，支持火箭、炸弹、飞机与智能出牌提示。',
+    game: Doudizhu,
+    board: DoudizhuBoard,
+    isWaiting: (G) => !G.started,
+  },
+  guandan: {
+    title: '掼蛋',
+    kind: '扑克竞技',
+    category: 'board',
+    symbol: '🂡',
+    counts: [4],
+    description: '4 人 2v2 对家配合，含级牌、红心逢人配百搭、同花顺、接风与升级赛制。',
+    game: Guandan,
+    board: GuandanBoard,
     isWaiting: (G) => !G.started,
   },
 };
@@ -477,7 +503,7 @@ function Home() {
                 { id: 'all', label: `全部 (${allEntries.length})` },
                 { id: 'strategy', label: '策略与组合' },
                 { id: 'party', label: '推理与聚会' },
-                { id: 'board', label: '经典棋类' },
+                { id: 'board', label: '棋牌竞技' },
               ].map((tab) => (
                 <button
                   key={tab.id}

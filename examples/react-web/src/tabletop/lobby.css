@@ -1174,3 +1174,12 @@ a {
   background: #ebe6dc;
   border-color: #226753;
 }
+
+.tt-game--doudizhu .tt-game-art {
+  background: radial-gradient(circle at 50% 35%, #b91c1c, #3b0764 82%);
+  color: #fde047;
+}
+.tt-game--guandan .tt-game-art {
+  background: radial-gradient(circle at 50% 35%, #1d4ed8, #0f172a 82%);
+  color: #fef08a;
+}
