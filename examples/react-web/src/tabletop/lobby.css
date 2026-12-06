@@ -1188,6 +1188,25 @@ a {
   display: none;
 }
 
+.tt-recovery-target-label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 10px 0 12px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #172437;
+}
+
+.tt-recovery-target-label select {
+  padding: 0.55rem 0.7rem;
+  border-radius: 0.55rem;
+  border: 1px solid #d6d1c6;
+  background: #fffdf8;
+  color: #172437;
+  font-size: 0.92rem;
+}
+
 .tt-room-menu-actions {
   display: flex;
   flex-direction: column;

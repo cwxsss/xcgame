@@ -810,6 +810,7 @@ function Room({ room }) {
   const [recoveryCode, setRecoveryCode] = useState('');
   const [issuedRecovery, setIssuedRecovery] = useState(null);
   const [recoverySeconds, setRecoverySeconds] = useState(0);
+  const [recoveryTargetID, setRecoveryTargetID] = useState('');
   const handledSwapSeqRef = React.useRef(null);
   const game = games[room.game];
   const GameClient = clients[room.game];
@@ -1165,9 +1166,11 @@ function Room({ room }) {
     setRecoveryError('');
     setRecoveryStatus('');
     try {
+      const targetID = recoveryTargetID || seat.playerID;
       const result = await request(`${roomPath(room)}/seat-recovery-code`, {
         playerID: seat.playerID,
         credentials: seat.credentials,
+        targetPlayerID: targetID,
       });
       setIssuedRecovery(result);
       setRecoverySeconds(Math.max(0, Math.ceil((result.expiresAt - Date.now()) / 1000)));
@@ -1339,9 +1342,29 @@ function Room({ room }) {
               </button>
             </div>
             <p className="tt-recovery-desc">
-              在当前设备生成一次性回座密码，再到新设备输入即可接管当前座位。回座密码
-              10 分钟内有效，使用后立即失效。
+              先选择需要回座的玩家，为其生成一次性 4 位回座密码（10 分钟内有效，使用后立即失效）。
             </p>
+            <label className="tt-recovery-target-label">
+              选择玩家
+              <select
+                value={recoveryTargetID || seat.playerID}
+                onChange={(event) => {
+                  setRecoveryTargetID(event.target.value);
+                  setIssuedRecovery(null);
+                  setRecoveryStatus('');
+                  setRecoveryError('');
+                }}
+              >
+                {(info?.players ?? [])
+                  .filter((p) => p?.name)
+                  .map((p) => (
+                    <option key={p.id} value={String(p.id)}>
+                      座位 {Number(p.id) + 1} · {p.name}
+                      {String(p.id) === String(seat.playerID) ? '（我）' : ''}
+                    </option>
+                  ))}
+              </select>
+            </label>
             {!issuedRecovery ? (
               <button
                 type="button"
@@ -1349,13 +1372,13 @@ function Room({ room }) {
                 disabled={recoveryBusy}
                 onClick={issueRecoveryCode}
               >
-                {recoveryBusy ? '正在生成…' : '生成一次性回座密码'}
+                {recoveryBusy ? '正在生成…' : '为该玩家生成一次性回座密码'}
               </button>
             ) : (
               <div className="tt-seat-recovery-code" role="status">
                 <strong>{issuedRecovery.recoveryCode}</strong>
                 <span>
-                  请只发给要接管此座位的人，使用后当前设备会退出该座位。
+                  已为「{issuedRecovery.targetName ?? '目标玩家'}」生成回座密码，使用后对应原设备会退出该座位。
                   {recoverySeconds > 0
                     ? ` 有效期还剩 ${Math.floor(recoverySeconds / 60)}:${String(recoverySeconds % 60).padStart(2, '0')}。`
                     : ' 回座密码已过期，请重新生成。'}

@@ -877,12 +877,14 @@ async function seatMatch(ctx, gameName, matchID) {
 }
 
 async function createSplendorSeatRecovery(ctx, matchID) {
-  const { playerID, credentials } = ctx.request.body ?? {};
+  const { playerID, credentials, targetPlayerID } = ctx.request.body ?? {};
   if (
     typeof playerID !== 'string' ||
     !/^\d+$/.test(playerID) ||
     typeof credentials !== 'string' ||
-    credentials.length > 256
+    credentials.length > 256 ||
+    (targetPlayerID !== undefined &&
+      (typeof targetPlayerID !== 'string' || !/^\d+$/.test(targetPlayerID)))
   )
     ctx.throw(400, 'playerID and credentials are invalid');
 
@@ -895,9 +897,9 @@ async function createSplendorSeatRecovery(ctx, matchID) {
     !state
   )
     ctx.throw(404);
-  const player = metadata.players[playerID];
+  const actor = metadata.players[playerID];
   if (
-    !player?.name ||
+    !actor?.name ||
     !(await server.auth.authenticateCredentials({
       playerID,
       credentials,
@@ -906,15 +908,22 @@ async function createSplendorSeatRecovery(ctx, matchID) {
   )
     ctx.throw(403, 'Invalid credentials');
 
+  const targetID = targetPlayerID ?? playerID;
+  const targetPlayer = metadata.players[targetID];
+  if (!targetPlayer?.name || typeof targetPlayer.credentials !== 'string') {
+    ctx.throw(404, '未找到指定的玩家座位');
+  }
+
   const issued = issueSeatRecovery(
     { ...metadata, _seatRecovery: activeSeatRecoveryRecords(matchID) },
-    playerID,
-    credentials,
+    targetID,
+    targetPlayer.credentials,
   );
   if (!issued) ctx.throw(500, '无法生成回座码');
   seatRecoveryRecords.set(matchID, issued.metadata._seatRecovery);
   ctx.body = {
-    playerID,
+    playerID: targetID,
+    targetName: targetPlayer.name,
     recoveryCode: issued.recoveryCode,
     expiresAt: issued.expiresAt,
   };
