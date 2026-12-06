@@ -8,14 +8,9 @@
     width: min(1120px, calc(100vw - 48px));
     max-width: 1120px;
     margin: 0 auto;
-    padding: 7px 12px 8px;
-    gap: 5px;
-    border: 1px solid #e5d5ae;
-    border-radius: 16px;
-    background:
-      radial-gradient(circle at 92% 3%, #ffe8a8 0 7%, transparent 7.5%),
-      linear-gradient(145deg, #fff3c9 0%, #fffaf1 26%, #fff 82%);
-    box-shadow: 0 12px 34px rgba(90, 72, 34, 0.12);
+    padding: 10px 14px 12px;
+    gap: 7px;
+    border-radius: 18px;
   }
 
   .splendor-board > .splendor-mobile {
@@ -93,7 +88,21 @@
   }
 
   .splendor-mobile-card-top {
-    font-size: 15px;
+    font-size: 16px;
+  }
+
+  .splendor-mobile-bonus {
+    width: 18px;
+    height: 18px;
+    font-size: 10px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  }
+
+  .splendor-affordable-badge {
+    inset-block-end: 5px;
+    inset-inline-end: 6px;
+    padding: 2px 7px;
+    font-size: 10px;
   }
 
   .splendor-mobile-card-art {

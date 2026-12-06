@@ -21,6 +21,33 @@ const colorName = {
 const splendorColorOrder = ['black', 'red', 'green', 'blue', 'white', 'gold'];
 const splendorDiscountOrder = ['black', 'red', 'green', 'blue', 'white'];
 
+function shortfallFor(player, card) {
+  const missing = {};
+  let totalMissing = 0;
+  const missingColors = [];
+  for (const color of COLORS) {
+    const cost = Math.max(
+      0,
+      (card.requirements[color] ?? 0) - (player.bonuses[color] ?? 0),
+    );
+    const gap = Math.max(0, cost - (player.tokens[color] ?? 0));
+    if (gap > 0) {
+      missing[color] = gap;
+      totalMissing += gap;
+      missingColors.push(color);
+    }
+  }
+  const gold = player.tokens.gold ?? 0;
+  if (missingColors.length === 1 && gold > 0) {
+    const onlyColor = missingColors[0];
+    const netGap = Math.max(0, missing[onlyColor] - gold);
+    if (netGap === 0) return null;
+    return { missing: { [onlyColor]: netGap }, gold: 0 };
+  }
+  if (totalMissing <= gold) return null;
+  return { missing, gold };
+}
+
 function PurchaseNotice({ purchase, name }) {
   if (!purchase?.card) {
     return (
@@ -415,7 +442,7 @@ function MobileMarketCard({ card, onSelect, selected, affordable, payment }) {
   return (
     <button
       type="button"
-      className={`splendor-mobile-market-card is-level-${card.tier} ${
+      className={`splendor-mobile-market-card is-level-${card.tier} is-bonus-${card.color} ${
         selected ? 'is-selected' : ''
       }${affordable ? ' is-affordable' : ''}`}
       onClick={onSelect}
@@ -438,6 +465,11 @@ function MobileMarketCard({ card, onSelect, selected, affordable, payment }) {
         aria-hidden="true"
       />
       <MobileCost requirements={card.requirements} />
+      {affordable && (
+        <span className="splendor-affordable-badge" aria-hidden="true">
+          可买
+        </span>
+      )}
       {payment && (
         <span className="splendor-mobile-payment" title="当前资源实际支付">
           <small>实付</small>
@@ -702,6 +734,8 @@ function SplendorTable({
   }
 
   const selectedPayment = selected ? paymentFor(me, selected.card) : null;
+  const selectedShortfall =
+    selected && !selectedPayment ? shortfallFor(me, selected.card) : null;
   const isSelectedMarket = selected?.source === 'market';
   const showReturn = pending === 'return' && canAct;
   const showNoble = pending === 'noble' && canAct;
@@ -960,10 +994,21 @@ function SplendorTable({
                 {selected ? (
                   selectedPayment ? (
                     <MobileCost requirements={selectedPayment} />
-                  ) : (
-                    <span className="splendor-mobile-confirm-hint">
-                      {isSelectedMarket ? '预留不花费筹码' : '筹码不足'}
+                  ) : selectedShortfall ? (
+                    <span
+                      className="splendor-mobile-confirm-shortfall"
+                      aria-label="距离购买还差的筹码"
+                    >
+                      <small>还差</small>
+                      <MobileCost requirements={selectedShortfall.missing} />
+                      {selectedShortfall.gold > 0 && (
+                        <small className="is-gold-offset">
+                          (金可抵{selectedShortfall.gold})
+                        </small>
+                      )}
                     </span>
+                  ) : (
+                    <span className="splendor-mobile-confirm-hint">筹码不足</span>
                   )
                 ) : (
                   <MobileCost
@@ -1025,7 +1070,7 @@ function SplendorTable({
         ) : (
           <div className="splendor-mobile-empty-action">
             {affordableMarketCards.size > 0
-              ? '红色点阵牌可买 · 点牌查看操作'
+              ? '亮框牌可买 · 点牌查看操作'
               : '点击市场牌或预留牌查看操作'}
             {canPass && (
               <button

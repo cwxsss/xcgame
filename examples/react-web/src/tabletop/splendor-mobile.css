@@ -1768,3 +1768,506 @@
   padding: 5px 12px;
   font-weight: 700;
 }
+
+/* ==========================================================================
+   主题重设计：午夜天鹅绒 × 鎏金宝石工坊 (Royal Velvet & Gilded Gem Atelier)
+   ========================================================================== */
+:root {
+  --sp-in-oklab: ;
+  --sp-felt-deep: #0b1f1c;
+  --sp-felt-mid: #143630;
+  --sp-felt-glow: #1f4d43;
+  --sp-gold: #e4b85b;
+  --sp-gold-strong: #f6cf73;
+  --sp-gold-border: rgba(228, 184, 91, 0.34);
+  --sp-ink-light: #f6efe0;
+  --sp-ink-muted: #b9cabf;
+  --sp-ink-dark: #1d2a38;
+}
+
+@supports (background: linear-gradient(in oklab, white, black)) {
+  :root {
+    --sp-in-oklab: in oklab;
+  }
+}
+
+.splendor-board > .splendor-mobile,
+.splendor-board > .splendor-mobile-lobby {
+  position: relative;
+  border: 1px solid rgba(228, 184, 91, 0.42);
+  background:
+    repeating-linear-gradient(
+      -45deg,
+      rgba(255, 255, 255, 0.018) 0 2px,
+      transparent 2px 10px
+    ),
+    radial-gradient(circle at 50% 24%, var(--sp-felt-glow) 0%, transparent 62%),
+    linear-gradient(
+      160deg var(--sp-in-oklab),
+      var(--sp-felt-mid) 0%,
+      var(--sp-felt-deep) 100%
+    );
+  color: var(--sp-ink-light);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 236, 179, 0.14),
+    0 18px 44px rgba(4, 14, 12, 0.42);
+}
+
+/* 顶部状态栏 */
+.splendor-mobile-status > span {
+  border: 1px solid rgba(228, 184, 91, 0.25);
+  background: rgba(8, 22, 19, 0.72);
+  color: var(--sp-ink-light);
+}
+
+.splendor-mobile-status > .is-live {
+  border-color: rgba(52, 211, 153, 0.45);
+  background: rgba(16, 85, 58, 0.65);
+  color: #a7f3d0;
+}
+
+.splendor-mobile-status > .is-warn {
+  border-color: rgba(251, 191, 36, 0.55);
+  background: rgba(120, 74, 12, 0.75);
+  color: #fde68a;
+}
+
+.splendor-mobile-clock {
+  color: var(--sp-gold-strong);
+}
+
+.splendor-mobile-clock.is-danger {
+  color: #fca5a5;
+}
+
+/* 玩家状态卡片 */
+.splendor-mobile-players button {
+  border: 1px solid rgba(228, 184, 91, 0.28);
+  background: rgba(11, 29, 25, 0.86);
+  color: var(--sp-ink-muted);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  transition:
+    border-color 0.18s ease,
+    box-shadow 0.18s ease,
+    transform 0.18s ease;
+}
+
+.splendor-mobile-players button.is-you {
+  border-color: rgba(94, 234, 212, 0.45);
+  background: linear-gradient(
+    145deg var(--sp-in-oklab),
+    rgba(20, 56, 49, 0.94),
+    rgba(11, 31, 27, 0.94)
+  );
+}
+
+.splendor-mobile-players button.is-current {
+  border-color: var(--sp-gold-strong);
+  box-shadow:
+    0 0 0 1px var(--sp-gold-strong) inset,
+    0 0 16px rgba(246, 207, 115, 0.28);
+}
+
+.splendor-mobile-players strong {
+  color: #fff8e8;
+}
+
+.splendor-mobile-player-icon {
+  background: linear-gradient(145deg, #fbe08d, #c6861e);
+  color: #2c1a00;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+}
+
+.splendor-mobile-opponent-reserves {
+  color: var(--sp-gold);
+}
+
+/* 上一轮购买播报 */
+.splendor-purchase-notice {
+  border: 1px solid rgba(228, 184, 91, 0.24);
+  background: rgba(9, 25, 22, 0.72);
+  color: #e7decb;
+}
+
+.splendor-purchase-notice.is-empty {
+  color: #8ea59a;
+}
+
+/* 贵族殿堂 */
+.splendor-mobile-section-label {
+  color: var(--sp-gold);
+  letter-spacing: 0.04em;
+}
+
+.splendor-mobile-noble {
+  border: 1px solid rgba(228, 184, 91, 0.46);
+  background: linear-gradient(
+    155deg var(--sp-in-oklab),
+    #382615 0%,
+    #22160c 100%
+  );
+  color: #fbecc9;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 226, 150, 0.2),
+    0 2px 6px rgba(0, 0, 0, 0.3);
+}
+
+.splendor-mobile-noble.is-eligible {
+  border-color: #fde047;
+  background: linear-gradient(
+    155deg var(--sp-in-oklab),
+    #543718 0%,
+    #2e1c0c 100%
+  );
+  box-shadow:
+    0 0 0 1px #fde047 inset,
+    0 0 12px rgba(253, 224, 71, 0.35);
+  color: #fffbeb;
+}
+
+.splendor-mobile-noble-action {
+  color: #fde047;
+}
+
+/* 宝石银行与实体筹码 */
+.splendor-mobile-supply {
+  border: 1px solid rgba(228, 184, 91, 0.32);
+  background: rgba(8, 22, 19, 0.76);
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.32);
+}
+
+.splendor-mobile-gem {
+  border-width: 1px;
+  border-style: solid;
+  border-radius: 999px;
+  font-weight: 700;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.splendor-mobile-gem.is-black {
+  border-color: #6b7688;
+  background: linear-gradient(180deg, #3c4452, #232832);
+  color: #e2e8f0;
+  box-shadow: 0 2px 0 #14171d;
+}
+
+.splendor-mobile-gem.is-red {
+  border-color: #f87171;
+  background: linear-gradient(180deg, #b92c34, #7f1d22);
+  color: #ffe4e6;
+  box-shadow: 0 2px 0 #4c0f13;
+}
+
+.splendor-mobile-gem.is-green {
+  border-color: #4ade80;
+  background: linear-gradient(180deg, #1b7f55, #115338);
+  color: #dcfce7;
+  box-shadow: 0 2px 0 #093020;
+}
+
+.splendor-mobile-gem.is-blue {
+  border-color: #60a5fa;
+  background: linear-gradient(180deg, #255cae, #183d78);
+  color: #dbeafe;
+  box-shadow: 0 2px 0 #0e264c;
+}
+
+.splendor-mobile-gem.is-white {
+  border-color: #cbd5e1;
+  background: linear-gradient(180deg, #ffffff, #e2e8f0);
+  color: #1e293b;
+  box-shadow: 0 2px 0 #94a3b8;
+}
+
+.splendor-mobile-gem.is-gold {
+  border-color: #fde047;
+  background: linear-gradient(180deg, #f3c44e, #c58817);
+  color: #2d1a00;
+  box-shadow: 0 2px 0 #7a5105;
+}
+
+.splendor-mobile-gem strong {
+  color: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.splendor-mobile-gem::before {
+  opacity: 0.95;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.45);
+}
+
+.splendor-mobile-gem.is-selected {
+  transform: translateY(-2px);
+  border-color: #fde047;
+  box-shadow:
+    0 0 0 2px #fde047,
+    0 6px 14px rgba(0, 0, 0, 0.45);
+}
+
+/* 发展卡等级标签（牌堆） */
+.splendor-mobile-tier-label {
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.splendor-mobile-tier-label.is-level-1 {
+  background: linear-gradient(170deg, #75532c, #493218);
+  border-color: #c99754;
+  color: #fdecc8;
+}
+
+.splendor-mobile-tier-label.is-level-2 {
+  background: linear-gradient(170deg, #2b5485, #1a3557);
+  border-color: #699bd4;
+  color: #e0f0ff;
+}
+
+.splendor-mobile-tier-label.is-level-3 {
+  background: linear-gradient(170deg, #5d3b87, #392257);
+  border-color: #a986d9;
+  color: #f3e8ff;
+}
+
+.splendor-mobile-tier-label button {
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+  font-weight: 700;
+}
+
+/* 发展卡卡面与等级/产出双维辨识 */
+.splendor-mobile-market-card {
+  position: relative;
+  overflow: hidden;
+  border-width: 1.5px;
+  box-shadow: 0 3px 10px rgba(4, 12, 10, 0.35);
+  transition:
+    transform 0.16s ease,
+    box-shadow 0.16s ease,
+    border-color 0.16s ease;
+}
+
+.splendor-mobile-market-card::before {
+  content: '';
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  height: 4px;
+  background: #c79a52;
+}
+
+.splendor-mobile-market-card.is-bonus-black::before {
+  background: linear-gradient(90deg, #272d38, #4b5563);
+}
+.splendor-mobile-market-card.is-bonus-red::before {
+  background: linear-gradient(90deg, #b91c1c, #ef4444);
+}
+.splendor-mobile-market-card.is-bonus-green::before {
+  background: linear-gradient(90deg, #15803d, #22c55e);
+}
+.splendor-mobile-market-card.is-bonus-blue::before {
+  background: linear-gradient(90deg, #1d4ed8, #3b82f6);
+}
+.splendor-mobile-market-card.is-bonus-white::before {
+  background: linear-gradient(90deg, #94a3b8, #e2e8f0);
+}
+
+.splendor-mobile-market-card.is-level-1 {
+  border-color: #cca059;
+  background: linear-gradient(
+    180deg var(--sp-in-oklab),
+    #fffcf4 0%,
+    #f6ebd4 100%
+  );
+}
+
+.splendor-mobile-market-card.is-level-2 {
+  border-color: #5b8ec9;
+  background: linear-gradient(
+    180deg var(--sp-in-oklab),
+    #f6faff 0%,
+    #e1ecfc 100%
+  );
+}
+
+.splendor-mobile-market-card.is-level-3 {
+  border-color: #936fd1;
+  background: linear-gradient(
+    180deg var(--sp-in-oklab),
+    #fbf8ff 0%,
+    #ebe1fb 100%
+  );
+}
+
+.splendor-mobile-card-top {
+  padding-top: 2px;
+}
+
+.splendor-mobile-card-top strong {
+  color: #5a3808;
+  font-weight: 900;
+}
+
+.splendor-mobile-market-card.is-level-2 .splendor-mobile-card-top strong {
+  color: #1c4474;
+}
+
+.splendor-mobile-market-card.is-level-3 .splendor-mobile-card-top strong {
+  color: #4b287c;
+}
+
+.splendor-mobile-card-art {
+  border-radius: 7px;
+  box-shadow:
+    0 2px 6px rgba(15, 23, 42, 0.16),
+    inset 0 0 0 1.5px rgba(255, 255, 255, 0.85);
+}
+
+/* 告别廉价红虚线：可购买卡牌改用翡翠流光 + 「可买」徽章 */
+.splendor-board .splendor-card.is-affordable,
+.splendor-board .splendor-mobile-market-card.is-affordable {
+  border-color: #16a34a;
+  box-shadow:
+    0 0 0 2px rgba(34, 197, 94, 0.45),
+    0 6px 16px rgba(16, 185, 129, 0.25);
+}
+
+.splendor-board .is-affordable::after {
+  display: none;
+}
+
+.splendor-affordable-badge {
+  position: absolute;
+  inset-block-end: 3px;
+  inset-inline-end: 3px;
+  z-index: 3;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #15803d, #16a34a);
+  color: #ffffff;
+  padding: 1px 5px;
+  font-size: 8px;
+  font-weight: 800;
+  line-height: 1.3;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
+  pointer-events: none;
+}
+
+.splendor-board .splendor-mobile-market-card.is-selected {
+  border-color: #f59e0b;
+  box-shadow:
+    0 0 0 2px #fde047 inset,
+    0 8px 20px rgba(0, 0, 0, 0.45);
+  transform: translateY(-2px) scale(1.03);
+}
+
+/* 操作确认台 */
+.splendor-mobile-action-panel {
+  border: 1px solid rgba(228, 184, 91, 0.34);
+  background: rgba(8, 22, 19, 0.84);
+  color: var(--sp-ink-light);
+}
+
+.splendor-mobile-action-panel.is-pending {
+  border-color: #f59e0b;
+  background: rgba(58, 36, 10, 0.9);
+}
+
+.splendor-mobile-action-heading,
+.splendor-mobile-empty-action {
+  color: #e6dcc8;
+}
+
+.splendor-mobile-confirm-hint {
+  color: #fde68a;
+}
+
+.splendor-mobile-confirm-shortfall {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 3px;
+  min-width: 0;
+  color: #fde68a;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.splendor-mobile-confirm-shortfall small {
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.splendor-mobile-confirm-shortfall .is-gold-offset {
+  color: #fbbf24;
+}
+
+.splendor-mobile-confirm-row .is-confirm {
+  background: linear-gradient(180deg, #22c55e, #15803d);
+  color: #ffffff;
+}
+
+.splendor-mobile-confirm-row .is-cancel {
+  background: linear-gradient(180deg, #ef4444, #b91c1c);
+  color: #ffffff;
+}
+
+.splendor-mobile-confirm-row .is-reserve {
+  background: linear-gradient(180deg, #fbbf24, #d97706);
+  color: #2d1800;
+}
+
+/* 我的资源托盘 */
+.splendor-mobile-self {
+  border: 1px solid rgba(228, 184, 91, 0.35);
+  background: linear-gradient(
+    170deg var(--sp-in-oklab),
+    rgba(19, 44, 39, 0.94),
+    rgba(10, 25, 22, 0.96)
+  );
+  color: var(--sp-ink-light);
+}
+
+.splendor-mobile-self-heading span {
+  color: var(--sp-gold);
+}
+
+.splendor-mobile-reserved.is-empty {
+  border: 1px dashed rgba(228, 184, 91, 0.38);
+  background: rgba(7, 19, 17, 0.52);
+  color: rgba(228, 184, 91, 0.72);
+}
+
+.splendor-mobile-reserved:not(.is-empty) {
+  border-color: #d7ab59;
+  background: #fff9ec;
+  color: #4f340c;
+}
+
+/* 大厅准备卡片 */
+.splendor-mobile-lobby-card {
+  border: 1px solid rgba(228, 184, 91, 0.45);
+  background: rgba(12, 32, 28, 0.9);
+  color: var(--sp-ink-light);
+}
+
+.splendor-mobile-lobby-heading {
+  color: var(--sp-gold-strong);
+}
+
+/* Windows 高对比度模式 (Forced Colors Mode) 兜底 */
+@media (forced-colors: active) {
+  .splendor-mobile-market-card,
+  .splendor-mobile-gem,
+  .splendor-mobile-players button,
+  .splendor-mobile-noble {
+    border: 1px solid ButtonText;
+  }
+
+  .splendor-board .splendor-mobile-market-card.is-affordable,
+  .splendor-board .splendor-mobile-market-card.is-selected,
+  .splendor-mobile-players button.is-current {
+    outline: 2px solid Highlight;
+  }
+}
