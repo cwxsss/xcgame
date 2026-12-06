@@ -14,6 +14,8 @@ const COLOR_LABEL = {
   joker: '鬼',
 };
 
+const RACK_COLS = 14;
+
 function playTileSound(kind) {
   const AudioCtx = window.AudioContext || window.webkitAudioContext;
   if (!AudioCtx) return;
@@ -43,10 +45,20 @@ function playTileSound(kind) {
   }
 }
 
-function TileButton({ tile, selected, onClick, disabled, inTable = false }) {
+function TileButton({
+  tile,
+  selected,
+  onClick,
+  disabled,
+  inTable = false,
+  draggable = false,
+  onDragStart,
+}) {
   return (
     <button
       type="button"
+      draggable={draggable}
+      onDragStart={onDragStart}
       className={`rk-tile-3d is-${tile.color}${selected ? ' is-selected' : ''}${inTable ? ' is-table' : ''}`}
       disabled={disabled}
       onClick={onClick}
@@ -56,6 +68,34 @@ function TileButton({ tile, selected, onClick, disabled, inTable = false }) {
       <i className="rk-tile-dot" aria-hidden="true" />
     </button>
   );
+}
+
+function syncSlotsWithHand(prevSlots, hand, totalSlots) {
+  const handMap = new Map(hand.map((t) => [t.id, t]));
+  const next = Array(totalSlots).fill(null);
+  const placed = new Set();
+
+  // 尽量保留原有槽位位置
+  for (let i = 0; i < Math.min(prevSlots.length, totalSlots); i++) {
+    const t = prevSlots[i];
+    if (t && handMap.has(t.id)) {
+      next[i] = handMap.get(t.id);
+      placed.add(t.id);
+    }
+  }
+  // 新摸进来的牌填入空位
+  let cursor = 0;
+  for (const t of hand) {
+    if (placed.has(t.id)) continue;
+    while (cursor < next.length && next[cursor] !== null) cursor++;
+    if (cursor < next.length) {
+      next[cursor] = t;
+    } else {
+      next.push(t);
+    }
+    placed.add(t.id);
+  }
+  return next;
 }
 
 export function RummikubBoard({
@@ -76,25 +116,42 @@ export function RummikubBoard({
     isConnected &&
     String(ctx.currentPlayer) === myId;
 
-  const [sortMode, setSortMode] = useState('color');
+  const [rackRows, setRackRows] = useState(() => {
+    try {
+      const saved = Number(window.localStorage.getItem('rk_rack_rows'));
+      return saved === 3 ? 3 : 2;
+    } catch {
+      return 2;
+    }
+  });
+  const [sortMode, setSortMode] = useState('custom'); // 'color' | 'num' | 'custom'
+  const [arrangeMode, setArrangeMode] = useState(false); // 自由点选移动排序模式
+  const [arrangeFromIdx, setArrangeFromIdx] = useState(null);
+  const [dragFromIdx, setDragFromIdx] = useState(null);
+
   const [draftTable, setDraftTable] = useState(G.table ?? []);
-  const [draftHand, setDraftHand] = useState(() =>
-    sortHand(me?.hand ?? [], 'color'),
+  const [rackSlots, setRackSlots] = useState(() =>
+    syncSlotsWithHand([], me?.hand ?? [], 2 * RACK_COLS),
   );
-  // 支持手牌多选（tileId -> tile），或选中桌面单张牌移动
   const [selectedHandIds, setSelectedHandIds] = useState(() => new Set());
-  const [selectedTableItem, setSelectedTableItem] = useState(null); // { groupIdx, tile }
+  const [selectedTableItem, setSelectedTableItem] = useState(null);
   const [now, setNow] = useState(Date.now);
   const [soundOn, setSoundOn] = useState(true);
   const prevSeqRef = useRef(G.actionSeq ?? 0);
   const timeoutClaimedRef = useRef(false);
 
+  const minSlots = Math.max(rackRows * RACK_COLS, (me?.hand?.length ?? 0) + 4);
+  const effectiveRows = Math.ceil(minSlots / RACK_COLS);
+  const totalSlots = effectiveRows * RACK_COLS;
+
   useEffect(() => {
     setDraftTable(G.table ?? []);
-    setDraftHand(sortHand(me?.hand ?? [], sortMode));
+    const baseHand = me?.hand ?? [];
+    setRackSlots((prev) => syncSlotsWithHand(prev, baseHand, totalSlots));
     setSelectedHandIds(new Set());
     setSelectedTableItem(null);
-  }, [G.table, me?.hand, ctx.turn, G.started]);
+    setArrangeFromIdx(null);
+  }, [G.table, me?.hand, ctx.turn, G.started, totalSlots]);
 
   useEffect(() => {
     if (!G.started || ctx.gameover || !G.turnDeadlineAt) return undefined;
@@ -172,20 +229,63 @@ export function RummikubBoard({
     );
   }
 
+  function changeRackRows(rows) {
+    setRackRows(rows);
+    try {
+      window.localStorage.setItem('rk_rack_rows', String(rows));
+    } catch {
+      // 忽略存储异常
+    }
+    const nextTotal = Math.max(rows * RACK_COLS, rackSlots.filter(Boolean).length);
+    const currentTiles = rackSlots.filter(Boolean);
+    setRackSlots((prev) => syncSlotsWithHand(prev, currentTiles, nextTotal));
+  }
+
   function applySort(mode) {
     setSortMode(mode);
-    setDraftHand((prev) => sortHand(prev, mode));
+    setArrangeFromIdx(null);
+    const currentTiles = sortHand(rackSlots.filter(Boolean), mode);
+    const next = Array(totalSlots).fill(null);
+    currentTiles.forEach((t, i) => {
+      next[i] = t;
+    });
+    setRackSlots(next);
+  }
+
+  function swapRackSlots(fromIdx, toIdx) {
+    if (fromIdx === toIdx || fromIdx == null || toIdx == null) return;
+    setSortMode('custom');
+    setRackSlots((prev) => {
+      const next = [...prev];
+      const temp = next[fromIdx] ?? null;
+      next[fromIdx] = next[toIdx] ?? null;
+      next[toIdx] = temp;
+      return next;
+    });
   }
 
   function resetDraft() {
     setDraftTable(G.table ?? []);
-    setDraftHand(sortHand(me?.hand ?? [], sortMode));
+    const baseHand = me?.hand ?? [];
+    setRackSlots((prev) => syncSlotsWithHand(prev, baseHand, totalSlots));
     setSelectedHandIds(new Set());
     setSelectedTableItem(null);
+    setArrangeFromIdx(null);
   }
 
-  function toggleHandTile(tile) {
-    if (!isMyTurn) return;
+  function handleSlotClick(slotIdx, tile) {
+    // 非自己回合，或者开启了「自由排序」模式时，点击直接用于牌架自定义排序
+    if (!isMyTurn || arrangeMode) {
+      if (arrangeFromIdx === null) {
+        if (tile) setArrangeFromIdx(slotIdx);
+      } else {
+        swapRackSlots(arrangeFromIdx, slotIdx);
+        setArrangeFromIdx(null);
+      }
+      return;
+    }
+
+    if (!tile) return;
     setSelectedTableItem(null);
     setSelectedHandIds((prev) => {
       const next = new Set(prev);
@@ -196,7 +296,7 @@ export function RummikubBoard({
   }
 
   function pickFromTable(groupIdx, tile) {
-    if (!isMyTurn) return;
+    if (!isMyTurn || arrangeMode) return;
     if (!me.brokenIce && groupIdx < G.table.length) return;
     setSelectedHandIds(new Set());
     setSelectedTableItem((prev) =>
@@ -207,8 +307,10 @@ export function RummikubBoard({
   function placeSelectedInto(targetGroupIdx) {
     if (!isMyTurn) return;
     if (selectedHandIds.size > 0) {
-      const moving = draftHand.filter((t) => selectedHandIds.has(t.id));
-      const nextHand = draftHand.filter((t) => !selectedHandIds.has(t.id));
+      const moving = rackSlots.filter((t) => t && selectedHandIds.has(t.id));
+      const nextSlots = rackSlots.map((t) =>
+        t && selectedHandIds.has(t.id) ? null : t,
+      );
       const nextTable = draftTable.map((g) => [...g]);
       if (targetGroupIdx === 'new') {
         const res = analyzeMeld(moving);
@@ -219,7 +321,7 @@ export function RummikubBoard({
         nextTable[targetGroupIdx] = res ? res.sorted : merged;
       }
       setDraftTable(nextTable.filter((g) => g.length > 0));
-      setDraftHand(nextHand);
+      setRackSlots(nextSlots);
       setSelectedHandIds(new Set());
       if (soundOn) playTileSound('place');
       return;
@@ -253,12 +355,19 @@ export function RummikubBoard({
       )
       .filter((g) => g.length > 0);
     setDraftTable(nextTable);
-    setDraftHand(sortHand([...draftHand, tile], sortMode));
+    setRackSlots((prev) => {
+      const next = [...prev];
+      const emptyIdx = next.findIndex((x) => x === null);
+      if (emptyIdx >= 0) next[emptyIdx] = tile;
+      else next.push(tile);
+      return next;
+    });
     setSelectedTableItem(null);
   }
 
+  const draftHandTiles = rackSlots.filter(Boolean);
   const hasSelection = selectedHandIds.size > 0 || Boolean(selectedTableItem);
-  const playedCount = (me?.hand.length ?? 0) - draftHand.length;
+  const playedCount = (me?.hand.length ?? 0) - draftHandTiles.length;
   const allValid = draftTable.every((g) => evaluateMeld(g) !== null);
   let newMeldPoints = 0;
   if (!me?.brokenIce) {
@@ -341,7 +450,7 @@ export function RummikubBoard({
           <span className="rk-felt-title">
             {G.lastAction || '公共桌面牌组（可多选手牌一键出组）'}
           </span>
-          {isMyTurn && hasSelection && (
+          {isMyTurn && hasSelection && !arrangeMode && (
             <div className="rk-quick-tools">
               <button
                 type="button"
@@ -388,11 +497,11 @@ export function RummikubBoard({
                       tile={tile}
                       inTable
                       selected={selectedTableItem?.tile.id === tile.id}
-                      disabled={!isMyTurn || locked}
+                      disabled={!isMyTurn || locked || arrangeMode}
                       onClick={() => pickFromTable(gIdx, tile)}
                     />
                   ))}
-                  {isMyTurn && hasSelection && !locked && (
+                  {isMyTurn && hasSelection && !locked && !arrangeMode && (
                     <button
                       type="button"
                       className="rk-add-here-btn"
@@ -415,15 +524,31 @@ export function RummikubBoard({
       <section className="rk-wood-rack" aria-label="我的木质牌架">
         <div className="rk-rack-top">
           <div className="rk-rack-title">
-            <strong>我的牌架（{draftHand.length} 张）</strong>
+            <strong>我的牌架（{draftHandTiles.length} 张）</strong>
             <div className="rk-sort-pills">
+              <button
+                type="button"
+                className={rackRows === 2 ? 'is-active' : ''}
+                onClick={() => changeRackRows(2)}
+                title="切换为 2 排牌架"
+              >
+                2 排
+              </button>
+              <button
+                type="button"
+                className={rackRows === 3 ? 'is-active' : ''}
+                onClick={() => changeRackRows(3)}
+                title="切换为 3 排牌架"
+              >
+                3 排
+              </button>
               <button
                 type="button"
                 className={sortMode === 'color' ? 'is-active' : ''}
                 onClick={() => applySort('color')}
                 title="按同色顺子理牌"
               >
-                789 顺子理牌
+                789 理牌
               </button>
               <button
                 type="button"
@@ -431,7 +556,19 @@ export function RummikubBoard({
                 onClick={() => applySort('num')}
                 title="按同数字群组理牌"
               >
-                777 数字理牌
+                777 理牌
+              </button>
+              <button
+                type="button"
+                className={arrangeMode || !isMyTurn ? 'is-active' : ''}
+                onClick={() => {
+                  setArrangeMode((v) => !v);
+                  setArrangeFromIdx(null);
+                  setSelectedHandIds(new Set());
+                }}
+                title="点击或拖拽牌到任意空槽/牌位自定义排序"
+              >
+                ↕ {arrangeMode || !isMyTurn ? '自定义排序中' : '自定义排序'}
               </button>
             </div>
           </div>
@@ -460,7 +597,7 @@ export function RummikubBoard({
                 onClick={() =>
                   moves.commitPlay(
                     draftTable,
-                    draftHand.map((t) => t.id),
+                    draftHandTiles.map((t) => t.id),
                   )
                 }
               >
@@ -471,15 +608,53 @@ export function RummikubBoard({
           )}
         </div>
 
-        <div className="rk-rack-shelf">
-          {draftHand.map((tile) => (
-            <TileButton
-              key={tile.id}
-              tile={tile}
-              selected={selectedHandIds.has(tile.id)}
-              disabled={!isMyTurn}
-              onClick={() => toggleHandTile(tile)}
-            />
+        {(arrangeMode || !isMyTurn) && (
+          <div className="rk-arrange-hint">
+            提示：可直接拖拽或点击两张牌/空槽自由调整摆放位置（非自己回合也能提前理牌）
+          </div>
+        )}
+
+        <div className="rk-rack-rows">
+          {Array.from({ length: effectiveRows }, (_, rowIdx) => (
+            <div key={rowIdx} className="rk-rack-row-ledge">
+              {Array.from({ length: RACK_COLS }, (_, colIdx) => {
+                const slotIdx = rowIdx * RACK_COLS + colIdx;
+                const tile = rackSlots[slotIdx] ?? null;
+                const isArrangeSel = arrangeFromIdx === slotIdx;
+                const isPlaySel = tile && selectedHandIds.has(tile.id);
+                return (
+                  <div
+                    key={slotIdx}
+                    className={`rk-rack-slot${tile ? ' has-tile' : ' is-empty'}${isArrangeSel ? ' is-arrange-src' : ''}`}
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      if (dragFromIdx !== null) {
+                        swapRackSlots(dragFromIdx, slotIdx);
+                        setDragFromIdx(null);
+                      }
+                    }}
+                    onClick={() => {
+                      if (!tile && (arrangeMode || !isMyTurn)) {
+                        handleSlotClick(slotIdx, null);
+                      }
+                    }}
+                  >
+                    {tile ? (
+                      <TileButton
+                        tile={tile}
+                        draggable
+                        onDragStart={() => setDragFromIdx(slotIdx)}
+                        selected={isPlaySel || isArrangeSel}
+                        onClick={() => handleSlotClick(slotIdx, tile)}
+                      />
+                    ) : (
+                      <span className="rk-slot-placeholder" aria-hidden="true" />
+                    )}
+                  </div>
+                );
+              })}
+            </div>
           ))}
         </div>
       </section>
