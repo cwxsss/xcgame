@@ -353,6 +353,24 @@ const playMoves = {
   },
 };
 
+const syncSeats = {
+  client: false,
+  noLimit: true,
+  ignoreStaleStateID: true,
+  move({ G, playerID }, seats) {
+    if (
+      String(playerID) !== '0' ||
+      G.started ||
+      !Array.isArray(seats) ||
+      seats.some((id) => !/^\d+$/.test(String(id)))
+    )
+      return INVALID_MOVE;
+    const ready = [...G.ready];
+    for (const id of seats) ready[Number(id)] = false;
+    return { ...G, ready };
+  },
+};
+
 export const Splendor = {
   name: 'splendor',
   minPlayers: 2,
@@ -364,7 +382,7 @@ export const Splendor = {
       start: true,
       next: 'play',
       turn: { activePlayers: ActivePlayers.ALL },
-      moves: { readyUp, startGame, setActionSeconds },
+      moves: { readyUp, startGame, setActionSeconds, syncSeats },
     },
     play: {
       turn: {

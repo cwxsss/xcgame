@@ -967,18 +967,40 @@
   gap: 5px;
 }
 
-.splendor-mobile-lobby-players > span {
+.splendor-mobile-lobby-players > span,
+.splendor-mobile-lobby-players > button.is-selectable {
   display: flex;
   align-items: center;
   min-width: 0;
-  min-height: 30px;
+  min-height: 36px;
   overflow: hidden;
-  border: 1px solid #e6d8b3;
-  border-radius: 7px;
-  background: #fff;
-  padding: 3px 5px;
+  border-radius: 9px;
+  padding: 4px 10px;
+  font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.splendor-mobile-lobby-players > button.is-selectable {
+  width: 100%;
+  border: 1px dashed rgba(228, 184, 91, 0.55);
+  background: rgba(14, 40, 34, 0.72);
+  color: var(--sp-gold-strong);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.splendor-mobile-lobby-players > button.is-selectable:hover:not(:disabled) {
+  border-color: var(--sp-gold-strong);
+  background: rgba(24, 64, 54, 0.9);
+}
+
+.splendor-mobile-lobby-players > button.is-selectable:disabled {
+  opacity: 0.5;
+  cursor: wait;
 }
 
 .splendor-mobile-lobby-players > span.is-occupied {

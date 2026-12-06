@@ -404,9 +404,7 @@ const publicMatchData = (matchID, metadata, state) => ({
   ...metadata,
   matchID,
   seatingOpen:
-    metadata.gameName === 'avalon' &&
-    state?.G?.phase === 'waiting' &&
-    !state.G.bots?.length,
+    isWaiting(metadata.gameName, state?.G) && !state?.G?.bots?.length,
   players: Object.values(metadata.players).map((player) => {
     const { credentials, ...publicPlayer } = player;
     return publicPlayer;
@@ -422,7 +420,7 @@ function clearSeatMetadata(seat) {
   return cleared;
 }
 
-async function seatAvalon(ctx, matchID) {
+async function seatMatch(ctx, gameName, matchID) {
   const { playerID, credentials, targetID } = ctx.request.body ?? {};
   if (
     typeof playerID !== 'string' ||
@@ -437,8 +435,8 @@ async function seatAvalon(ctx, matchID) {
     metadata: true,
     state: true,
   });
-  if (metadata?.gameName !== 'avalon' || !state) ctx.throw(404);
-  if (!isWaiting('avalon', state.G) || state.G.bots?.length)
+  if (metadata?.gameName !== gameName || !state) ctx.throw(404);
+  if (!isWaiting(gameName, state.G) || state.G.bots?.length)
     ctx.throw(409, '游戏已经开始，不能调整座位');
 
   const current = metadata.players[playerID];
@@ -488,7 +486,7 @@ async function seatAvalon(ctx, matchID) {
 
   try {
     await server.db.setMetadata(matchID, nextMetadata);
-    const moveResult = await runGameMove('avalon', matchID, state, {
+    const moveResult = await runGameMove(gameName, matchID, state, {
       playerID: '0',
       name: 'syncSeats',
       args: [touchedSeats],
@@ -639,11 +637,11 @@ server.app.use(async (ctx, next) => {
     if (ctx.method === 'POST' && action === 'join') {
       return server.transport.getMatchQueue(matchID).add(handleRoom);
     }
-    if (ctx.method === 'POST' && gameName === 'avalon' && action === 'seat') {
+    if (ctx.method === 'POST' && action === 'seat') {
       return parseRoomRequest(ctx, () =>
         server.transport
           .getMatchQueue(matchID)
-          .add(() => seatAvalon(ctx, matchID)),
+          .add(() => seatMatch(ctx, gameName, matchID)),
       );
     }
     if (

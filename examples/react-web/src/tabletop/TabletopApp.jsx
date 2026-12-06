@@ -517,7 +517,7 @@ function Room({ room }) {
   const game = games[room.game];
   const GameClient = clients[room.game];
   const isAvalon = room.game === 'avalon';
-  const seatingOpen = isAvalon && info?.seatingOpen;
+  const seatingOpen = Boolean(info?.seatingOpen);
   const canChangeSeat = seatingOpen && waiting && seat && seat.playerID !== '0';
   const inviteUrl = new URL(roomHash(room), window.location.origin).href;
 
@@ -632,7 +632,7 @@ function Room({ room }) {
     try {
       const result = await request(`${roomPath(room)}/join`, {
         playerName: trimmed,
-        ...(isAvalon ? { playerID: selectedSeat } : {}),
+        ...(selectedSeat !== null ? { playerID: selectedSeat } : {}),
       });
       setSeat(saveSeat(room, result));
       setSelectedSeat(null);
@@ -871,7 +871,7 @@ function Room({ room }) {
                 )}
               </details>
             )}
-            {canChangeSeat && (
+            {canChangeSeat && isAvalon && (
               <details className="tt-panel tt-avalon-seat-controls">
                 <summary>换座或离座</summary>
                 <AvalonSeatChoices
@@ -897,7 +897,13 @@ function Room({ room }) {
               credentials={seat.credentials}
               onWaitingChange={setWaiting}
               {...(room.game === 'splendor'
-                ? { onRematch: rematch, rematchBusy, rematchError }
+                ? {
+                    onRematch: rematch,
+                    rematchBusy,
+                    rematchError,
+                    onSelectSeat: canChangeSeat ? changeSeat : undefined,
+                    seatBusy: busy,
+                  }
                 : {})}
               {...(seat.playerID === '0'
                 ? { onStartWithAI: startWithAI, startingWithAI }
@@ -916,17 +922,20 @@ function Room({ room }) {
             <form className="tt-panel tt-join" onSubmit={join}>
               <h2>在这张桌上入座</h2>
               <p>{info.players.length} 人房间</p>
-              {isAvalon &&
-                (seatingOpen ? (
-                  <AvalonSeatChoices
-                    players={info.players}
-                    selectedID={selectedSeat}
-                    disabled={busy}
-                    onSelect={setSelectedSeat}
-                  />
-                ) : (
-                  <p>当前房间已停止入座。</p>
-                ))}
+              {seatingOpen ? (
+                <AvalonSeatChoices
+                  players={info.players}
+                  selectedID={selectedSeat}
+                  disabled={busy}
+                  onSelect={(id) =>
+                    setSelectedSeat((current) =>
+                      !isAvalon && current === id ? null : id,
+                    )
+                  }
+                />
+              ) : (
+                isAvalon && <p>当前房间已停止入座。</p>
+              )}
               <label>
                 你的昵称
                 <input

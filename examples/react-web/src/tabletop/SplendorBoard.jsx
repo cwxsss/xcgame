@@ -89,6 +89,8 @@ export function SplendorBoard({
   onRematch,
   rematchBusy = false,
   rematchError = '',
+  onSelectSeat,
+  seatBusy = false,
 }) {
   const [chosen, setChosen] = useState([]);
   const [returned, setReturned] = useState([]);
@@ -304,6 +306,8 @@ export function SplendorBoard({
         tokenTotal={tokenTotal}
         selectionNotice={selectionNotice}
         previousPurchase={previousPurchase}
+        onSelectSeat={onSelectSeat}
+        seatBusy={seatBusy}
       />
       {ctx.gameover && !showResults && (
         <div className="splendor-result-reopen">
@@ -745,6 +749,8 @@ function MobileLobby({
   players,
   name,
   occupied,
+  onSelectSeat,
+  seatBusy,
 }) {
   return (
     <div className="splendor-mobile-lobby">
@@ -765,22 +771,41 @@ function MobileLobby({
           <span>{G.bots?.length ? 'AI 已补齐' : '准备后开局'}</span>
         </div>
         <div className="splendor-mobile-lobby-players">
-          {players.map((player, index) => (
-            <span
-              key={player.id}
-              className={occupied(player.id) ? 'is-occupied' : 'is-empty'}
-            >
-              <i className="splendor-mobile-seat-icon" aria-hidden="true">
-                {occupied(player.id) ? '♟' : '＋'}
-              </i>
-              <b>{name(player.id)}</b> ·{' '}
-              {G.ready[index]
-                ? '已准备'
-                : occupied(player.id)
-                  ? '已入座'
-                  : '空座'}
-            </span>
-          ))}
+          {players.map((player, index) => {
+            const isOccupied = occupied(player.id);
+            const canPickSeat =
+              !isOccupied && !G.bots?.length && Boolean(onSelectSeat);
+            return canPickSeat ? (
+              <button
+                type="button"
+                key={player.id}
+                className="is-empty is-selectable"
+                disabled={seatBusy}
+                onClick={() => onSelectSeat(player.id)}
+                title="点击换到该座位"
+              >
+                <i className="splendor-mobile-seat-icon" aria-hidden="true">
+                  ＋
+                </i>
+                <b>{name(player.id)}</b> · 点击换入
+              </button>
+            ) : (
+              <span
+                key={player.id}
+                className={isOccupied ? 'is-occupied' : 'is-empty'}
+              >
+                <i className="splendor-mobile-seat-icon" aria-hidden="true">
+                  {isOccupied ? '♟' : '＋'}
+                </i>
+                <b>{name(player.id)}</b> ·{' '}
+                {G.ready[index]
+                  ? '已准备'
+                  : isOccupied
+                    ? '已入座'
+                    : '空座'}
+              </span>
+            );
+          })}
         </div>
         <div className="splendor-mobile-actions tabletop-pregame-actions">
           <button
@@ -860,6 +885,8 @@ function SplendorTable({
   tokenTotal,
   selectionNotice,
   previousPurchase,
+  onSelectSeat,
+  seatBusy,
 }) {
   const [selected, setSelected] = useState(null);
   const [expandedPlayer, setExpandedPlayer] = useState(null);
@@ -903,6 +930,8 @@ function SplendorTable({
         players={players}
         name={name}
         occupied={occupied}
+        onSelectSeat={onSelectSeat}
+        seatBusy={seatBusy}
       />
     );
   }
