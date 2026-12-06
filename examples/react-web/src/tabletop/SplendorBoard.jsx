@@ -809,8 +809,11 @@ function MobileLobby({
                 title="点击换到该座位"
               >
                 <i className="splendor-mobile-seat-icon" aria-hidden="true">
-                  ＋
+                  {index + 1}
                 </i>
+                <span className="splendor-seat-order-tag">
+                  {index === 0 ? '1号·先手' : `${index + 1}号`}
+                </span>
                 <b>{name(player.id)}</b> · 点击换入
               </button>
             ) : (
@@ -819,8 +822,13 @@ function MobileLobby({
                 className={isOccupied ? 'is-occupied' : 'is-empty'}
               >
                 <i className="splendor-mobile-seat-icon" aria-hidden="true">
-                  {isOccupied ? '♟' : '＋'}
+                  {index + 1}
                 </i>
+                <span
+                  className={`splendor-seat-order-tag${index === 0 ? ' is-first' : ''}`}
+                >
+                  {index === 0 ? '1号·先手' : `${index + 1}号`}
+                </span>
                 <span className="splendor-seat-copy">
                   <b>
                     {name(player.id)}

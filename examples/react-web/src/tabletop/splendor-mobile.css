@@ -3474,6 +3474,25 @@
 }
 
 /* 准备界面：已入座玩家互相换座按钮与确认横幅 */
+.splendor-seat-order-tag {
+  flex: 0 0 auto;
+  margin-right: 6px;
+  border-radius: 5px;
+  border: 1px solid rgba(228, 184, 91, 0.35);
+  background: rgba(228, 184, 91, 0.12);
+  color: var(--sp-gold-strong);
+  padding: 1px 5px;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.splendor-seat-order-tag.is-first {
+  border-color: #f59e0b;
+  background: linear-gradient(180deg, #f59e0b, #d97706);
+  color: #231400;
+}
+
 .splendor-seat-copy {
   flex: 1 1 auto;
   min-width: 0;
