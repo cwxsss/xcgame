@@ -562,6 +562,30 @@ export function RummikubBoard({
     if (soundOn) playTileSound('place');
   }
 
+  function clearBuffer() {
+    const allBuf = bufferGroups.flat();
+    if (allBuf.length === 0) return;
+    pushUndoSnapshot();
+    const ownBack = [];
+    const tableBack = [];
+    for (const t of allBuf) {
+      if (t._borrowedFromTable) continue;
+      if (myHandIdSet.has(t.id)) {
+        ownBack.push(t);
+      } else {
+        tableBack.push(t);
+      }
+    }
+    if (ownBack.length > 0) {
+      setRackSlots((prev) => [...prev, ...ownBack]);
+    }
+    if (tableBack.length > 0) {
+      setDraftTable((prev) => [...prev, tableBack]);
+    }
+    setBufferGroups([]);
+    if (soundOn) playTileSound('place');
+  }
+
   function handleDropToRackSlot(slotIdx, payloadOverride) {
     const activePayload = payloadOverride ?? dragPayload;
     if (!activePayload) return;
@@ -1121,7 +1145,18 @@ export function RummikubBoard({
           data-drop-buffer="new"
         >
           <div className="rk-buffer-header">
-            <strong>🧩 自由组合缓冲区（{bufferGroups.flat().length} 张）</strong>
+            <div className="rk-buffer-title-left">
+              <strong>🧩 自由组合缓冲区（{bufferGroups.flat().length} 张）</strong>
+              <button
+                type="button"
+                className="rk-buffer-clear-btn"
+                disabled={bufferGroups.flat().length === 0}
+                onClick={clearBuffer}
+                title="将缓冲区的牌退回牌架或牌桌"
+              >
+                清空缓冲区
+              </button>
+            </div>
             <span className="rk-buffer-tip">
               {isMyTurn ? '可随时拖动组合，点「出到桌」快速打出' : '对方回合中可提前在此自由组合'}
             </span>
