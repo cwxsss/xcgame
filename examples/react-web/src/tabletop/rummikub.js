@@ -18,20 +18,22 @@ function createTiles(random) {
   return random.Shuffle(tiles);
 }
 
-/** 校验一组牌是否为合法群组或合法顺子，并返回该组总分（鬼牌按替代值算） */
-export function evaluateMeld(tiles) {
+/** 校验一组牌是否为合法群组或合法顺子，并返回 { score, sorted } */
+export function analyzeMeld(tiles) {
   if (!Array.isArray(tiles) || tiles.length < 3) return null;
   const normals = tiles.filter((t) => !t.joker);
-  const jokers = tiles.length - normals.length;
   if (normals.length === 0) return null;
 
   // 1. 尝试群组（3~4张，点数相同，颜色不重复）
   if (tiles.length <= 4) {
     const num = normals[0].num;
     const sameNum = normals.every((t) => t.num === num);
-    const uniqueColors = new Set(normals.map((t) => t.color)).size === normals.length;
+    const uniqueColors =
+      new Set(normals.map((t) => t.color)).size === normals.length;
     if (sameNum && uniqueColors) {
-      return num * tiles.length;
+      const order = { red: 0, blue: 1, black: 2, orange: 3, joker: 4 };
+      const sorted = [...tiles].sort((a, b) => order[a.color] - order[b.color]);
+      return { score: num * tiles.length, sorted, kind: 'group' };
     }
   }
 
@@ -40,21 +42,30 @@ export function evaluateMeld(tiles) {
     const color = normals[0].color;
     const sameColor = normals.every((t) => t.color === color);
     if (sameColor) {
-      const nums = normals.map((t) => t.num).sort((a, b) => a - b);
-      // 检查是否有重复数字
-      const hasDup = nums.some((n, i) => i > 0 && n === nums[i - 1]);
+      const sortedNormals = [...normals].sort((a, b) => a.num - b.num);
+      const hasDup = sortedNormals.some(
+        (t, i) => i > 0 && t.num === sortedNormals[i - 1].num,
+      );
       if (!hasDup) {
-        const minN = nums[0];
-        const maxN = nums[nums.length - 1];
+        const minN = sortedNormals[0].num;
+        const maxN = sortedNormals[sortedNormals.length - 1].num;
         const span = maxN - minN + 1;
         if (span <= tiles.length) {
-          // 剩下的鬼牌可以补在开头或结尾，优先尽量往小补只要 >=1，或往大补 <=13
           const extraJokers = tiles.length - span;
-          let start = Math.max(1, minN - extraJokers);
+          const start = Math.max(1, minN - extraJokers);
           if (start + tiles.length - 1 <= 13) {
+            const jokers = tiles.filter((t) => t.joker);
+            const normalByNum = new Map(sortedNormals.map((t) => [t.num, t]));
+            const sorted = [];
             let sum = 0;
-            for (let k = 0; k < tiles.length; k++) sum += start + k;
-            return sum;
+            let jIdx = 0;
+            for (let k = 0; k < tiles.length; k++) {
+              const val = start + k;
+              sum += val;
+              if (normalByNum.has(val)) sorted.push(normalByNum.get(val));
+              else if (jIdx < jokers.length) sorted.push(jokers[jIdx++]);
+            }
+            return { score: sum, sorted, kind: 'run' };
           }
         }
       }
@@ -64,11 +75,26 @@ export function evaluateMeld(tiles) {
   return null;
 }
 
-export function sortHand(hand) {
+export function evaluateMeld(tiles) {
+  return analyzeMeld(tiles)?.score ?? null;
+}
+
+export function sortHand(hand, mode = 'color') {
   const order = { red: 0, blue: 1, black: 2, orange: 3, joker: 4 };
+  if (mode === 'num') {
+    return [...hand].sort((a, b) => {
+      if (a.joker !== b.joker) return a.joker ? 1 : -1;
+      return a.num - b.num || order[a.color] - order[b.color] || a.id - b.id;
+    });
+  }
   return [...hand].sort(
     (a, b) => order[a.color] - order[b.color] || a.num - b.num || a.id - b.id,
   );
+}
+
+function nextStepDeadline(G) {
+  const sec = G.stepSeconds ?? 60;
+  return sec > 0 ? Date.now() + sec * 1000 : null;
 }
 
 export const Rummikub = {
@@ -80,8 +106,10 @@ export const Rummikub = {
     return {
       started: false,
       ready: Array(ctx.numPlayers).fill(false),
+      stepSeconds: 60,
+      turnDeadlineAt: null,
       pool: [],
-      table: [], // Array<Array<Tile>>
+      table: [],
       players: Array.from({ length: ctx.numPlayers }, (_, i) => ({
         id: String(i),
         hand: [],
@@ -89,6 +117,7 @@ export const Rummikub = {
       })),
       winners: null,
       lastAction: '',
+      actionSeq: 0,
     };
   },
   phases: {
@@ -98,20 +127,32 @@ export const Rummikub = {
       turn: { activePlayers: ActivePlayers.ALL },
       moves: {
         ...buildLobbyMoves(),
+        setStepSeconds: {
+          client: false,
+          noLimit: true,
+          ignoreStaleStateID: true,
+          move({ G, playerID }, sec) {
+            if (String(playerID) !== '0' || G.started) return INVALID_MOVE;
+            if (![0, 30, 60, 90].includes(sec)) return INVALID_MOVE;
+            G.stepSeconds = sec;
+          },
+        },
         startGame: {
           client: false,
-          move({ G, ctx, playerID, random, events }) {
+          move({ G, playerID, random, events }) {
             if (String(playerID) !== '0' || !G.ready.every(Boolean))
               return INVALID_MOVE;
             const pool = createTiles(random);
             for (const p of G.players) {
-              p.hand = sortHand(pool.splice(0, 14));
+              p.hand = sortHand(pool.splice(0, 14), 'color');
               p.brokenIce = false;
             }
             G.pool = pool;
             G.table = [];
             G.started = true;
+            G.turnDeadlineAt = nextStepDeadline(G);
             G.lastAction = '游戏开始，每人已摸 14 张牌（破冰需 ≥30 分）';
+            G.actionSeq = (G.actionSeq ?? 0) + 1;
             events.endPhase();
           },
         },
@@ -129,11 +170,7 @@ export const Rummikub = {
             if (!player || !Array.isArray(nextTable) || !Array.isArray(nextHandIds))
               return INVALID_MOVE;
 
-            // 校验所有牌集合与原先一致（防作弊或丢牌）
-            const oldAll = [
-              ...G.table.flat(),
-              ...player.hand,
-            ];
+            const oldAll = [...G.table.flat(), ...player.hand];
             const oldMap = new Map(oldAll.map((t) => [t.id, t]));
             const newTableFlat = nextTable.flat();
             const newIds = [...newTableFlat.map((t) => t.id), ...nextHandIds];
@@ -144,19 +181,17 @@ export const Rummikub = {
               seen.add(id);
             }
 
-            // 至少必须打出 1 张手牌
             if (nextHandIds.length >= player.hand.length) return INVALID_MOVE;
 
-            // 校验桌面每一组牌都合法
             const cleanTable = nextTable.filter((g) => g.length > 0);
-            let totalTableScore = 0;
+            const analyzedGroups = [];
             for (const group of cleanTable) {
-              const meldScore = evaluateMeld(group);
-              if (meldScore === null) return INVALID_MOVE;
-              totalTableScore += meldScore;
+              const mapped = group.map((t) => oldMap.get(t.id));
+              const res = analyzeMeld(mapped);
+              if (!res) return INVALID_MOVE;
+              analyzedGroups.push(res);
             }
 
-            // 若尚未破冰：不能改动原有桌面牌组，且新出牌组总分 >= 30
             if (!player.brokenIce) {
               if (cleanTable.length < G.table.length) return INVALID_MOVE;
               for (let i = 0; i < G.table.length; i++) {
@@ -165,25 +200,29 @@ export const Rummikub = {
                 if (origIds !== curIds) return INVALID_MOVE;
               }
               let newMeldsScore = 0;
-              for (let i = G.table.length; i < cleanTable.length; i++) {
-                const s = evaluateMeld(cleanTable[i]);
-                if (s === null) return INVALID_MOVE;
-                newMeldsScore += s;
+              for (let i = G.table.length; i < analyzedGroups.length; i++) {
+                newMeldsScore += analyzedGroups[i].score;
               }
               if (newMeldsScore < 30) return INVALID_MOVE;
               player.brokenIce = true;
             }
 
-            G.table = cleanTable.map((g) => g.map((t) => oldMap.get(t.id)));
+            G.table = analyzedGroups.map((r) => r.sorted);
             const playedCount = player.hand.length - nextHandIds.length;
-            player.hand = sortHand(nextHandIds.map((id) => oldMap.get(id)));
+            player.hand = sortHand(
+              nextHandIds.map((id) => oldMap.get(id)),
+              'color',
+            );
             G.lastAction = `座位${Number(pid) + 1} 打出了 ${playedCount} 张牌`;
+            G.actionSeq = (G.actionSeq ?? 0) + 1;
 
             if (player.hand.length === 0) {
               G.winners = [pid];
+              G.turnDeadlineAt = null;
               G.lastAction = `座位${Number(pid) + 1} 清空手牌获胜！`;
               return;
             }
+            G.turnDeadlineAt = nextStepDeadline(G);
             events.endTurn();
           },
         },
@@ -195,20 +234,34 @@ export const Rummikub = {
             const player = G.players[Number(pid)];
             if (G.pool.length > 0) {
               const drawn = G.pool.pop();
-              player.hand = sortHand([...player.hand, drawn]);
+              player.hand = sortHand([...player.hand, drawn], 'color');
               G.lastAction = `座位${Number(pid) + 1} 摸了 1 张牌`;
             } else {
               G.lastAction = `座位${Number(pid) + 1} 跳过（牌堆已空）`;
-              // 如果全员都无法出牌且牌堆已空，可判断最小手牌分获胜
-              const minLeft = Math.min(
-                ...G.players.map((p) =>
-                  p.hand.reduce((s, t) => s + (t.joker ? 30 : t.num), 0),
-                ),
-              );
-              // 仅作正常跳过，避免误终局
-              void minLeft;
             }
+            G.actionSeq = (G.actionSeq ?? 0) + 1;
+            G.turnDeadlineAt = nextStepDeadline(G);
             events.endTurn();
+          },
+        },
+        timeoutDraw: {
+          client: false,
+          noLimit: true,
+          move({ G, ctx, events }) {
+            if (G.winners || !G.turnDeadlineAt || Date.now() < G.turnDeadlineAt)
+              return INVALID_MOVE;
+            const pid = String(ctx.currentPlayer);
+            const player = G.players[Number(pid)];
+            if (G.pool.length > 0) {
+              const drawn = G.pool.pop();
+              player.hand = sortHand([...player.hand, drawn], 'color');
+              G.lastAction = `座位${Number(pid) + 1} 超时自动摸 1 张牌`;
+            } else {
+              G.lastAction = `座位${Number(pid) + 1} 超时跳过`;
+            }
+            G.actionSeq = (G.actionSeq ?? 0) + 1;
+            G.turnDeadlineAt = nextStepDeadline(G);
+            events.endTurn({ next: String((Number(pid) + 1) % G.players.length) });
           },
         },
         restartMatch: {
@@ -218,13 +271,15 @@ export const Rummikub = {
             if (!G.winners || String(playerID) !== '0') return INVALID_MOVE;
             const pool = createTiles(random);
             for (const p of G.players) {
-              p.hand = sortHand(pool.splice(0, 14));
+              p.hand = sortHand(pool.splice(0, 14), 'color');
               p.brokenIce = false;
             }
             G.pool = pool;
             G.table = [];
             G.winners = null;
+            G.turnDeadlineAt = nextStepDeadline(G);
             G.lastAction = '新一局开始，每人已摸 14 张牌';
+            G.actionSeq = (G.actionSeq ?? 0) + 1;
             events.endTurn({ next: '0' });
           },
         },

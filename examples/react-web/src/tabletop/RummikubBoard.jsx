@@ -1,10 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   SharedGameLobby,
   SharedResultBanner,
   playerNameFromMatch,
 } from './SharedGameLobby';
-import { evaluateMeld, sortHand } from './rummikub';
+import { analyzeMeld, evaluateMeld, sortHand } from './rummikub';
 
 const COLOR_LABEL = {
   red: '红',
@@ -14,16 +14,46 @@ const COLOR_LABEL = {
   joker: '鬼',
 };
 
-function TileButton({ tile, selected, onClick, disabled }) {
+function playTileSound(kind) {
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if (!AudioCtx) return;
+  try {
+    const ctx = new AudioCtx();
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(
+      kind === 'commit' ? 660 : kind === 'draw' ? 420 : 540,
+      now,
+    );
+    osc.frequency.exponentialRampToValueAtTime(
+      kind === 'commit' ? 880 : 320,
+      now + 0.08,
+    );
+    gain.gain.setValueAtTime(0.06, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.11);
+    window.setTimeout(() => ctx.close().catch(() => {}), 250);
+  } catch {
+    // 忽略音频异常
+  }
+}
+
+function TileButton({ tile, selected, onClick, disabled, inTable = false }) {
   return (
     <button
       type="button"
-      className={`rk-tile is-${tile.color}${selected ? ' is-selected' : ''}`}
+      className={`rk-tile-3d is-${tile.color}${selected ? ' is-selected' : ''}${inTable ? ' is-table' : ''}`}
       disabled={disabled}
       onClick={onClick}
       aria-label={`${COLOR_LABEL[tile.color]}${tile.joker ? '鬼牌' : tile.num}`}
     >
-      {tile.joker ? '★' : tile.num}
+      <span className="rk-tile-num">{tile.joker ? '☺' : tile.num}</span>
+      <i className="rk-tile-dot" aria-hidden="true" />
     </button>
   );
 }
@@ -46,17 +76,62 @@ export function RummikubBoard({
     isConnected &&
     String(ctx.currentPlayer) === myId;
 
-  const [draftTable, setDraftTable] = useState(G.table);
-  const [draftHand, setDraftHand] = useState(me?.hand ?? []);
-  const [selectedTile, setSelectedTile] = useState(null); // { from: 'hand'|'table', groupIdx?, tile }
+  const [sortMode, setSortMode] = useState('color');
+  const [draftTable, setDraftTable] = useState(G.table ?? []);
+  const [draftHand, setDraftHand] = useState(() =>
+    sortHand(me?.hand ?? [], 'color'),
+  );
+  // 支持手牌多选（tileId -> tile），或选中桌面单张牌移动
+  const [selectedHandIds, setSelectedHandIds] = useState(() => new Set());
+  const [selectedTableItem, setSelectedTableItem] = useState(null); // { groupIdx, tile }
+  const [now, setNow] = useState(Date.now);
+  const [soundOn, setSoundOn] = useState(true);
+  const prevSeqRef = useRef(G.actionSeq ?? 0);
+  const timeoutClaimedRef = useRef(false);
 
   useEffect(() => {
     setDraftTable(G.table ?? []);
-    setDraftHand(me?.hand ?? []);
-    setSelectedTile(null);
+    setDraftHand(sortHand(me?.hand ?? [], sortMode));
+    setSelectedHandIds(new Set());
+    setSelectedTableItem(null);
   }, [G.table, me?.hand, ctx.turn, G.started]);
 
+  useEffect(() => {
+    if (!G.started || ctx.gameover || !G.turnDeadlineAt) return undefined;
+    timeoutClaimedRef.current = false;
+    setNow(Date.now());
+    const id = window.setInterval(() => setNow(Date.now()), 250);
+    return () => window.clearInterval(id);
+  }, [G.started, ctx.gameover, ctx.turn, G.turnDeadlineAt]);
+
+  useEffect(() => {
+    const seq = G.actionSeq ?? 0;
+    if (seq > prevSeqRef.current && soundOn) {
+      playTileSound(G.lastAction?.includes('打出') ? 'commit' : 'draw');
+    }
+    prevSeqRef.current = seq;
+  }, [G.actionSeq, G.lastAction, soundOn]);
+
+  const secLeft =
+    G.turnDeadlineAt != null && !ctx.gameover
+      ? Math.max(0, Math.ceil((G.turnDeadlineAt - now) / 1000))
+      : null;
+
+  useEffect(() => {
+    if (
+      G.started &&
+      !ctx.gameover &&
+      secLeft === 0 &&
+      isConnected &&
+      !timeoutClaimedRef.current
+    ) {
+      timeoutClaimedRef.current = true;
+      moves.timeoutDraw?.();
+    }
+  }, [G.started, ctx.gameover, secLeft, isConnected]);
+
   if (!G.started) {
+    const curStep = G.stepSeconds ?? 60;
     return (
       <SharedGameLobby
         title="拉密（以色列麻将）"
@@ -69,68 +144,120 @@ export function RummikubBoard({
         matchData={matchData}
         isActive={isActive}
         isConnected={isConnected}
-      />
+      >
+        <div className="xq-lobby-time-box">
+          <div className="xq-lobby-time-row">
+            <span>回合限时</span>
+            <div className="xq-time-pills">
+              {[
+                { val: 30, label: '30秒' },
+                { val: 60, label: '60秒' },
+                { val: 90, label: '90秒' },
+                { val: 0, label: '不限' },
+              ].map((opt) => (
+                <button
+                  key={opt.val}
+                  type="button"
+                  className={curStep === opt.val ? 'is-active' : ''}
+                  disabled={String(playerID) !== '0' || !isConnected}
+                  onClick={() => moves.setStepSeconds?.(opt.val)}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </SharedGameLobby>
     );
+  }
+
+  function applySort(mode) {
+    setSortMode(mode);
+    setDraftHand((prev) => sortHand(prev, mode));
   }
 
   function resetDraft() {
     setDraftTable(G.table ?? []);
-    setDraftHand(me?.hand ?? []);
-    setSelectedTile(null);
+    setDraftHand(sortHand(me?.hand ?? [], sortMode));
+    setSelectedHandIds(new Set());
+    setSelectedTableItem(null);
   }
 
-  function pickFromHand(tile) {
+  function toggleHandTile(tile) {
     if (!isMyTurn) return;
-    setSelectedTile((prev) =>
-      prev?.tile.id === tile.id ? null : { from: 'hand', tile },
-    );
+    setSelectedTableItem(null);
+    setSelectedHandIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(tile.id)) next.delete(tile.id);
+      else next.add(tile.id);
+      return next;
+    });
   }
 
   function pickFromTable(groupIdx, tile) {
     if (!isMyTurn) return;
     if (!me.brokenIce && groupIdx < G.table.length) return;
-    setSelectedTile((prev) =>
-      prev?.tile.id === tile.id ? null : { from: 'table', groupIdx, tile },
+    setSelectedHandIds(new Set());
+    setSelectedTableItem((prev) =>
+      prev?.tile.id === tile.id ? null : { groupIdx, tile },
     );
   }
 
-  function placeIntoGroup(targetGroupIdx) {
-    if (!isMyTurn || !selectedTile) return;
-    const { from, groupIdx, tile } = selectedTile;
-    let nextHand = [...draftHand];
-    let nextTable = draftTable.map((g) => [...g]);
+  function placeSelectedInto(targetGroupIdx) {
+    if (!isMyTurn) return;
+    if (selectedHandIds.size > 0) {
+      const moving = draftHand.filter((t) => selectedHandIds.has(t.id));
+      const nextHand = draftHand.filter((t) => !selectedHandIds.has(t.id));
+      const nextTable = draftTable.map((g) => [...g]);
+      if (targetGroupIdx === 'new') {
+        const res = analyzeMeld(moving);
+        nextTable.push(res ? res.sorted : moving);
+      } else {
+        const merged = [...nextTable[targetGroupIdx], ...moving];
+        const res = analyzeMeld(merged);
+        nextTable[targetGroupIdx] = res ? res.sorted : merged;
+      }
+      setDraftTable(nextTable.filter((g) => g.length > 0));
+      setDraftHand(nextHand);
+      setSelectedHandIds(new Set());
+      if (soundOn) playTileSound('place');
+      return;
+    }
 
-    if (from === 'hand') {
-      nextHand = nextHand.filter((t) => t.id !== tile.id);
-    } else {
+    if (selectedTableItem) {
+      const { groupIdx, tile } = selectedTableItem;
+      let nextTable = draftTable.map((g) => [...g]);
       nextTable[groupIdx] = nextTable[groupIdx].filter((t) => t.id !== tile.id);
+      if (targetGroupIdx === 'new') {
+        nextTable.push([tile]);
+      } else {
+        const merged = [...nextTable[targetGroupIdx], tile];
+        const res = analyzeMeld(merged);
+        nextTable[targetGroupIdx] = res ? res.sorted : merged;
+      }
+      nextTable = nextTable.filter((g) => g.length > 0);
+      setDraftTable(nextTable);
+      setSelectedTableItem(null);
+      if (soundOn) playTileSound('place');
     }
-
-    if (targetGroupIdx === 'new') {
-      nextTable.push([tile]);
-    } else {
-      nextTable[targetGroupIdx].push(tile);
-    }
-    nextTable = nextTable.filter((g) => g.length > 0);
-    setDraftTable(nextTable);
-    setDraftHand(nextHand);
-    setSelectedTile(null);
   }
 
-  function returnSelectedToHand() {
-    if (!isMyTurn || !selectedTile || selectedTile.from !== 'table') return;
-    const { groupIdx, tile } = selectedTile;
-    // 只允许把本回合从手牌打出的牌拿回手牌
-    const wasInMyHand = me.hand.some((t) => t.id === tile.id);
-    if (!wasInMyHand) return;
+  function returnTableTileToHand() {
+    if (!isMyTurn || !selectedTableItem) return;
+    const { groupIdx, tile } = selectedTableItem;
+    if (!me.hand.some((t) => t.id === tile.id)) return;
     const nextTable = draftTable
-      .map((g, idx) => (idx === groupIdx ? g.filter((t) => t.id !== tile.id) : g))
+      .map((g, idx) =>
+        idx === groupIdx ? g.filter((t) => t.id !== tile.id) : g,
+      )
       .filter((g) => g.length > 0);
     setDraftTable(nextTable);
-    setDraftHand(sortHand([...draftHand, tile]));
-    setSelectedTile(null);
+    setDraftHand(sortHand([...draftHand, tile], sortMode));
+    setSelectedTableItem(null);
   }
 
+  const hasSelection = selectedHandIds.size > 0 || Boolean(selectedTableItem);
   const playedCount = (me?.hand.length ?? 0) - draftHand.length;
   const allValid = draftTable.every((g) => evaluateMeld(g) !== null);
   let newMeldPoints = 0;
@@ -147,7 +274,7 @@ export function RummikubBoard({
     (me.brokenIce || newMeldPoints >= 30);
 
   return (
-    <div className="mg-board-wrap">
+    <div className="mg-board-wrap rk-arena">
       <div className="mg-status-bar">
         <span className={`mg-pill ${isConnected ? 'is-live' : 'is-warn'}`}>
           {isConnected ? '在线' : '重连中'}
@@ -157,8 +284,26 @@ export function RummikubBoard({
             ? '对局已结束'
             : `轮到 ${playerNameFromMatch(matchData, ctx.currentPlayer)}`}
         </span>
-        <span className="mg-pill">牌库余 {G.poolCount}</span>
-        {!me?.brokenIce && <span className="mg-pill is-warn">未破冰（需≥30分）</span>}
+        {secLeft != null && (
+          <span
+            className={`mg-pill ${secLeft <= 10 ? 'is-danger' : 'is-gold'}`}
+          >
+            ⏰ {String(Math.floor(secLeft / 60)).padStart(2, '0')}:
+            {String(secLeft % 60).padStart(2, '0')}
+          </span>
+        )}
+        <span className="mg-pill">牌库 {G.poolCount} 张</span>
+        {!me?.brokenIce && (
+          <span className="mg-pill is-warn">未破冰 (需≥30分)</span>
+        )}
+        <button
+          type="button"
+          className="xq-sound-btn"
+          onClick={() => setSoundOn((v) => !v)}
+          title={soundOn ? '静音' : '开启音效'}
+        >
+          {soundOn ? '🔊' : '🔇'}
+        </button>
       </div>
 
       <SharedResultBanner
@@ -168,90 +313,98 @@ export function RummikubBoard({
         onRestart={() => moves.restartMatch?.()}
       />
 
-      <div className="rk-players-bar">
-        {G.players.map((p) => (
-          <div
-            key={p.id}
-            className={`rk-player-chip${String(ctx.currentPlayer) === p.id ? ' is-current' : ''}${p.id === myId ? ' is-self' : ''}`}
-          >
-            <strong>
-              {playerNameFromMatch(matchData, p.id)}
-              {p.id === myId ? '·你' : ''}
-            </strong>
-            <span>
-              {p.handCount}张 · {p.brokenIce ? '已破冰' : '未破冰'}
-            </span>
-          </div>
-        ))}
+      <div className="rk-players-grid">
+        {G.players.map((p) => {
+          const isTurn = !ctx.gameover && String(ctx.currentPlayer) === p.id;
+          return (
+            <div
+              key={p.id}
+              className={`rk-player-seat${isTurn ? ' is-current' : ''}${p.id === myId ? ' is-self' : ''}`}
+            >
+              <div className="rk-seat-top">
+                <strong>
+                  {playerNameFromMatch(matchData, p.id)}
+                  {p.id === myId ? '·你' : ''}
+                </strong>
+                <span className={`rk-ice-tag ${p.brokenIce ? 'is-done' : ''}`}>
+                  {p.brokenIce ? '已破冰' : '未破冰'}
+                </span>
+              </div>
+              <div className="rk-seat-count">余牌 {p.handCount} 张</div>
+            </div>
+          );
+        })}
       </div>
 
-      {G.lastAction && <div className="rk-last-action">{G.lastAction}</div>}
-
-      <section className="rk-table-area" aria-label="公共牌桌">
-        <div className="rk-table-head">
-          <span>桌面牌组（点击牌选中，再点目标组移动）</span>
-          {isMyTurn && selectedTile && (
+      <section className="rk-felt-table" aria-label="公共牌桌">
+        <div className="rk-felt-header">
+          <span className="rk-felt-title">
+            {G.lastAction || '公共桌面牌组（可多选手牌一键出组）'}
+          </span>
+          {isMyTurn && hasSelection && (
             <div className="rk-quick-tools">
               <button
                 type="button"
                 className="mg-btn is-gold"
-                onClick={() => placeIntoGroup('new')}
+                onClick={() => placeSelectedInto('new')}
               >
-                + 放到新牌组
+                + 组成新牌组 ({selectedHandIds.size || 1})
               </button>
-              {selectedTile.from === 'table' &&
-                me.hand.some((t) => t.id === selectedTile.tile.id) && (
+              {selectedTableItem &&
+                me.hand.some((t) => t.id === selectedTableItem.tile.id) && (
                   <button
                     type="button"
                     className="mg-btn"
-                    onClick={returnSelectedToHand}
+                    onClick={returnTableTileToHand}
                   >
-                    拿回手牌
+                    拿回牌架
                   </button>
                 )}
             </div>
           )}
         </div>
 
-        <div className="rk-groups">
+        <div className="rk-felt-groups">
           {draftTable.length === 0 && (
-            <div className="rk-empty-table">
+            <div className="rk-felt-empty">
               {isMyTurn
-                ? '桌面暂无牌组，点击下方手牌再点「+ 放到新牌组」开始破冰'
-                : '桌面暂无牌组'}
+                ? '点击下方牌架中的手牌（支持多选），再点击「+ 组成新牌组」放置到牌桌'
+                : '牌桌空置中，等待玩家破冰出牌…'}
             </div>
           )}
           {draftTable.map((group, gIdx) => {
-            const meldScore = evaluateMeld(group);
-            const valid = meldScore !== null;
+            const res = analyzeMeld(group);
+            const valid = Boolean(res);
+            const locked = !me.brokenIce && gIdx < G.table.length;
             return (
               <div
                 key={gIdx}
-                className={`rk-group${valid ? ' is-valid' : ' is-invalid'}${selectedTile ? ' is-drop-ready' : ''}`}
+                className={`rk-meld-box${valid ? ' is-valid' : ' is-invalid'}${locked ? ' is-locked' : ''}`}
               >
-                <div className="rk-group-tiles">
+                <div className="rk-meld-tiles">
                   {group.map((tile) => (
                     <TileButton
                       key={tile.id}
                       tile={tile}
-                      selected={selectedTile?.tile.id === tile.id}
-                      disabled={!isMyTurn || (!me.brokenIce && gIdx < G.table.length)}
+                      inTable
+                      selected={selectedTableItem?.tile.id === tile.id}
+                      disabled={!isMyTurn || locked}
                       onClick={() => pickFromTable(gIdx, tile)}
                     />
                   ))}
-                  {isMyTurn && selectedTile && (
+                  {isMyTurn && hasSelection && !locked && (
                     <button
                       type="button"
                       className="rk-add-here-btn"
-                      onClick={() => placeIntoGroup(gIdx)}
+                      onClick={() => placeSelectedInto(gIdx)}
                       title="放入此牌组"
                     >
                       +
                     </button>
                   )}
                 </div>
-                <small className="rk-group-state">
-                  {valid ? `${meldScore}分` : '未成组'}
+                <small className="rk-meld-badge">
+                  {valid ? `${res.score}分` : '未成组'}
                 </small>
               </div>
             );
@@ -259,11 +412,32 @@ export function RummikubBoard({
         </div>
       </section>
 
-      <section className="rk-hand-area" aria-label="我的手牌">
-        <div className="rk-hand-head">
-          <strong>我的手牌（{draftHand.length} 张）</strong>
+      <section className="rk-wood-rack" aria-label="我的木质牌架">
+        <div className="rk-rack-top">
+          <div className="rk-rack-title">
+            <strong>我的牌架（{draftHand.length} 张）</strong>
+            <div className="rk-sort-pills">
+              <button
+                type="button"
+                className={sortMode === 'color' ? 'is-active' : ''}
+                onClick={() => applySort('color')}
+                title="按同色顺子理牌"
+              >
+                789 顺子理牌
+              </button>
+              <button
+                type="button"
+                className={sortMode === 'num' ? 'is-active' : ''}
+                onClick={() => applySort('num')}
+                title="按同数字群组理牌"
+              >
+                777 数字理牌
+              </button>
+            </div>
+          </div>
+
           {isMyTurn && (
-            <div className="rk-hand-actions">
+            <div className="rk-rack-actions">
               <button
                 type="button"
                 className="mg-btn"
@@ -290,19 +464,21 @@ export function RummikubBoard({
                   )
                 }
               >
-                确认出牌{!me.brokenIce && playedCount > 0 ? ` (${newMeldPoints}/30分)` : ''}
+                确认出牌
+                {!me.brokenIce && playedCount > 0 ? ` (${newMeldPoints}/30分)` : ''}
               </button>
             </div>
           )}
         </div>
-        <div className="rk-hand-tiles">
+
+        <div className="rk-rack-shelf">
           {draftHand.map((tile) => (
             <TileButton
               key={tile.id}
               tile={tile}
-              selected={selectedTile?.tile.id === tile.id}
+              selected={selectedHandIds.has(tile.id)}
               disabled={!isMyTurn}
-              onClick={() => pickFromHand(tile)}
+              onClick={() => toggleHandTile(tile)}
             />
           ))}
         </div>
