@@ -130,21 +130,21 @@ export const Xiangqi = {
             });
             G.fen = engine.fen();
             G.lastMove = { from, to, playerID: pid };
-            G.inCheck = engine.inCheck();
+            G.inCheck = engine.in_check();
             G.undoRequest = null;
             G.drawOffer = null;
 
-            if (engine.isCheckmate()) {
+            if (engine.in_checkmate()) {
               G.winner = pid;
               G.reason = '绝杀';
               return;
             }
-            if (engine.isStalemate()) {
+            if (engine.in_stalemate()) {
               G.winner = pid;
               G.reason = '困毙';
               return;
             }
-            if (engine.isDraw()) {
+            if (engine.in_draw()) {
               G.draw = true;
               G.reason = '双方和棋';
               return;
@@ -236,7 +236,7 @@ export const Xiangqi = {
             if (!target) return;
             G.fen = target.fen;
             const engine = new XiangqiEngine(G.fen);
-            G.inCheck = engine.inCheck();
+            G.inCheck = engine.in_check();
             const prev = G.history.at(-1);
             G.lastMove = prev
               ? { from: prev.from, to: prev.to, playerID: prev.playerID }
