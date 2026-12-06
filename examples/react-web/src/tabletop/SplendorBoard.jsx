@@ -456,7 +456,13 @@ function artPosition(cardId) {
   };
 }
 
+function paymentTotal(payment) {
+  if (!payment) return 0;
+  return RESOURCES.reduce((sum, color) => sum + (payment[color] ?? 0), 0);
+}
+
 function MobileMarketCard({ card, onSelect, selected, affordable, payment }) {
+  const payCount = paymentTotal(payment);
   return (
     <button
       type="button"
@@ -468,7 +474,7 @@ function MobileMarketCard({ card, onSelect, selected, affordable, payment }) {
         card.requirements,
       )
         .map(([color, count]) => `${colorName[color]}${count}`)
-        .join(' ')}${affordable ? '，当前资源可购买' : ''}`}
+        .join(' ')}${affordable ? `，当前资源可购买，实付 ${payCount} 枚` : ''}`}
       aria-pressed={selected}
     >
       <span className="splendor-mobile-card-top">
@@ -485,11 +491,15 @@ function MobileMarketCard({ card, onSelect, selected, affordable, payment }) {
       <MobileCost requirements={card.requirements} />
       {affordable && (
         <span className="splendor-affordable-badge" aria-hidden="true">
-          可买
+          {payCount === 0 ? '免费可买' : `可买·付${payCount}`}
         </span>
       )}
-      {payment && (
-        <span className="splendor-mobile-payment" title="当前资源实际支付">
+      {payment && payCount > 0 && (
+        <span
+          className="splendor-payment-popover"
+          title="当前资源实际支付"
+          aria-hidden="true"
+        >
           <small>实付</small>
           <MobileCost requirements={payment} />
         </span>
@@ -1261,6 +1271,7 @@ function SplendorTable({
             const reservedPayment = card
               ? affordableReservedCards.get(card.id)
               : null;
+            const reservedPayCount = paymentTotal(reservedPayment);
             return card ? (
               <button
                 type="button"
@@ -1269,7 +1280,7 @@ function SplendorTable({
                 onClick={() =>
                   setSelected({ card, source: 'reserved', tier: 0, index })
                 }
-                aria-label={`预留牌 ${card.points}分，${colorName[card.color]}折扣${reservedPayment ? '，当前资源可购买' : ''}`}
+                aria-label={`预留牌 ${card.points}分，${colorName[card.color]}折扣${reservedPayment ? `，当前资源可购买，实付 ${reservedPayCount} 枚` : ''}`}
               >
                 <span
                   className="splendor-card-portrait splendor-mobile-reserved-art"
@@ -1279,7 +1290,11 @@ function SplendorTable({
                 <span className="splendor-mobile-reserved-head">
                   <b>{card.points}分</b>
                   {reservedPayment && (
-                    <em className="splendor-reserved-buy-tag">可买</em>
+                    <em className="splendor-reserved-buy-tag">
+                      {reservedPayCount === 0
+                        ? '免费'
+                        : `付${reservedPayCount}`}
+                    </em>
                   )}
                   <span
                     className={`splendor-mobile-bonus is-${card.color}`}
@@ -1289,10 +1304,11 @@ function SplendorTable({
                   </span>
                 </span>
                 <MobileCost requirements={card.requirements} />
-                {reservedPayment && (
+                {reservedPayment && reservedPayCount > 0 && (
                   <span
-                    className="splendor-mobile-payment"
+                    className="splendor-payment-popover"
                     title="当前资源实际支付"
+                    aria-hidden="true"
                   >
                     <small>实付</small>
                     <MobileCost requirements={reservedPayment} />
