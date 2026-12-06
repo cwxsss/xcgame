@@ -1294,9 +1294,9 @@
 .rk-tile-3d {
   position: relative;
   width: 38px;
-  height: 52px;
+  height: 42px;
   padding: 0;
-  border-radius: 8px;
+  border-radius: 7px;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
@@ -1314,8 +1314,8 @@
 }
 
 .rk-tile-3d.is-table {
-  width: 34px;
-  height: 46px;
+  width: 32px;
+  height: 36px;
 }
 
 .rk-tile-3d:hover:not(:disabled) {
@@ -1345,15 +1345,6 @@
   font-size: 16.5px;
 }
 
-.rk-tile-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  margin-top: 4px;
-  background: currentColor;
-  opacity: 0.72;
-}
-
 .rk-tile-3d.is-red {
   color: #dc2626;
 }
@@ -1364,7 +1355,7 @@
   color: #0f172a;
 }
 .rk-tile-3d.is-orange {
-  color: #d97706;
+  color: #059669;
 }
 .rk-tile-3d.is-joker {
   color: #9333ea;
@@ -1593,12 +1584,12 @@
 
   .rk-tile-3d.is-table {
     width: 25px;
-    height: 32px;
+    height: 27px;
     border-radius: 5px;
   }
 
   .rk-tile-3d.is-table .rk-tile-num {
-    font-size: 12.5px;
+    font-size: 13.5px;
   }
 
   .rk-wood-rack {
@@ -1653,31 +1644,30 @@
     grid-template-columns: repeat(9, minmax(0, 1fr));
     gap: 3px;
     padding: 4px 5px 5px;
-    min-height: 38px;
+    min-height: 34px;
   }
 
   .rk-rack-row-ledge.rk-rack-compact-grid {
-    min-height: 38px;
+    min-height: 34px;
     row-gap: 4px;
   }
 
   .rk-rack-slot {
-    min-height: 36px;
+    min-height: 30px;
   }
 
   .rk-rack-slot .rk-tile-3d {
-    height: 36px;
+    height: 30px;
     border-radius: 6px;
   }
 
   .rk-tile-num {
-    font-size: 14px;
+    font-size: 14.5px;
   }
 
-  .rk-tile-dot {
-    width: 4px;
-    height: 4px;
-    margin-top: 2px;
+  .rk-table-drop-pad {
+    min-height: 32px;
+    font-size: 11px;
   }
 }
 

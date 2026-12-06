@@ -15,7 +15,7 @@ const COLOR_LABEL = {
   red: '红',
   blue: '蓝',
   black: '黑',
-  orange: '黄',
+  orange: '绿',
   joker: '鬼',
 };
 
@@ -66,7 +66,6 @@ function TileButton({
       aria-label={`${COLOR_LABEL[tile.color]}${tile.joker ? '鬼牌' : tile.num}`}
     >
       <span className="rk-tile-num">{tile.joker ? '☺' : tile.num}</span>
-      <i className="rk-tile-dot" aria-hidden="true" />
     </button>
   );
 }
@@ -829,7 +828,6 @@ export function RummikubBoard({
             <span className="rk-tile-num">
               {ghostDrag.tile.joker ? '☺' : ghostDrag.tile.num}
             </span>
-            <i className="rk-tile-dot" aria-hidden="true" />
           </span>
           {ghostDrag.count > 1 && (
             <em className="rk-drag-ghost-badge">×{ghostDrag.count}</em>
