@@ -70,6 +70,21 @@ function playSoftSound(kind) {
   try {
     const ctx = new AudioCtx();
     const now = ctx.currentTime;
+    if (kind === 'tick' || kind === 'tickFinal') {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(kind === 'tickFinal' ? 1046.5 : 880, now);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(0.08, now + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.12);
+      window.setTimeout(() => ctx.close().catch(() => {}), 250);
+      return;
+    }
     const notes =
       kind === 'buy'
         ? [523.25, 659.25, 783.99]
@@ -238,6 +253,7 @@ export function SplendorBoard({
   const lastAnnouncedTurn = useRef(null);
   const prevNobleCountRef = useRef(null);
   const prevLogIdRef = useRef(null);
+  const lastTickSecRef = useRef(null);
 
   function toggleSound() {
     setSoundEnabled((prev) => {
@@ -448,6 +464,34 @@ export function SplendorBoard({
     }
     prevLogIdRef.current = latest.id;
   }, [started, G.actionLog, soundEnabled]);
+
+  const myActiveDeadline =
+    started && !ctx.gameover && canAct
+      ? (G.actionClock?.endsAt ??
+        (playerID != null ? G.actionDeadlines?.[String(playerID)] : null))
+      : null;
+
+  useEffect(() => {
+    if (!soundEnabled || !myActiveDeadline) {
+      lastTickSecRef.current = null;
+      return undefined;
+    }
+    const checkTick = () => {
+      const remMs = myActiveDeadline - Date.now();
+      if (remMs <= 0) {
+        lastTickSecRef.current = null;
+        return;
+      }
+      const sec = Math.ceil(remMs / 1000);
+      if (sec >= 1 && sec <= 5 && lastTickSecRef.current !== sec) {
+        lastTickSecRef.current = sec;
+        playSoftSound(sec === 1 ? 'tickFinal' : 'tick');
+      }
+    };
+    checkTick();
+    const timer = window.setInterval(checkTick, 200);
+    return () => window.clearInterval(timer);
+  }, [soundEnabled, myActiveDeadline]);
 
   function addGem(color) {
     if (!COLORS.includes(color)) {
