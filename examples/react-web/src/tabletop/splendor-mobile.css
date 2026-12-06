@@ -2849,9 +2849,11 @@
     grid-template-rows: auto;
   }
 
-  /* 上一轮无购买时隐藏空行，有购买才展示 */
-  .splendor-purchase-notice.is-empty {
-    display: none;
+  /* 上一轮购买记录保持固定单行高度，避免出现/消失时导致棋盘上下跳动 */
+  .splendor-purchase-notice {
+    height: 22px;
+    padding: 2px 6px;
+    overflow: hidden;
   }
 
   /* 手机端宝石银行省去多余说明标题行，直接展示 6 色宝石币 */
@@ -2864,23 +2866,24 @@
     gap: 0;
   }
 
-  /* 空闲状态下操作区高度大幅压缩，选牌/选筹码时再展开 */
+  /* 操作区保持固定最小高度，选中卡牌或筹码时不导致下方资源区跳动 */
   .splendor-mobile-action-panel {
-    min-height: 0;
+    min-height: 36px;
     padding: 3px 6px;
   }
 
   .splendor-mobile-empty-action {
-    min-height: 20px;
+    min-height: 28px;
     font-size: 9px;
   }
 
-  /* 市场行与贵族区紧凑间距 */
+  /* 市场行与贵族区紧凑间距，锁定市场卡高度以容纳2行费用不跳动 */
   .splendor-mobile-market {
     gap: 2px;
   }
 
   .splendor-mobile-market-card {
+    min-height: 74px;
     padding: 2px 3px;
     gap: 2px;
   }
@@ -3392,7 +3395,7 @@
 .splendor-mobile-market-empty {
   display: grid;
   place-items: center;
-  min-height: 54px;
+  min-height: 74px;
   border-radius: 7px;
   border: 1px dashed rgba(228, 184, 91, 0.28);
   background: rgba(8, 22, 19, 0.45);

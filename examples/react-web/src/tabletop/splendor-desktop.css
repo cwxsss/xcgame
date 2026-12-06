@@ -93,9 +93,13 @@
     font-size: 11px;
   }
 
+  .splendor-mobile-market-card,
+  .splendor-mobile-market-empty {
+    min-height: 118px;
+  }
+
   .splendor-mobile-market-card {
-    min-height: 84px;
-    grid-template-rows: 54px auto auto;
+    grid-template-rows: 54px auto;
     padding: 5px 7px;
     border-radius: 11px;
   }
@@ -169,9 +173,15 @@
   }
 
   .splendor-mobile-action-panel {
-    min-height: 39px;
+    min-height: 44px;
     padding: 5px 8px;
     border-radius: 10px;
+  }
+
+  .splendor-purchase-notice {
+    height: 28px;
+    padding: 3px 8px;
+    overflow: hidden;
   }
 
   .splendor-mobile-confirm-row button {
