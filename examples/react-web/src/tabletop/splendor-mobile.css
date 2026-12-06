@@ -2209,16 +2209,23 @@
    2. 购买需求费用徽章（高饱和实心色块 + 大号粗体数字）
    ========================================================================== */
 
-/* 玩家信息栏：筹码（圆币）与折扣（方卡）区分 */
+/* 玩家信息栏：筹码（圆币）与折扣（方卡）区分，不用虚线分隔 */
 .splendor-player-chip-strip {
-  padding-bottom: 2px;
-  border-bottom: 1px dashed rgba(228, 184, 91, 0.22);
+  margin-bottom: 2px;
+}
+
+.splendor-player-chip-strip i,
+.splendor-player-mini-bonus {
+  padding-inline: 0;
+  font-size: 9.5px;
+  line-height: 15px;
+  min-height: 15px;
 }
 
 .splendor-player-chip-strip i {
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.22);
-  font-weight: 700;
+  font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
 
@@ -2301,14 +2308,13 @@
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
 }
 
-/* 我的资源区：筹码与卡牌折扣分隔及样式 */
+/* 我的资源区：筹码与卡牌折扣间距区分（无虚线） */
 .splendor-mobile-self > .splendor-mobile-gems {
-  padding-bottom: 4px;
-  border-bottom: 1px dashed rgba(228, 184, 91, 0.28);
+  margin-bottom: 3px;
 }
 
 .splendor-mobile-self > .splendor-mobile-bonus-row {
-  padding-top: 3px;
+  padding-top: 1px;
 }
 
 .splendor-mobile-mini-bonus {
@@ -2353,15 +2359,60 @@
   align-items: center;
   justify-content: center;
   gap: 1.5px;
-  min-width: 21px;
-  height: 17px;
+  min-width: 19px;
+  height: 16px;
   border-radius: 5px;
-  padding: 0 4px;
-  font-size: 9px;
+  padding: 0 3px;
+  font-size: 9.5px;
   line-height: 1;
   box-shadow:
     0 1px 2px rgba(15, 23, 42, 0.28),
     inset 0 1px 0 rgba(255, 255, 255, 0.24);
+}
+
+/* 预留牌与贵族牌费用徽章覆盖原来的 7px 小字 */
+.splendor-mobile-reserved {
+  grid-template-rows: auto auto;
+  min-height: 40px;
+  padding: 3px 4px;
+}
+
+.splendor-mobile-reserved b {
+  font-size: 11px;
+  line-height: 1.2;
+}
+
+.splendor-mobile-reserved .splendor-mobile-cost {
+  flex-wrap: wrap;
+  overflow: visible;
+  gap: 2px;
+}
+
+.splendor-mobile-reserved .splendor-mobile-cost-token {
+  min-width: 19px;
+  height: 16px;
+  padding: 0 3px;
+  font-size: 9.5px;
+}
+
+.splendor-mobile-noble {
+  grid-template-rows: 22px auto;
+  padding: 3px;
+}
+
+.splendor-mobile-noble > strong {
+  font-size: 10px;
+}
+
+.splendor-mobile-noble .splendor-mobile-cost {
+  gap: 2px;
+}
+
+.splendor-mobile-noble .splendor-mobile-cost-token {
+  min-width: 17px;
+  height: 15px;
+  padding: 0 3px;
+  font-size: 9px;
 }
 
 .splendor-cost-color {
