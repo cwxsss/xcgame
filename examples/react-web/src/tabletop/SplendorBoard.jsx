@@ -96,6 +96,7 @@ export function SplendorBoard({
   const [showResults, setShowResults] = useState(Boolean(ctx.gameover));
   const turnCue = useRef(null);
   const lastAnnouncedTurn = useRef(null);
+  const prevNobleCountRef = useRef(null);
   const { players, pending, started } = G;
   const me = players[Number(playerID)];
   const bots = G.bots ?? [];
@@ -210,6 +211,23 @@ export function SplendorBoard({
       audio.pause();
     };
   }, [ownTurn]);
+
+  const totalClaimedNobles = players.reduce(
+    (sum, player) => sum + (player.nobles?.length ?? 0),
+    0,
+  );
+
+  useEffect(() => {
+    if (!started) {
+      prevNobleCountRef.current = null;
+      return;
+    }
+    const previous = prevNobleCountRef.current;
+    prevNobleCountRef.current = totalClaimedNobles;
+    if (previous !== null && totalClaimedNobles > previous) {
+      playNobleChime();
+    }
+  }, [started, totalClaimedNobles]);
 
   function addGem(color) {
     if (!COLORS.includes(color)) {
@@ -469,6 +487,37 @@ function artPosition(cardId) {
     '--art-x': `${hash % 4}`,
     '--art-y': `${Math.floor(hash / 4)}`,
   };
+}
+
+let nobleAudioCtx = null;
+
+// 使用 Web Audio API 合成清脆的四音阶皇室钟声，提醒全场有玩家接待了贵族
+function playNobleChime() {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    if (!nobleAudioCtx) nobleAudioCtx = new AudioCtx();
+    if (nobleAudioCtx.state === 'suspended') {
+      void nobleAudioCtx.resume().catch(() => {});
+    }
+    const now = nobleAudioCtx.currentTime;
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((freq, idx) => {
+      const osc = nobleAudioCtx.createOscillator();
+      const gain = nobleAudioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now + idx * 0.09);
+      gain.gain.setValueAtTime(0.001, now + idx * 0.09);
+      gain.gain.exponentialRampToValueAtTime(0.09, now + idx * 0.09 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.09 + 0.36);
+      osc.connect(gain);
+      gain.connect(nobleAudioCtx.destination);
+      osc.start(now + idx * 0.09);
+      osc.stop(now + idx * 0.09 + 0.38);
+    });
+  } catch {
+    // 浏览器禁止自动播放或不支持 Web Audio 时静默忽略
+  }
 }
 
 function paymentTotal(payment) {
