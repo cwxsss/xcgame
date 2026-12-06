@@ -112,6 +112,26 @@ function clearSeat(room, expectedCredentials) {
   }
 }
 
+const NICKNAME_KEY = 'tabletop-nickname';
+
+function readSavedNickname() {
+  try {
+    return localStorage.getItem(NICKNAME_KEY) ?? '';
+  } catch {
+    return '';
+  }
+}
+
+function saveNickname(value) {
+  const trimmed = typeof value === 'string' ? value.trim() : '';
+  if (!trimmed) return;
+  try {
+    localStorage.setItem(NICKNAME_KEY, trimmed);
+  } catch {
+    // 浏览器禁用本地存储时静默跳过，不影响正常游玩
+  }
+}
+
 function announceSeatLost(matchID, playerID, credentials, replaced) {
   window.dispatchEvent(new CustomEvent('tabletop-seat-revoked', {
     detail: { matchID, playerID, credentials, replaced },
@@ -205,7 +225,7 @@ function Home() {
   const accessInfo = useContext(EntryAccessContext);
   const [game, setGame] = useState(null);
   const [count, setCount] = useState(games.splendor.counts[0]);
-  const [name, setName] = useState('');
+  const [name, setName] = useState(readSavedNickname);
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -230,7 +250,9 @@ function Home() {
 
   async function create(event) {
     event.preventDefault();
-    if (!name.trim() || busy) return;
+    const trimmed = name.trim();
+    if (!trimmed || busy) return;
+    saveNickname(trimmed);
     setError('');
     setBusy(true);
     try {
@@ -244,7 +266,7 @@ function Home() {
       try {
         const joined = await request(`${roomPath(room)}/join`, {
           playerID: '0',
-          playerName: name.trim(),
+          playerName: trimmed,
         });
         saveSeat(room, joined);
       } finally {
@@ -476,7 +498,7 @@ function Room({ room }) {
   const [info, setInfo] = useState(null);
   const [seat, setSeat] = useState(() => readSeat(room));
   const [selectedSeat, setSelectedSeat] = useState(null);
-  const [name, setName] = useState('');
+  const [name, setName] = useState(readSavedNickname);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [inviteStatus, setInviteStatus] = useState('');
@@ -597,17 +619,19 @@ function Room({ room }) {
 
   async function join(event) {
     event.preventDefault();
+    const trimmed = name.trim();
     if (
-      !name.trim() ||
+      !trimmed ||
       busy ||
       (isAvalon && (!seatingOpen || selectedSeat === null))
     )
       return;
+    saveNickname(trimmed);
     setBusy(true);
     setError('');
     try {
       const result = await request(`${roomPath(room)}/join`, {
-        playerName: name.trim(),
+        playerName: trimmed,
         ...(isAvalon ? { playerID: selectedSeat } : {}),
       });
       setSeat(saveSeat(room, result));
