@@ -420,6 +420,22 @@ function clearSeatMetadata(seat) {
   return cleared;
 }
 
+async function resolveMatchSeat(ctx, gameName, matchID) {
+  const { credentials } = ctx.request.body ?? {};
+  if (typeof credentials !== 'string' || !credentials) {
+    ctx.throw(400, 'credentials is invalid');
+  }
+  const { metadata } = await server.db.fetch(matchID, { metadata: true });
+  if (metadata?.gameName !== gameName) ctx.throw(404);
+  const matched = Object.entries(metadata.players ?? {}).find(
+    ([, seat]) => seat?.credentials && seat.credentials === credentials,
+  );
+  if (!matched) {
+    ctx.throw(403, 'Seat credentials are no longer valid');
+  }
+  ctx.body = { playerID: String(matched[0]) };
+}
+
 async function swapSplendorSeats(ctx, matchID) {
   const { playerID, credentials } = ctx.request.body ?? {};
   if (typeof playerID !== 'string' || !/^\d+$/.test(playerID)) {
@@ -722,6 +738,11 @@ server.app.use(async (ctx, next) => {
     // Keeping an occupied seat bound to its credentials also enables reconnects.
     if (ctx.method === 'POST' && action === 'join') {
       return server.transport.getMatchQueue(matchID).add(handleRoom);
+    }
+    if (ctx.method === 'POST' && action === 'resolve-seat') {
+      return parseRoomRequest(ctx, () =>
+        resolveMatchSeat(ctx, gameName, matchID),
+      );
     }
     if (ctx.method === 'POST' && action === 'seat') {
       return parseRoomRequest(ctx, () =>

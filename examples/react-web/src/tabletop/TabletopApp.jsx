@@ -497,6 +497,7 @@ function AvalonOptions({ options, setOptions, setCount }) {
 function Room({ room }) {
   const [info, setInfo] = useState(null);
   const [seat, setSeat] = useState(() => readSeat(room));
+  const [seatVerified, setSeatVerified] = useState(false);
   const [selectedSeat, setSelectedSeat] = useState(null);
   const [name, setName] = useState(readSavedNickname);
   const [busy, setBusy] = useState(false);
@@ -571,6 +572,48 @@ function Room({ room }) {
       active = false;
     };
   }, [room.game, room.matchID, retry]);
+
+  useEffect(() => {
+    if (!seat?.credentials) {
+      setSeatVerified(true);
+      return undefined;
+    }
+    let active = true;
+    fetch(`${roomPath(room)}/resolve-seat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ credentials: seat.credentials }),
+    })
+      .then(async (response) => {
+        if (!active) return;
+        if (response.status === 403) {
+          clearSeat(room, seat.credentials);
+          setSeat(null);
+          setWaiting(false);
+          setError('当前设备的座位凭证已失效。请让当前持有该座位的设备生成 4 位回座密码并在此输入。');
+          setSeatVerified(true);
+          return;
+        }
+        if (response.ok) {
+          const resolved = await response.json();
+          if (active && resolved?.playerID && String(resolved.playerID) !== String(seat.playerID)) {
+            setSeat(
+              saveSeat(room, {
+                playerID: String(resolved.playerID),
+                playerCredentials: seat.credentials,
+              }),
+            );
+          }
+        }
+        if (active) setSeatVerified(true);
+      })
+      .catch(() => {
+        if (active) setSeatVerified(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [room, seat?.credentials, seat?.playerID, retry]);
 
   useEffect(() => {
     if (!seatingOpen || (seat && !waiting)) return undefined;
@@ -943,7 +986,7 @@ function Room({ room }) {
             正在查找房间…
           </p>
         ))}
-      {info &&
+      {info && seatVerified &&
         (seat ? (
           <>
             {canChangeSeat && isAvalon && (
