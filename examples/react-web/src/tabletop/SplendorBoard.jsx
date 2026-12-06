@@ -140,6 +140,14 @@ export function SplendorBoard({
         })
       : [],
   );
+  const affordableReservedCards = new Map(
+    started && !ctx.gameover
+      ? me.reserved.flatMap((card) => {
+          const payment = paymentFor(me, card);
+          return payment ? [[card.id, payment]] : [];
+        })
+      : [],
+  );
   const canPass =
     canChooseAction &&
     available === 0 &&
@@ -261,6 +269,7 @@ export function SplendorBoard({
         canReserve={canReserve}
         canPass={canPass}
         affordableMarketCards={affordableMarketCards}
+        affordableReservedCards={affordableReservedCards}
         nobles={nobles}
         chosen={chosen}
         setChosen={setChosen}
@@ -733,6 +742,7 @@ function SplendorTable({
   canReserve,
   canPass,
   affordableMarketCards,
+  affordableReservedCards,
   nobles,
   chosen,
   setChosen,
@@ -1136,7 +1146,7 @@ function SplendorTable({
           </>
         ) : (
           <div className="splendor-mobile-empty-action">
-            {affordableMarketCards.size > 0
+            {affordableMarketCards.size > 0 || affordableReservedCards.size > 0
               ? '亮框牌可买 · 点牌查看操作'
               : '点击市场牌或预留牌查看操作'}
             {canPass && (
@@ -1185,16 +1195,18 @@ function SplendorTable({
         <div className="splendor-mobile-reserved-row" aria-label="预留牌">
           {[0, 1, 2].map((index) => {
             const card = me.reserved[index];
-            const affordableReserved = card ? Boolean(paymentFor(me, card)) : false;
+            const reservedPayment = card
+              ? affordableReservedCards.get(card.id)
+              : null;
             return card ? (
               <button
                 type="button"
-                className={`splendor-mobile-reserved is-level-${card.tier} is-bonus-${card.color}${affordableReserved ? ' is-affordable' : ''}${selected?.card.id === card.id ? ' is-selected' : ''}`}
+                className={`splendor-mobile-reserved is-level-${card.tier} is-bonus-${card.color}${reservedPayment ? ' is-affordable' : ''}${selected?.card.id === card.id ? ' is-selected' : ''}`}
                 key={card.id}
                 onClick={() =>
                   setSelected({ card, source: 'reserved', tier: 0, index })
                 }
-                aria-label={`预留牌 ${card.points}分，${colorName[card.color]}折扣`}
+                aria-label={`预留牌 ${card.points}分，${colorName[card.color]}折扣${reservedPayment ? '，当前资源可购买' : ''}`}
               >
                 <span
                   className="splendor-card-portrait splendor-mobile-reserved-art"
@@ -1203,6 +1215,9 @@ function SplendorTable({
                 />
                 <span className="splendor-mobile-reserved-head">
                   <b>{card.points}分</b>
+                  {reservedPayment && (
+                    <em className="splendor-reserved-buy-tag">可买</em>
+                  )}
                   <span
                     className={`splendor-mobile-bonus is-${card.color}`}
                     title={`${colorName[card.color]}折扣`}
@@ -1211,6 +1226,15 @@ function SplendorTable({
                   </span>
                 </span>
                 <MobileCost requirements={card.requirements} />
+                {reservedPayment && (
+                  <span
+                    className="splendor-mobile-payment"
+                    title="当前资源实际支付"
+                  >
+                    <small>实付</small>
+                    <MobileCost requirements={reservedPayment} />
+                  </span>
+                )}
               </button>
             ) : (
               <span

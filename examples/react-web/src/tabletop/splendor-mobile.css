@@ -3191,6 +3191,35 @@
   min-width: 0;
 }
 
+.splendor-mobile-reserved:not(.is-empty) {
+  grid-template-rows: auto;
+  align-content: center;
+}
+
+.splendor-mobile-reserved:not(.is-empty) .splendor-mobile-reserved-art {
+  grid-column: 1;
+  grid-row: 1 / span 3;
+  align-self: center;
+}
+
+.splendor-mobile-reserved:not(.is-empty) > .splendor-mobile-reserved-head,
+.splendor-mobile-reserved:not(.is-empty) > .splendor-mobile-cost,
+.splendor-mobile-reserved:not(.is-empty) > .splendor-mobile-payment {
+  grid-column: 2;
+}
+
+.splendor-reserved-buy-tag {
+  border-radius: 999px;
+  background: linear-gradient(135deg, #15803d, #16a34a);
+  color: #ffffff;
+  padding: 1px 5px;
+  font-size: 8px;
+  font-style: normal;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
 /* 大厅准备卡片 */
 .splendor-mobile-lobby-card {
   border: 1px solid rgba(228, 184, 91, 0.45);
