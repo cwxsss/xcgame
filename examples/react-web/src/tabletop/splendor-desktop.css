@@ -127,6 +127,14 @@
     font-size: 10px;
   }
 
+  .splendor-mobile-market-card > .splendor-payment-popover {
+    inset-block-start: auto;
+    inset-block-end: 4px;
+    inset-inline-start: auto;
+    inset-inline-end: 66px;
+    transform: none;
+  }
+
   .splendor-mobile-card-art {
     width: 54px;
     height: 54px;
