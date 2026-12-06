@@ -1,5 +1,5 @@
-import { randomUUID } from 'node:crypto';
 import { createReadStream, mkdirSync, readdirSync, readFileSync, renameSync, statSync } from 'node:fs';
+import { randomInt, randomUUID } from 'node:crypto';
 import { stat } from 'node:fs/promises';
 import { basename, extname, join, resolve, sep } from 'node:path';
 import { bodyParser } from '@koa/bodyparser';
@@ -262,6 +262,7 @@ class TabletopTransport extends SocketIO {
                 'markActionTimeouts',
                 'syncSeats',
                 'recordSwap',
+                'recordShuffle',
                 'setAbandonVotes',
                 'abandonGame',
               ].includes(args[0].payload?.type) ||
@@ -423,6 +424,90 @@ function clearSeatMetadata(seat) {
   delete cleared.isConnected;
   delete cleared.data;
   return cleared;
+}
+
+async function shuffleSplendorSeats(ctx, matchID) {
+  const { playerID, credentials } = ctx.request.body ?? {};
+  if (typeof playerID !== 'string' || !/^\d+$/.test(playerID)) {
+    ctx.throw(400, 'playerID is invalid');
+  }
+  const { metadata, state } = await server.db.fetch(matchID, {
+    metadata: true,
+    state: true,
+  });
+  if (metadata?.gameName !== 'splendor' || !state) ctx.throw(404);
+  if (!isWaiting('splendor', state.G) || state.G.bots?.length) {
+    ctx.throw(409, '游戏已经开始，不能随机座位');
+  }
+  if (
+    !(await server.auth.authenticateCredentials({
+      playerID,
+      credentials,
+      metadata,
+    }))
+  ) {
+    ctx.throw(403, 'Invalid credentials');
+  }
+
+  const occupiedIds = Object.entries(metadata.players ?? {})
+    .filter(([, seat]) => Boolean(seat?.credentials))
+    .map(([id]) => String(id));
+  if (occupiedIds.length < 2) {
+    ctx.throw(409, '至少需要 2 名已入座玩家才能随机座位');
+  }
+
+  const shuffled = [...occupiedIds];
+  do {
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = randomInt(0, i + 1);
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+  } while (shuffled.every((id, idx) => id === occupiedIds[idx]));
+
+  const seatMap = {};
+  const nextPlayers = { ...metadata.players };
+  occupiedIds.forEach((targetId, idx) => {
+    const sourceId = shuffled[idx];
+    const sourceSeat = metadata.players[sourceId];
+    const targetTemplate = metadata.players[targetId];
+    seatMap[sourceId] = targetId;
+    const updatedSeat = {
+      ...targetTemplate,
+      name: sourceSeat.name,
+      credentials: sourceSeat.credentials,
+    };
+    if (sourceSeat.data !== undefined) updatedSeat.data = sourceSeat.data;
+    else delete updatedSeat.data;
+    delete updatedSeat.isConnected;
+    nextPlayers[targetId] = updatedSeat;
+  });
+
+  const nextMetadata = { ...metadata, players: nextPlayers };
+  const seq = randomUUID();
+  try {
+    await server.db.setMetadata(matchID, nextMetadata);
+    const moveResult = await runGameMove('splendor', matchID, state, {
+      playerID: '0',
+      name: 'recordShuffle',
+      args: [seatMap, seq],
+    });
+    if (moveResult?.error) throw new Error(moveResult.error);
+  } catch (error) {
+    await server.db.setMetadata(matchID, metadata);
+    throw error;
+  }
+
+  const { metadata: updatedMetadata, state: updatedState } =
+    await server.db.fetch(matchID, { metadata: true, state: true });
+  server.transport.createTransportAPI(matchID).sendAll({
+    type: 'matchData',
+    args: [
+      matchID,
+      publicMatchData(matchID, updatedMetadata ?? nextMetadata, updatedState)
+        .players,
+    ],
+  });
+  ctx.body = { ok: true, playerID: seatMap[playerID] ?? playerID };
 }
 
 async function renameMatchPlayer(ctx, gameName, matchID) {
@@ -853,6 +938,17 @@ server.app.use(async (ctx, next) => {
     // Keeping an occupied seat bound to its credentials also enables reconnects.
     if (ctx.method === 'POST' && action === 'join') {
       return server.transport.getMatchQueue(matchID).add(handleRoom);
+    }
+    if (
+      ctx.method === 'POST' &&
+      gameName === 'splendor' &&
+      action === 'shuffle-seats'
+    ) {
+      return parseRoomRequest(ctx, () =>
+        server.transport
+          .getMatchQueue(matchID)
+          .add(() => shuffleSplendorSeats(ctx, matchID)),
+      );
     }
     if (ctx.method === 'POST' && action === 'rename') {
       return parseRoomRequest(ctx, () =>

@@ -90,6 +90,7 @@ export function SplendorBoard({
   rematchBusy = false,
   rematchError = '',
   onSelectSeat,
+  onShuffleSeats,
   onAcceptSwap,
   onSeatSwapped,
   onVoteAbandon,
@@ -175,6 +176,20 @@ export function SplendorBoard({
   useEffect(() => {
     if (ctx.gameover) setShowResults(true);
   }, [ctx.gameover]);
+
+  const lastRefreshedShuffleRef = useRef(null);
+  useEffect(() => {
+    if (started || !G.lastSeatShuffle?.seq) return;
+    const { map, seq } = G.lastSeatShuffle;
+    if (lastRefreshedShuffleRef.current !== seq) {
+      lastRefreshedShuffleRef.current = seq;
+      onRefreshRoom?.();
+    }
+    const nextId = map?.[String(playerID)];
+    if (nextId && String(nextId) !== String(playerID)) {
+      onSeatSwapped?.(nextId, seq);
+    }
+  }, [G.lastSeatShuffle, started, playerID, onSeatSwapped, onRefreshRoom]);
 
   const lastRefreshedSwapRef = useRef(null);
   useEffect(() => {
@@ -330,6 +345,7 @@ export function SplendorBoard({
         selectionNotice={selectionNotice}
         previousPurchase={previousPurchase}
         onSelectSeat={onSelectSeat}
+        onShuffleSeats={onShuffleSeats}
         onAcceptSwap={onAcceptSwap}
         onVoteAbandon={onVoteAbandon}
         onRename={onRename}
@@ -783,6 +799,7 @@ function MobileLobby({
   name,
   occupied,
   onSelectSeat,
+  onShuffleSeats,
   onAcceptSwap,
   onVoteAbandon,
   onRename,
@@ -804,6 +821,7 @@ function MobileLobby({
     const ok = await onRename(draftName);
     if (ok) setEditingName(false);
   }
+  const occupiedCount = players.filter((player) => occupied(player.id)).length;
   return (
     <div className="splendor-mobile-lobby">
       <div className="splendor-mobile-status">
@@ -811,6 +829,17 @@ function MobileLobby({
           {isConnected ? '在线' : '重连中'}
         </span>
         <span>等待准备</span>
+        {!G.bots?.length && occupiedCount >= 2 && onShuffleSeats && (
+          <button
+            type="button"
+            className="splendor-shuffle-seats-btn"
+            disabled={seatBusy}
+            onClick={onShuffleSeats}
+            title="随机打乱已入座玩家的顺序并重置准备"
+          >
+            🎲 随机座位
+          </button>
+        )}
       </div>
       <section className="splendor-mobile-lobby-card">
         <div className="splendor-mobile-lobby-heading">
@@ -1061,6 +1090,7 @@ function SplendorTable({
   selectionNotice,
   previousPurchase,
   onSelectSeat,
+  onShuffleSeats,
   onAcceptSwap,
   onVoteAbandon,
   onRename,
@@ -1110,6 +1140,7 @@ function SplendorTable({
         name={name}
         occupied={occupied}
         onSelectSeat={onSelectSeat}
+        onShuffleSeats={onShuffleSeats}
         onAcceptSwap={onAcceptSwap}
         onVoteAbandon={onVoteAbandon}
         onRename={onRename}

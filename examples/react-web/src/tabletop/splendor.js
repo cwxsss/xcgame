@@ -429,6 +429,21 @@ const recordSwap = {
   },
 };
 
+const recordShuffle = {
+  client: false,
+  noLimit: true,
+  ignoreStaleStateID: true,
+  move({ G, playerID }, seatMap, seq) {
+    if (String(playerID) !== '0' || G.started) return INVALID_MOVE;
+    return {
+      ...G,
+      ready: G.ready.map(() => false),
+      seatSwap: null,
+      lastSeatShuffle: { map: seatMap, seq },
+    };
+  },
+};
+
 const syncSeats = {
   client: false,
   noLimit: true,
@@ -467,6 +482,7 @@ export const Splendor = {
         requestSwap,
         cancelSwap,
         recordSwap,
+        recordShuffle,
       },
     },
     play: {

@@ -3804,6 +3804,29 @@
   }
 }
 
+/* 准备界面顶部右侧“随机座位”按钮 */
+.splendor-shuffle-seats-btn {
+  margin-inline-start: auto;
+  border: 1px solid rgba(228, 184, 91, 0.52);
+  border-radius: 999px;
+  background: rgba(228, 184, 91, 0.16);
+  color: var(--sp-gold-strong);
+  padding: 3px 10px;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.splendor-shuffle-seats-btn:hover:not(:disabled) {
+  background: rgba(228, 184, 91, 0.3);
+}
+
+.splendor-shuffle-seats-btn:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
 /* 大厅准备卡片 */
 .splendor-mobile-lobby-card {
   border: 1px solid rgba(228, 184, 91, 0.45);

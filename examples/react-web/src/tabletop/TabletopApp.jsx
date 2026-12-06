@@ -662,6 +662,31 @@ function Room({ room }) {
     }
   }
 
+  async function shuffleSeats() {
+    if (busy || !seat || room.game !== 'splendor') return;
+    setBusy(true);
+    setError('');
+    try {
+      const result = await request(`${roomPath(room)}/shuffle-seats`, {
+        playerID: seat.playerID,
+        credentials: seat.credentials,
+      });
+      if (result?.playerID && String(result.playerID) !== String(seat.playerID)) {
+        setSeat(
+          saveSeat(room, {
+            playerID: String(result.playerID),
+            playerCredentials: seat.credentials,
+          }),
+        );
+      }
+      setRetry((value) => value + 1);
+    } catch (cause) {
+      setError(cause.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function renamePlayer(nextName) {
     const trimmed = typeof nextName === 'string' ? nextName.trim() : '';
     if (busy || !seat || !trimmed || room.game !== 'splendor') return false;
@@ -1060,6 +1085,7 @@ function Room({ room }) {
                     rematchBusy,
                     rematchError,
                     onSelectSeat: canChangeSeat ? changeSeat : undefined,
+                    onShuffleSeats: waiting ? shuffleSeats : undefined,
                     onAcceptSwap: waiting ? acceptSwap : undefined,
                     onSeatSwapped: handleSeatSwapped,
                     onVoteAbandon: voteAbandon,
