@@ -348,9 +348,11 @@ registerTabletopAccess(server);
 const webRoot = resolve(
   process.env.BOARDGAME_WEB_ROOT || resolve(__dirname, 'dist/tabletop'),
 );
-const matchPath =
-  /^\/games\/(splendor|avalon)\/([A-Za-z0-9_-]{1,80})(?:\/([^/]+))?$/;
-const listPath = /^\/games(?:\/(splendor|avalon))?$/;
+const gameNamesPattern = games.map((g) => g.name).join('|');
+const matchPath = new RegExp(
+  `^\\/games\\/(${gameNamesPattern})\\/([A-Za-z0-9_-]{1,80})(?:\\/([^/]+))?$`,
+);
+const listPath = new RegExp(`^\\/games(?:\\/(${gameNamesPattern}))?$`);
 const parseRoomRequest = bodyParser({
   enableTypes: ['json'],
   jsonLimit: '2kb',
