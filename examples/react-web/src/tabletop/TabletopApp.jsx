@@ -504,6 +504,7 @@ function Room({ room }) {
   const [inviteStatus, setInviteStatus] = useState('');
   const [retry, setRetry] = useState(0);
   const [showInvite, setShowInvite] = useState(false);
+  const [showRecovery, setShowRecovery] = useState(false);
   const [waiting, setWaiting] = useState(false);
   const [startingWithAI, setStartingWithAI] = useState(false);
   const [rematchBusy, setRematchBusy] = useState(false);
@@ -770,21 +771,125 @@ function Room({ room }) {
             房间号 <code>{room.matchID}</code>
           </p>
         </div>
-        {waiting && (
-          <button
-            type="button"
-            className="tt-button tt-primary"
-            onClick={() => {
-              setShowInvite(!showInvite);
-              setInviteStatus('');
-            }}
-            aria-controls="tt-room-invite"
-            aria-expanded={showInvite}
-          >
-            邀请好友
-          </button>
-        )}
+        <div className="tt-room-header-actions">
+          {info && seat && room.game === 'splendor' && (
+            <button
+              type="button"
+              className="tt-button tt-secondary tt-recovery-trigger"
+              onClick={() => {
+                setShowRecovery(true);
+                setRecoveryError('');
+                setRecoveryStatus('');
+              }}
+            >
+              生成回座密码
+            </button>
+          )}
+          {waiting && (
+            <button
+              type="button"
+              className="tt-button tt-primary"
+              onClick={() => {
+                setShowInvite(!showInvite);
+                setInviteStatus('');
+              }}
+              aria-controls="tt-room-invite"
+              aria-expanded={showInvite}
+            >
+              邀请好友
+            </button>
+          )}
+        </div>
       </section>
+      {showRecovery && info && seat && room.game === 'splendor' && (
+        <div
+          className="splendor-mobile-overlay"
+          role="presentation"
+          onClick={() => setShowRecovery(false)}
+        >
+          <section
+            className="splendor-mobile-dialog tt-recovery-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-label="生成回座密码"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="splendor-mobile-dialog-heading">
+              <strong>换设备回座 · 生成回座密码</strong>
+              <button
+                type="button"
+                onClick={() => setShowRecovery(false)}
+                aria-label="关闭弹窗"
+              >
+                ×
+              </button>
+            </div>
+            <p className="tt-recovery-desc">
+              在当前设备生成一次性回座密码，再到新设备输入即可接管当前座位。回座密码
+              10 分钟内有效，使用后立即失效。
+            </p>
+            {!issuedRecovery ? (
+              <button
+                type="button"
+                className="tt-button tt-primary tt-recovery-generate"
+                disabled={recoveryBusy}
+                onClick={issueRecoveryCode}
+              >
+                {recoveryBusy ? '正在生成…' : '生成一次性回座密码'}
+              </button>
+            ) : (
+              <div className="tt-seat-recovery-code" role="status">
+                <strong>{issuedRecovery.recoveryCode}</strong>
+                <span>
+                  请只发给要接管此座位的人，使用后当前设备会退出该座位。
+                  {recoverySeconds > 0
+                    ? ` 有效期还剩 ${Math.floor(recoverySeconds / 60)}:${String(recoverySeconds % 60).padStart(2, '0')}。`
+                    : ' 回座密码已过期，请重新生成。'}
+                </span>
+                <div className="tt-seat-recovery-actions">
+                  <button
+                    type="button"
+                    className="tt-button tt-primary"
+                    disabled={recoveryBusy || recoverySeconds === 0}
+                    onClick={async () => {
+                      setRecoveryError('');
+                      setRecoveryStatus('');
+                      try {
+                        await navigator.clipboard.writeText(
+                          issuedRecovery.recoveryCode,
+                        );
+                        setRecoveryStatus('回座密码已复制。');
+                      } catch {
+                        setRecoveryError('复制失败，请长按密码手动复制。');
+                      }
+                    }}
+                  >
+                    复制回座密码
+                  </button>
+                  <button
+                    type="button"
+                    className="tt-button tt-secondary"
+                    disabled={recoveryBusy}
+                    onClick={issueRecoveryCode}
+                  >
+                    {recoveryBusy ? '正在生成…' : '重新生成'}
+                  </button>
+                </div>
+              </div>
+            )}
+            {recoveryStatus && (
+              <p className="tt-recovery-status" role="status">
+                {recoveryStatus}
+              </p>
+            )}
+            {recoveryError && (
+              <p className="tt-notice tt-error" role="alert">
+                {recoveryError}
+              </p>
+            )}
+          </section>
+        </div>
+      )}
       {waiting && showInvite && (
         <section
           id="tt-room-invite"
@@ -841,68 +946,6 @@ function Room({ room }) {
       {info &&
         (seat ? (
           <>
-            {room.game === 'splendor' && (
-              <details className="tt-panel tt-seat-recovery">
-                <summary>换设备回座</summary>
-                <p>
-                  在当前设备生成一次性回座码，再到新设备输入。回座码 10
-                  分钟内有效，使用后立即失效。
-                </p>
-                <button
-                  hidden={Boolean(issuedRecovery)}
-                  type="button"
-                  className="tt-button tt-secondary"
-                  disabled={recoveryBusy}
-                  onClick={issueRecoveryCode}
-                >
-                  {recoveryBusy ? '正在生成…' : '生成一次性回座码'}
-                </button>
-                {issuedRecovery && (
-                  <div className="tt-seat-recovery-code" role="status">
-                    <strong>{issuedRecovery.recoveryCode}</strong>
-                    <span>
-                      请只发给要接管此座位的人，使用后当前设备会退出该座位。
-                      {recoverySeconds > 0
-                        ? ` 有效期还剩 ${Math.floor(recoverySeconds / 60)}:${String(recoverySeconds % 60).padStart(2, '0')}。`
-                        : ' 回座码已过期，请重新生成。'}
-                    </span>
-                    <div className="tt-seat-recovery-actions">
-                      <button
-                        type="button"
-                        className="tt-button tt-secondary"
-                        disabled={recoveryBusy || recoverySeconds === 0}
-                        onClick={async () => {
-                          setRecoveryError('');
-                          setRecoveryStatus('');
-                          try {
-                            await navigator.clipboard.writeText(issuedRecovery.recoveryCode);
-                            setRecoveryStatus('回座码已复制。');
-                          } catch {
-                            setRecoveryError('复制失败，请长按回座码手动复制。');
-                          }
-                        }}
-                      >
-                        复制回座码
-                      </button>
-                      <button
-                        type="button"
-                        className="tt-button tt-secondary"
-                        disabled={recoveryBusy}
-                        onClick={issueRecoveryCode}
-                      >
-                        {recoveryBusy ? '正在生成…' : '重新生成'}
-                      </button>
-                    </div>
-                  </div>
-                )}
-                {recoveryStatus && <p role="status">{recoveryStatus}</p>}
-                {recoveryError && (
-                  <p className="tt-notice tt-error" role="alert">
-                    {recoveryError}
-                  </p>
-                )}
-              </details>
-            )}
             {canChangeSeat && isAvalon && (
               <details className="tt-panel tt-avalon-seat-controls">
                 <summary>换座或离座</summary>

@@ -3557,6 +3557,86 @@
   color: #fde68a;
 }
 
+/* 顶部“生成回座密码”按钮与弹窗样式 */
+.tt-room-header-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tt-site:has(.splendor-board) .tt-recovery-trigger {
+  border: 1px solid rgba(228, 184, 91, 0.48);
+  background: rgba(14, 40, 34, 0.86);
+  color: var(--sp-gold-strong);
+}
+
+.tt-site:has(.splendor-board) .tt-room-header.is-compact .tt-recovery-trigger {
+  padding: 4px 10px;
+  font-size: 12px;
+}
+
+@media (max-width: 620px) {
+  .tt-site:has(.splendor-board) .tt-room-header.is-compact .tt-recovery-trigger {
+    padding: 2px 7px;
+    font-size: 10px;
+    min-height: 22px;
+  }
+}
+
+.tt-recovery-dialog {
+  display: grid;
+  gap: 10px;
+}
+
+.tt-recovery-desc {
+  margin: 0;
+  color: var(--sp-ink-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.tt-recovery-generate {
+  width: 100%;
+}
+
+.tt-recovery-dialog .tt-seat-recovery-code {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(228, 184, 91, 0.4);
+  background: rgba(7, 20, 17, 0.72);
+}
+
+.tt-recovery-dialog .tt-seat-recovery-code strong {
+  color: var(--sp-gold-strong);
+  font-size: 20px;
+  letter-spacing: 0.12em;
+  text-align: center;
+}
+
+.tt-recovery-dialog .tt-seat-recovery-code span {
+  color: var(--sp-ink-muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.tt-recovery-dialog .tt-seat-recovery-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.tt-recovery-dialog .tt-seat-recovery-actions button {
+  flex: 1 1 0;
+}
+
+.tt-recovery-status {
+  margin: 0;
+  color: #a7f3d0;
+  font-size: 12px;
+}
+
 /* 大厅准备卡片 */
 .splendor-mobile-lobby-card {
   border: 1px solid rgba(228, 184, 91, 0.45);
