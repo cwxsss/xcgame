@@ -707,14 +707,22 @@ export function RummikubBoard({
               </div>
             );
           })}
-          {draftTable.length > 0 && isMyTurn && hasSelection && (
-            <button
-              type="button"
-              className="rk-new-meld-drop"
-              onClick={() => placeSelectedInto('new')}
+          {draftTable.length > 0 && (
+            <div
+              data-drop-table="new"
+              className={`rk-table-drop-pad${isMyTurn && hasSelection ? ' is-tap-ready' : ''}${dragOverTarget === 'table' ? ' is-drag-over' : ''}`}
+              onClick={() => {
+                if (isMyTurn && hasSelection) {
+                  placeSelectedInto('new');
+                }
+              }}
             >
-              + 放到新牌组
-            </button>
+              {isMyTurn
+                ? hasSelection
+                  ? '+ 点击或拖到这里组成新牌组'
+                  : '空白区 · 拖到这里组成新牌组'
+                : ''}
+            </div>
           )}
         </div>
       </section>
