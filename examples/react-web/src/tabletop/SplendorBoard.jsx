@@ -1642,10 +1642,22 @@ function SplendorTable({
 
       <section className="splendor-mobile-self" aria-label="我的资源">
         <div className="splendor-mobile-self-heading">
-          <strong>我的资源</strong>
-          <span className={tokenTotal > 10 ? 'is-over' : ''}>
-            筹码 {tokenTotal}/10 · 预留 {me.reserved.length}/3
+          <span className="splendor-self-title-group">
+            <strong>我的资源</strong>
+            <em
+              className={`splendor-self-token-pill${tokenTotal > 10 ? ' is-over' : tokenTotal >= 8 ? ' is-near' : ''}`}
+              title="手中筹码上限为 10 枚，超过需归还"
+            >
+              筹码 {tokenTotal}/10
+            </em>
+            <em
+              className="splendor-self-card-pill"
+              title={`已购发展卡 ${me.cards.length} 张`}
+            >
+              {me.cards.length} 卡
+            </em>
           </span>
+          <span>预留 {me.reserved.length}/3</span>
         </div>
         <MobileTokens
           tokens={me.tokens}

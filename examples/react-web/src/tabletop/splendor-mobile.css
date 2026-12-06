@@ -3745,6 +3745,65 @@
   color: #fde68a;
 }
 
+/* 我的资源标题旁直接显示筹码上限与已购卡牌数 */
+.splendor-self-title-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.splendor-self-title-group strong {
+  color: var(--sp-ink-light);
+}
+
+.splendor-self-token-pill,
+.splendor-self-card-pill {
+  border-radius: 999px;
+  padding: 1px 7px;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 800;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+.splendor-self-token-pill {
+  border: 1px solid rgba(228, 184, 91, 0.42);
+  background: rgba(228, 184, 91, 0.14);
+  color: var(--sp-gold-strong);
+}
+
+.splendor-self-token-pill.is-near {
+  border-color: #f59e0b;
+  background: rgba(180, 83, 9, 0.55);
+  color: #fef3c7;
+}
+
+.splendor-self-token-pill.is-over {
+  border-color: #ef4444;
+  background: rgba(185, 28, 28, 0.78);
+  color: #ffffff;
+}
+
+.splendor-self-card-pill {
+  border: 1px solid rgba(94, 234, 212, 0.35);
+  background: rgba(20, 83, 68, 0.55);
+  color: #a7f3d0;
+}
+
+@media (max-width: 620px) {
+  .splendor-self-title-group {
+    gap: 4px;
+  }
+
+  .splendor-self-token-pill,
+  .splendor-self-card-pill {
+    padding: 0 5px;
+    font-size: 9px;
+  }
+}
+
 /* 大厅准备卡片 */
 .splendor-mobile-lobby-card {
   border: 1px solid rgba(228, 184, 91, 0.45);
