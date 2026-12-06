@@ -2514,6 +2514,10 @@
    ========================================================================== */
 
 /* 1. 《宝石商人》房间外壳与主棋盘主题统一 */
+.splendor-board {
+  background: transparent;
+}
+
 .tt-site:has(.splendor-board) {
   background: radial-gradient(circle at 50% 0%, #102a24 0%, #071411 70%);
   color: var(--sp-ink-light);
