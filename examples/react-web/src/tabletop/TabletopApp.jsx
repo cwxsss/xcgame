@@ -702,7 +702,9 @@ function Room({ room }) {
 
   return (
     <>
-      <section className="tt-room-header">
+      <section
+        className={`tt-room-header${seat && !waiting ? ' is-compact' : ''}`}
+      >
         <div>
           <a href="#/" className="tt-back">
             ← 返回大厅

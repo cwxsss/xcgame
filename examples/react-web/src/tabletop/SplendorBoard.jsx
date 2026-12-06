@@ -230,6 +230,14 @@ export function SplendorBoard({
     return new Set(chosen).size === chosen.length;
   }
 
+  function removeGem(color) {
+    setChosen((current) => {
+      const index = current.lastIndexOf(color);
+      if (index === -1) return current;
+      return [...current.slice(0, index), ...current.slice(index + 1)];
+    });
+  }
+
   return (
     <div className="tabletop-shell splendor-board">
       <audio ref={turnCue} src={turnCueUrl} preload="auto" />
@@ -262,6 +270,7 @@ export function SplendorBoard({
         canAdd={canAdd}
         takeValid={takeValid}
         addGem={addGem}
+        removeGem={removeGem}
         tokenTotal={tokenTotal}
         selectionNotice={selectionNotice}
         previousPurchase={previousPurchase}
@@ -577,11 +586,35 @@ function MobilePlayerDetails({ player, name, onClose }) {
               key={color}
               className={`splendor-mobile-mini-bonus is-${color}`}
             >
-              {mobileColorName[color]}
-              {player.bonuses[color] ?? 0}
+              <em>{mobileColorName[color]}</em>
+              <strong>{player.bonuses[color] ?? 0}</strong>
             </span>
           ))}
         </div>
+        {player.cards?.length > 0 && (
+          <div className="splendor-mobile-dialog-cards">
+            <span>已购发展卡 ({player.cards.length})</span>
+            <div className="splendor-dialog-card-grid">
+              {[...player.cards].reverse().map((card) => (
+                <div
+                  key={card.id}
+                  className={`splendor-dialog-card is-level-${card.tier} is-bonus-${card.color}`}
+                  title={`${card.tier}级 · ${card.points}分 · ${colorName[card.color]}折扣`}
+                >
+                  <span
+                    className="splendor-card-portrait splendor-dialog-card-art"
+                    style={artPosition(card.id)}
+                    aria-hidden="true"
+                  />
+                  <b>{card.points}分</b>
+                  <i className={`splendor-mobile-bonus is-${card.color}`}>
+                    {mobileColorName[card.color]}
+                  </i>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </section>
     </div>
   );
@@ -673,6 +706,9 @@ function MobileLobby({
         canAct={isActive && isConnected && !ctx.gameover}
         setActionSeconds={moves.setActionSeconds}
       />
+      <p className="splendor-lobby-ttl-hint">
+        提示：房间创建后若超过 5 分钟未开局将自动清理
+      </p>
     </div>
   );
 }
@@ -706,6 +742,7 @@ function SplendorTable({
   canAdd,
   takeValid,
   addGem,
+  removeGem,
   tokenTotal,
   selectionNotice,
   previousPurchase,
@@ -1017,14 +1054,38 @@ function SplendorTable({
                     <span className="splendor-mobile-confirm-hint">筹码不足</span>
                   )
                 ) : (
-                  <MobileCost
-                    requirements={Object.fromEntries(
-                      chosen.map((color) => [
-                        color,
-                        chosen.filter((item) => item === color).length,
-                      ]),
+                  <span className="splendor-mobile-chosen-list">
+                    {COLORS.filter((color) => chosen.includes(color)).map(
+                      (color) => {
+                        const count = chosen.filter(
+                          (item) => item === color,
+                        ).length;
+                        return (
+                          <button
+                            key={color}
+                            type="button"
+                            className={`splendor-mobile-cost-token is-${color} is-removable`}
+                            onClick={() => removeGem(color)}
+                            title={`点击移除 1 枚${colorName[color]}`}
+                            aria-label={`移除 1 枚${colorName[color]}`}
+                          >
+                            <em className="splendor-cost-color">
+                              {mobileColorName[color]}
+                            </em>
+                            <strong className="splendor-cost-num">
+                              {count}
+                            </strong>
+                            <span
+                              className="splendor-chip-remove"
+                              aria-hidden="true"
+                            >
+                              ×
+                            </span>
+                          </button>
+                        );
+                      },
                     )}
-                  />
+                  </span>
                 )}
               </span>
               {selected ? (

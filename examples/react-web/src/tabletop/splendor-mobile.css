@@ -2501,6 +2501,301 @@
   cursor: not-allowed;
 }
 
+.splendor-lobby-ttl-hint {
+  margin: 0;
+  color: var(--sp-ink-muted);
+  font-size: 11px;
+  text-align: center;
+  opacity: 0.85;
+}
+
+/* ==========================================================================
+   全流程主题闭环：房间外壳、详情弹窗、结算弹窗、可撤销筹码与已购卡明细
+   ========================================================================== */
+
+/* 1. 《宝石商人》房间外壳与主棋盘主题统一 */
+.tt-site:has(.splendor-board) {
+  background: radial-gradient(circle at 50% 0%, #102a24 0%, #071411 70%);
+  color: var(--sp-ink-light);
+}
+
+.tt-site:has(.splendor-board) .tt-site-header {
+  border-bottom-color: rgba(228, 184, 91, 0.2);
+  background: rgba(6, 18, 15, 0.85);
+}
+
+.tt-site:has(.splendor-board) .tt-brand,
+.tt-site:has(.splendor-board) .tt-site-header a {
+  color: var(--sp-gold-strong);
+}
+
+.tt-site:has(.splendor-board) .tt-room-header {
+  color: var(--sp-ink-light);
+}
+
+.tt-site:has(.splendor-board) .tt-room-header h1 {
+  color: var(--sp-gold-strong);
+}
+
+.tt-site:has(.splendor-board) .tt-room-header p,
+.tt-site:has(.splendor-board) .tt-room-header .tt-back {
+  color: var(--sp-ink-muted);
+}
+
+.tt-site:has(.splendor-board) .tt-room-header code {
+  border: 1px solid rgba(228, 184, 91, 0.3);
+  border-radius: 4px;
+  background: rgba(11, 31, 27, 0.85);
+  color: var(--sp-gold-strong);
+  padding: 1px 5px;
+}
+
+/* 开局后收起房间头部为紧凑单行，把空间还给棋盘 */
+.tt-site:has(.splendor-board) .tt-room-header.is-compact {
+  align-items: center;
+  padding-block: 4px;
+  gap: 8px;
+}
+
+.tt-site:has(.splendor-board) .tt-room-header.is-compact > div {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tt-site:has(.splendor-board) .tt-room-header.is-compact h1 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.tt-site:has(.splendor-board) .tt-room-header.is-compact p {
+  margin: 0;
+  font-size: 12px;
+}
+
+.tt-site:has(.splendor-board) .tt-invite-popover,
+.tt-site:has(.splendor-board) .tt-panel.tt-seat-recovery {
+  border: 1px solid rgba(228, 184, 91, 0.34);
+  background: rgba(10, 28, 24, 0.88);
+  color: var(--sp-ink-light);
+}
+
+.tt-site:has(.splendor-board) .tt-invite-popover a,
+.tt-site:has(.splendor-board) .tt-panel.tt-seat-recovery summary {
+  color: var(--sp-gold-strong);
+}
+
+.tt-site:has(.splendor-board) .tt-panel.tt-seat-recovery p,
+.tt-site:has(.splendor-board) .tt-panel.tt-seat-recovery span {
+  color: var(--sp-ink-muted);
+}
+
+.tt-site:has(.splendor-board) .tt-panel.tt-seat-recovery .tt-seat-recovery-code strong {
+  color: var(--sp-gold-strong);
+}
+
+/* 2. 确认条支持点击移除单枚已选筹码 */
+.splendor-mobile-chosen-list {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.splendor-mobile-confirm-row .splendor-mobile-chosen-list button.is-removable {
+  flex: 0 0 auto;
+  min-width: 34px;
+  min-height: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 11px;
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+
+.splendor-mobile-confirm-row .splendor-mobile-chosen-list button.is-removable:hover {
+  transform: translateY(-1px);
+}
+
+.splendor-chip-remove {
+  margin-left: 2px;
+  font-size: 11px;
+  font-weight: 700;
+  opacity: 0.78;
+}
+
+/* 3. 玩家详情弹窗（深祖母绿天鹅绒 × 鎏金） */
+.splendor-mobile-overlay {
+  background: rgba(4, 12, 10, 0.72);
+  backdrop-filter: blur(4px);
+}
+
+.splendor-mobile-dialog {
+  width: min(380px, 100%);
+  border: 1px solid rgba(228, 184, 91, 0.5);
+  border-radius: 16px;
+  background: linear-gradient(
+    160deg var(--sp-in-oklab),
+    #143630 0%,
+    #0b1f1c 100%
+  );
+  color: var(--sp-ink-light);
+  box-shadow: 0 20px 54px rgba(0, 0, 0, 0.55);
+  padding: 14px;
+}
+
+.splendor-mobile-dialog-heading strong {
+  color: var(--sp-gold-strong);
+  font-size: 15px;
+}
+
+.splendor-mobile-dialog-heading button {
+  background: rgba(228, 184, 91, 0.16);
+  color: var(--sp-gold-strong);
+}
+
+.splendor-mobile-dialog-score {
+  color: var(--sp-ink-muted);
+}
+
+.splendor-mobile-dialog-row {
+  color: var(--sp-gold);
+}
+
+.splendor-mobile-dialog .splendor-mobile-bonus-row > span:first-child {
+  color: var(--sp-gold);
+  font-size: 10px;
+}
+
+.splendor-mobile-dialog-cards {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(228, 184, 91, 0.22);
+}
+
+.splendor-mobile-dialog-cards > span {
+  color: var(--sp-gold);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.splendor-dialog-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+  gap: 5px;
+  max-height: 180px;
+  overflow-y: auto;
+}
+
+.splendor-dialog-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 3px;
+  padding: 4px;
+  border-radius: 6px;
+  border: 1px solid rgba(228, 184, 91, 0.35);
+  background: #fffcf4;
+  color: #1e293b;
+  font-size: 10px;
+}
+
+.splendor-dialog-card.is-level-2 {
+  background: #f2f7ff;
+  border-color: #5b8ec9;
+}
+
+.splendor-dialog-card.is-level-3 {
+  background: #fbf8ff;
+  border-color: #936fd1;
+}
+
+.splendor-dialog-card-art {
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+}
+
+.splendor-dialog-card b {
+  font-size: 10px;
+  font-weight: 800;
+}
+
+/* 4. 结算弹窗（深祖母绿天鹅绒 × 鎏金） */
+.splendor-result-overlay {
+  background: rgba(4, 12, 10, 0.74);
+  backdrop-filter: blur(4px);
+}
+
+.splendor-result-dialog {
+  border: 1px solid rgba(228, 184, 91, 0.6);
+  background: linear-gradient(
+    160deg var(--sp-in-oklab),
+    #153a33 0%,
+    #0a1d1a 100%
+  );
+  color: var(--sp-ink-light);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6);
+}
+
+.splendor-result-heading {
+  border-bottom-color: rgba(228, 184, 91, 0.26);
+}
+
+.splendor-result-heading h2 {
+  color: var(--sp-gold-strong);
+}
+
+.splendor-result-heading p {
+  color: var(--sp-ink-muted);
+}
+
+.splendor-result-row {
+  border-color: rgba(228, 184, 91, 0.25);
+  background: rgba(9, 25, 22, 0.78);
+  color: var(--sp-ink-light);
+}
+
+.splendor-result-row.is-champion {
+  border-color: #fde047;
+  background: linear-gradient(
+    105deg var(--sp-in-oklab),
+    rgba(120, 82, 14, 0.85),
+    rgba(36, 48, 28, 0.9)
+  );
+  box-shadow: 0 0 0 1px #fde047 inset;
+}
+
+.splendor-result-rank {
+  color: var(--sp-gold-strong);
+}
+
+.splendor-result-score {
+  color: var(--sp-ink-muted);
+}
+
+.splendor-result-actions button {
+  background: linear-gradient(180deg, #22c55e, #15803d);
+}
+
+.splendor-result-actions button.is-secondary {
+  border-color: rgba(228, 184, 91, 0.42);
+  background: rgba(11, 31, 27, 0.9);
+  color: var(--sp-ink-light);
+}
+
+.splendor-result-reopen button {
+  border-color: rgba(228, 184, 91, 0.55);
+  background: rgba(12, 34, 29, 0.92);
+  color: var(--sp-gold-strong);
+}
+
 /* 我的资源区：筹码与卡牌折扣间距区分（无虚线） */
 .splendor-mobile-self > .splendor-mobile-gems {
   margin-bottom: 3px;

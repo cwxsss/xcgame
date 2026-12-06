@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import { createReadStream } from 'node:fs';
+import { createReadStream, mkdirSync, readdirSync, readFileSync, renameSync, statSync } from 'node:fs';
 import { stat } from 'node:fs/promises';
-import { basename, extname, resolve, sep } from 'node:path';
+import { basename, extname, join, resolve, sep } from 'node:path';
 import { bodyParser } from '@koa/bodyparser';
 import { INVALID_MOVE } from 'boardgame.io/core';
 import { createMatch } from 'boardgame.io/internal';
@@ -281,6 +281,36 @@ class TabletopTransport extends SocketIO {
     }
   }
 }
+
+// 启动前隔离空文件或损坏的 JSON 存储文件，防止 node-persist 读取时炸毁整个服务进程
+function quarantineCorruptStorageFiles(storageDir) {
+  if (!storageDir) return;
+  try {
+    const entries = readdirSync(storageDir, { withFileTypes: true });
+    const quarantineDir = join(storageDir, '.quarantine');
+    for (const entry of entries) {
+      if (!entry.isFile() || entry.name.startsWith('.')) continue;
+      const filePath = join(storageDir, entry.name);
+      try {
+        const info = statSync(filePath);
+        if (info.size === 0) {
+          throw new Error('empty storage file');
+        }
+        JSON.parse(readFileSync(filePath, 'utf8'));
+      } catch (err) {
+        mkdirSync(quarantineDir, { recursive: true });
+        renameSync(filePath, join(quarantineDir, `${entry.name}.${Date.now()}`));
+        console.warn(`quarantined corrupt storage file ${entry.name}: ${err.message}`);
+      }
+    }
+  } catch (err) {
+    if (err.code !== 'ENOENT') {
+      console.warn('quarantineCorruptStorageFiles skipped:', err.message);
+    }
+  }
+}
+
+quarantineCorruptStorageFiles(process.env.FLATFILE_DIR);
 
 const server = Server({
   games,

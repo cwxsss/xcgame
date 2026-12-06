@@ -408,13 +408,15 @@ export const Splendor = {
     const activeScores = scores.filter(
       ({ playerID }) => !G.afkPlayers?.includes(playerID),
     );
-    const winners = activeScores
-      .filter(
-        (score) =>
-          score.points === activeScores[0].points &&
-          score.cards === activeScores[0].cards,
-      )
-      .map(({ playerID }) => playerID);
+    const winners = activeScores.length
+      ? activeScores
+          .filter(
+            (score) =>
+              score.points === activeScores[0].points &&
+              score.cards === activeScores[0].cards,
+          )
+          .map(({ playerID }) => playerID)
+      : [];
     return { winners, scores };
   },
   playerView({ G, playerID }) {

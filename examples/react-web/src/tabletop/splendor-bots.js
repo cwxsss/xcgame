@@ -270,7 +270,26 @@ export function chooseSplendorBotMove(state) {
   }
 
   const target = bestCard(player, G, () => true, true);
+  const currentTokens = totalTokens(player.tokens);
   const gems = takeGems(player, G, target);
+
+  // 当手中已有 >= 9 枚筹码且拿取筹码后无法让任何可见牌变成可买时，
+  // 优先预留高价值牌（拿黄金）或寻找新目标，避免在 10 枚上限下陷入“拿3还3”死循环。
+  if (gems && currentTokens >= 9) {
+    const simulatedTokens = { ...player.tokens };
+    for (const color of gems) {
+      simulatedTokens[color] = tokenOf(player, color) + 1;
+    }
+    const simulatedPlayer = { ...player, tokens: simulatedTokens };
+    const unlocksCard = cardsOnTable(G, player).some(({ card }) =>
+      paymentFor(simulatedPlayer, card),
+    );
+    if (!unlocksCard) {
+      const reserve = reserveCandidate(player, G);
+      if (reserve) return { playerID, ...reserve };
+    }
+  }
+
   if (gems) return { playerID, name: 'takeGems', args: [gems] };
 
   const reserve = reserveCandidate(player, G);
