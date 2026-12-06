@@ -129,7 +129,8 @@ export function RummikubBoard({
   const [sortMode, setSortMode] = useState('custom'); // 'color' | 'num' | 'custom'
   const [arrangeMode, setArrangeMode] = useState(false); // 自由点选移动排序模式
   const [arrangeFromIdx, setArrangeFromIdx] = useState(null);
-  const [dragFromIdx, setDragFromIdx] = useState(null);
+  const [dragPayload, setDragPayload] = useState(null);
+  const [dragOverTarget, setDragOverTarget] = useState(null); // 'table' | number(groupIdx) | null
 
   const [draftTable, setDraftTable] = useState(G.table ?? []);
   const [rackSlots, setRackSlots] = useState(() =>
@@ -258,6 +259,93 @@ export function RummikubBoard({
       next[toIdx] = temp;
       return next;
     });
+  }
+
+  function handleDropToTable(targetGroupIdx) {
+    if (!isMyTurn || !dragPayload) return;
+    if (dragPayload.source === 'rack') {
+      const batch =
+        selectedHandIds.has(dragPayload.tile.id) && selectedHandIds.size > 1
+          ? rackSlots.filter((t) => t && selectedHandIds.has(t.id))
+          : [dragPayload.tile];
+      const batchIdSet = new Set(batch.map((t) => t.id));
+      const nextSlots = rackSlots.map((t) =>
+        t && batchIdSet.has(t.id) ? null : t,
+      );
+      const nextTable = draftTable.map((g) => [...g]);
+      if (targetGroupIdx === 'new') {
+        const res = analyzeMeld(batch);
+        nextTable.push(res ? res.sorted : batch);
+      } else {
+        if (!me.brokenIce && targetGroupIdx < G.table.length) return;
+        const merged = [...nextTable[targetGroupIdx], ...batch];
+        const res = analyzeMeld(merged);
+        nextTable[targetGroupIdx] = res ? res.sorted : merged;
+      }
+      setDraftTable(nextTable.filter((g) => g.length > 0));
+      setRackSlots(nextSlots);
+      setSelectedHandIds(new Set());
+      if (soundOn) playTileSound('place');
+    } else if (dragPayload.source === 'table') {
+      const { groupIdx, tile } = dragPayload;
+      if (groupIdx === targetGroupIdx) return;
+      if (!me.brokenIce && groupIdx < G.table.length) return;
+      if (
+        targetGroupIdx !== 'new' &&
+        !me.brokenIce &&
+        targetGroupIdx < G.table.length
+      ) {
+        return;
+      }
+      let nextTable = draftTable.map((g) => [...g]);
+      nextTable[groupIdx] = nextTable[groupIdx].filter((t) => t.id !== tile.id);
+      if (targetGroupIdx === 'new') {
+        nextTable.push([tile]);
+      } else {
+        const merged = [...nextTable[targetGroupIdx], tile];
+        const res = analyzeMeld(merged);
+        nextTable[targetGroupIdx] = res ? res.sorted : merged;
+      }
+      setDraftTable(nextTable.filter((g) => g.length > 0));
+      setSelectedTableItem(null);
+      if (soundOn) playTileSound('place');
+    }
+    setDragPayload(null);
+    setDragOverTarget(null);
+  }
+
+  function handleDropToRackSlot(slotIdx) {
+    if (!dragPayload) return;
+    if (dragPayload.source === 'rack') {
+      swapRackSlots(dragPayload.slotIdx, slotIdx);
+    } else if (dragPayload.source === 'table' && isMyTurn) {
+      const { groupIdx, tile } = dragPayload;
+      if (!me.hand.some((t) => t.id === tile.id)) {
+        setDragPayload(null);
+        return;
+      }
+      const nextTable = draftTable
+        .map((g, idx) =>
+          idx === groupIdx ? g.filter((t) => t.id !== tile.id) : g,
+        )
+        .filter((g) => g.length > 0);
+      setDraftTable(nextTable);
+      setRackSlots((prev) => {
+        const next = [...prev];
+        if (!next[slotIdx]) {
+          next[slotIdx] = tile;
+        } else {
+          const emptyIdx = next.findIndex((x) => x === null);
+          if (emptyIdx >= 0) next[emptyIdx] = tile;
+          else next.push(tile);
+        }
+        return next;
+      });
+      setSelectedTableItem(null);
+      if (soundOn) playTileSound('place');
+    }
+    setDragPayload(null);
+    setDragOverTarget(null);
   }
 
   function resetDraft() {
@@ -472,10 +560,25 @@ export function RummikubBoard({
         })}
       </div>
 
-      <section className="rk-felt-table" aria-label="公共牌桌">
+      <section
+        className={`rk-felt-table${dragOverTarget === 'table' ? ' is-drag-over' : ''}`}
+        aria-label="公共牌桌"
+        onDragOver={(e) => {
+          if (!isMyTurn || !dragPayload) return;
+          e.preventDefault();
+          setDragOverTarget('table');
+        }}
+        onDragLeave={() => {
+          if (dragOverTarget === 'table') setDragOverTarget(null);
+        }}
+        onDrop={(e) => {
+          e.preventDefault();
+          handleDropToTable('new');
+        }}
+      >
         <div className="rk-felt-header">
           <span className="rk-felt-title">
-            {G.lastAction || '公共桌面牌组（可多选手牌一键出组）'}
+            {G.lastAction || '可直接拖拽手牌到桌面出牌（支持多选）'}
           </span>
           {isMyTurn && hasSelection && !arrangeMode && (
             <div className="rk-quick-tools">
@@ -502,9 +605,18 @@ export function RummikubBoard({
 
         <div className="rk-felt-groups">
           {draftTable.length === 0 && (
-            <div className="rk-felt-empty">
+            <div
+              className={`rk-felt-empty${hasSelection && isMyTurn ? ' is-tap-ready' : ''}`}
+              onClick={() => {
+                if (isMyTurn && hasSelection && !arrangeMode) {
+                  placeSelectedInto('new');
+                }
+              }}
+            >
               {isMyTurn
-                ? '点击下方牌架中的手牌（支持多选），再点击「+ 组成新牌组」放置到牌桌'
+                ? hasSelection
+                  ? '点击这里把选中的牌放到桌面组成新牌组'
+                  : '直接把下方手牌拖到桌面，或点选多张后点这里出牌'
                 : '牌桌空置中，等待玩家破冰出牌…'}
             </div>
           )}
@@ -515,7 +627,21 @@ export function RummikubBoard({
             return (
               <div
                 key={gIdx}
-                className={`rk-meld-box${valid ? ' is-valid' : ' is-invalid'}${locked ? ' is-locked' : ''}`}
+                className={`rk-meld-box${valid ? ' is-valid' : ' is-invalid'}${locked ? ' is-locked' : ''}${dragOverTarget === gIdx ? ' is-drag-over' : ''}`}
+                onDragOver={(e) => {
+                  if (!isMyTurn || !dragPayload || locked) return;
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setDragOverTarget(gIdx);
+                }}
+                onDragLeave={() => {
+                  if (dragOverTarget === gIdx) setDragOverTarget(null);
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  handleDropToTable(gIdx);
+                }}
               >
                 <div className="rk-meld-tiles">
                   {group.map((tile) => (
@@ -523,6 +649,10 @@ export function RummikubBoard({
                       key={tile.id}
                       tile={tile}
                       inTable
+                      draggable={isMyTurn && !locked && !arrangeMode}
+                      onDragStart={() =>
+                        setDragPayload({ source: 'table', groupIdx: gIdx, tile })
+                      }
                       selected={selectedTableItem?.tile.id === tile.id}
                       disabled={!isMyTurn || locked || arrangeMode}
                       onClick={() => pickFromTable(gIdx, tile)}
@@ -547,6 +677,15 @@ export function RummikubBoard({
               </div>
             );
           })}
+          {draftTable.length > 0 && isMyTurn && hasSelection && !arrangeMode && (
+            <button
+              type="button"
+              className="rk-new-meld-drop"
+              onClick={() => placeSelectedInto('new')}
+            >
+              + 放到新牌组
+            </button>
+          )}
         </div>
       </section>
 
@@ -658,10 +797,7 @@ export function RummikubBoard({
                     onDragOver={(e) => e.preventDefault()}
                     onDrop={(e) => {
                       e.preventDefault();
-                      if (dragFromIdx !== null) {
-                        swapRackSlots(dragFromIdx, slotIdx);
-                        setDragFromIdx(null);
-                      }
+                      handleDropToRackSlot(slotIdx);
                     }}
                     onClick={() => {
                       if (!tile && (arrangeMode || !isMyTurn)) {
@@ -673,7 +809,9 @@ export function RummikubBoard({
                       <TileButton
                         tile={tile}
                         draggable
-                        onDragStart={() => setDragFromIdx(slotIdx)}
+                        onDragStart={() =>
+                          setDragPayload({ source: 'rack', slotIdx, tile })
+                        }
                         selected={isPlaySel || isArrangeSel}
                         onClick={() => handleSlotClick(slotIdx, tile)}
                       />
