@@ -1,10 +1,6 @@
 import { ActivePlayers, INVALID_MOVE, TurnOrder } from 'boardgame.io/core';
 import { COLORS, RESOURCES, DECKS, NOBLES } from './splendor-data';
-import {
-  actionClockView,
-  setActionSeconds,
-  updateClocks,
-} from './action-clock';
+import { actionClockView, updateClocks } from './action-clock';
 
 const tokens = (count = 0) => ({
   ...Object.fromEntries(COLORS.map((color) => [color, count])),
@@ -55,14 +51,23 @@ function initialState({ ctx }) {
     pending: null,
     finalRound: false,
     finished: false,
+    targetPoints: 15,
     actionSeconds: 60,
     timeoutCounts: {},
+    totalTimeouts: {},
+    reserveCounts: {},
+    actionLog: [],
     afkPlayers: [],
   };
 }
 
+function pushActionLog(G, entry) {
+  G.actionLog = [{ id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, ...entry }, ...(G.actionLog ?? [])].slice(0, 12);
+}
+
 function updateSplendorActionClocks({ G, ctx }) {
   const finished = G.finished === true;
+  const unlimited = G.actionSeconds === 0;
   const label =
     G.pending === 'return'
       ? '归还宝石'
@@ -71,9 +76,12 @@ function updateSplendorActionClocks({ G, ctx }) {
         : '回合操作';
   const playerID = ctx.currentPlayer;
   return updateClocks(G, {
-    label: finished ? null : label,
+    label: finished || unlimited ? null : label,
     seats:
-      finished || playerID == null || G.afkPlayers?.includes(String(playerID))
+      finished ||
+      unlimited ||
+      playerID == null ||
+      G.afkPlayers?.includes(String(playerID))
         ? []
         : [playerID],
     key: [ctx.turn, playerID, G.pending ?? 'action', finished].join(':'),
@@ -91,8 +99,10 @@ function markSplendorTimeout(G, playerID) {
   )
     return false;
   G.timeoutCounts = legacyRoom ? {} : { ...G.timeoutCounts };
+  G.totalTimeouts = { ...(G.totalTimeouts ?? {}) };
   G.afkPlayers ??= [];
   G.timeoutCounts[playerID] = Math.min(5, (G.timeoutCounts[playerID] ?? 0) + 1);
+  G.totalTimeouts[playerID] = (G.totalTimeouts[playerID] ?? 0) + 1;
   G.actionClocks = {
     ...clocks,
     marked: [...new Set([...(clocks.marked ?? []), playerID])],
@@ -118,13 +128,19 @@ function removeMarketCard(G, tier, index) {
   return card;
 }
 
-function receiveNoble(G, player, noble) {
+function receiveNoble(G, ctx, player, noble) {
   G.nobles.splice(
     G.nobles.findIndex(({ id }) => id === noble.id),
     1,
   );
   player.nobles.push(noble);
   player.points += noble.points;
+  pushActionLog(G, {
+    turn: ctx.turn,
+    playerID: player.id,
+    type: 'noble',
+    noble: { id: noble.id, points: noble.points },
+  });
 }
 
 function finishTurn({
@@ -140,7 +156,7 @@ function finishTurn({
   if (!timedOut) {
     G.timeoutCounts = { ...(G.timeoutCounts ?? {}), [playerID]: 0 };
   }
-  if (player.points >= 15) G.finalRound = true;
+  if (player.points >= (G.targetPoints ?? 15)) G.finalRound = true;
   if (G.finalRound && playerID === ctx.playOrder.at(-1)) {
     G.finished = true;
   } else if (removePlayer) {
@@ -151,7 +167,7 @@ function finishTurn({
 }
 
 function finishAction(context) {
-  const { G, playerID } = context;
+  const { G, ctx, playerID } = context;
   G.timeoutCounts = { ...(G.timeoutCounts ?? {}), [playerID]: 0 };
   const player = G.players[Number(playerID)];
   if (totalTokens(player.tokens) > 10) {
@@ -163,7 +179,7 @@ function finishAction(context) {
     G.pending = 'noble';
     return;
   }
-  if (nobles.length === 1) receiveNoble(G, player, nobles[0]);
+  if (nobles.length === 1) receiveNoble(G, ctx, player, nobles[0]);
   finishTurn(context);
 }
 
@@ -179,8 +195,13 @@ function timeoutTurn(context) {
   }
   if (pending === 'return' || pending === 'noble') {
     const noble = eligibleNobles(player, G.nobles)[0];
-    if (noble) receiveNoble(G, player, noble);
+    if (noble) receiveNoble(G, ctx, player, noble);
   }
+  pushActionLog(G, {
+    turn: ctx.turn,
+    playerID: String(playerID),
+    type: 'timeout',
+  });
 
   const removePlayer = (G.timeoutCounts[String(playerID)] ?? 0) >= 3;
   if (removePlayer) {
@@ -233,7 +254,7 @@ const startGame = {
 
 const playMoves = {
   takeGems(context, chosen) {
-    const { G, playerID } = context;
+    const { G, ctx, playerID } = context;
     if (
       G.pending ||
       !Array.isArray(chosen) ||
@@ -256,11 +277,17 @@ const playMoves = {
       G.tokens[color]--;
       player.tokens[color]++;
     }
+    pushActionLog(G, {
+      turn: ctx.turn,
+      playerID: String(playerID),
+      type: 'take',
+      gems: [...chosen],
+    });
     finishAction(context);
   },
 
   returnGems(context, chosen) {
-    const { G, playerID } = context;
+    const { G, ctx, playerID } = context;
     const player = G.players[Number(playerID)];
     if (
       G.pending !== 'return' ||
@@ -277,11 +304,17 @@ const playMoves = {
       player.tokens[color] -= returned[color];
       G.tokens[color] += returned[color];
     }
+    pushActionLog(G, {
+      turn: ctx.turn,
+      playerID: String(playerID),
+      type: 'return',
+      gems: [...chosen],
+    });
     finishAction(context);
   },
 
   reserveCard(context, tier, index) {
-    const { G, playerID } = context;
+    const { G, ctx, playerID } = context;
     if (
       G.pending ||
       !Number.isInteger(tier) ||
@@ -297,10 +330,27 @@ const playMoves = {
     const card =
       index === -1 ? G.decks[tier - 1].pop() : removeMarketCard(G, tier, index);
     player.reserved.push(card);
+    let gotGold = false;
     if (G.tokens.gold > 0) {
       G.tokens.gold--;
       player.tokens.gold++;
+      gotGold = true;
     }
+    G.reserveCounts = { ...(G.reserveCounts ?? {}) };
+    G.reserveCounts[String(playerID)] =
+      (G.reserveCounts[String(playerID)] ?? 0) + 1;
+    pushActionLog(G, {
+      turn: ctx.turn,
+      playerID: String(playerID),
+      type: 'reserve',
+      tier,
+      blind: index === -1,
+      card:
+        index === -1
+          ? null
+          : { id: card.id, points: card.points, color: card.color, tier: card.tier },
+      gotGold,
+    });
     finishAction(context);
   },
 
@@ -329,13 +379,21 @@ const playMoves = {
       payment,
       turn: ctx.turn,
     };
+    pushActionLog(G, {
+      turn: ctx.turn,
+      playerID: String(playerID),
+      type: 'buy',
+      source,
+      card: { id: card.id, points: card.points, color: card.color, tier: card.tier },
+      payment,
+    });
     if (source === 'reserved') player.reserved.splice(index, 1);
     else removeMarketCard(G, tier, index);
     finishAction(context);
   },
 
   claimNoble(context, index) {
-    const { G, playerID } = context;
+    const { G, ctx, playerID } = context;
     const player = G.players[Number(playerID)];
     const noble = G.nobles[index];
     if (
@@ -345,7 +403,7 @@ const playMoves = {
       !eligibleNobles(player, [noble]).length
     )
       return INVALID_MOVE;
-    receiveNoble(G, player, noble);
+    receiveNoble(G, ctx, player, noble);
     finishTurn(context);
   },
 
@@ -462,6 +520,42 @@ const syncSeats = {
   },
 };
 
+const setTargetPoints = {
+  client: false,
+  noLimit: true,
+  ignoreStaleStateID: true,
+  move({ G, playerID }, points) {
+    if (
+      String(playerID) !== '0' ||
+      G.started ||
+      ![15, 18, 21].includes(points)
+    ) {
+      return INVALID_MOVE;
+    }
+    G.targetPoints = points;
+  },
+};
+
+const setActionSeconds = {
+  client: false,
+  noLimit: true,
+  ignoreStaleStateID: true,
+  move({ G, playerID }, seconds) {
+    if (
+      String(playerID) !== '0' ||
+      G.started ||
+      G.finished ||
+      !Number.isInteger(seconds) ||
+      seconds < 0 ||
+      seconds > 3600
+    ) {
+      return INVALID_MOVE;
+    }
+    G.actionSeconds = seconds;
+    G.resetActionClocks = true;
+  },
+};
+
 export const Splendor = {
   name: 'splendor',
   minPlayers: 2,
@@ -477,6 +571,7 @@ export const Splendor = {
         readyUp,
         unready,
         startGame,
+        setTargetPoints,
         setActionSeconds,
         syncSeats,
         requestSwap,
@@ -551,6 +646,9 @@ export const Splendor = {
         playerID: player.id,
         points: player.points,
         cards: player.cards.length,
+        nobles: player.nobles.length,
+        reserved: G.reserveCounts?.[player.id] ?? 0,
+        timeouts: G.totalTimeouts?.[player.id] ?? 0,
       }))
       .sort((a, b) => b.points - a.points || a.cards - b.cards);
     const activeScores = scores.filter(
