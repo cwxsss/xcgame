@@ -5,6 +5,38 @@ import { Xiangqi as XiangqiEngine } from './xiangqi-engine';
 const INITIAL_FEN =
   'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR r - - 0 1';
 
+function initClocks(totalSeconds, stepSeconds, now = Date.now()) {
+  const totalMs = totalSeconds > 0 ? totalSeconds * 1000 : null;
+  const stepMs = stepSeconds > 0 ? stepSeconds * 1000 : null;
+  return {
+    totalMs: { '0': totalMs, '1': totalMs },
+    stepMs,
+    turnStartedAt: now,
+    stepDeadlineAt: stepMs ? now + stepMs : null,
+  };
+}
+
+function settleElapsed(G, pid, now = Date.now()) {
+  if (!G.clocks) return { timedOut: false };
+  const elapsed = Math.max(0, now - (G.clocks.turnStartedAt ?? now));
+  const curTotal = G.clocks.totalMs?.[pid];
+  if (curTotal != null) {
+    const nextTotal = Math.max(0, curTotal - elapsed);
+    G.clocks.totalMs[pid] = nextTotal;
+    if (nextTotal === 0) return { timedOut: true, kind: '局时耗尽' };
+  }
+  if (G.clocks.stepDeadlineAt != null && now > G.clocks.stepDeadlineAt) {
+    return { timedOut: true, kind: '单步超时' };
+  }
+  return { timedOut: false };
+}
+
+function advanceClock(G, now = Date.now()) {
+  if (!G.clocks) return;
+  G.clocks.turnStartedAt = now;
+  G.clocks.stepDeadlineAt = G.clocks.stepMs ? now + G.clocks.stepMs : null;
+}
+
 export const Xiangqi = {
   name: 'xiangqi',
   minPlayers: 2,
@@ -14,8 +46,12 @@ export const Xiangqi = {
     return {
       started: false,
       ready: Array(ctx.numPlayers).fill(false),
+      totalSeconds: 600,
+      stepSeconds: 60,
+      clocks: null,
       fen: INITIAL_FEN,
       history: [],
+      captured: { '0': [], '1': [] },
       lastMove: null,
       inCheck: false,
       winner: null,
@@ -23,6 +59,7 @@ export const Xiangqi = {
       reason: '',
       resignedBy: null,
       undoRequest: null,
+      drawOffer: null,
     };
   },
   phases: {
@@ -32,12 +69,27 @@ export const Xiangqi = {
       turn: { activePlayers: ActivePlayers.ALL },
       moves: {
         ...buildLobbyMoves(),
+        setTimeControl: {
+          client: false,
+          noLimit: true,
+          ignoreStaleStateID: true,
+          move({ G, playerID }, totalSeconds, stepSeconds) {
+            if (String(playerID) !== '0' || G.started) return INVALID_MOVE;
+            if ([0, 300, 600, 900, 1200].includes(totalSeconds)) {
+              G.totalSeconds = totalSeconds;
+            }
+            if ([0, 30, 60, 90].includes(stepSeconds)) {
+              G.stepSeconds = stepSeconds;
+            }
+          },
+        },
         startGame: {
           client: false,
           move({ G, playerID, events }) {
             if (String(playerID) !== '0' || !G.ready.every(Boolean))
               return INVALID_MOVE;
             G.started = true;
+            G.clocks = initClocks(G.totalSeconds ?? 600, G.stepSeconds ?? 60);
             events.endPhase();
           },
         },
@@ -50,30 +102,45 @@ export const Xiangqi = {
           client: false,
           move({ G, playerID, events }, from, to) {
             if (G.winner || G.draw) return INVALID_MOVE;
+            const pid = String(playerID);
+            const now = Date.now();
+            const timeout = settleElapsed(G, pid, now);
+            if (timeout.timedOut) {
+              G.winner = pid === '0' ? '1' : '0';
+              G.reason = `对方${timeout.kind}`;
+              return;
+            }
+
             const engine = new XiangqiEngine(G.fen);
-            const expectedTurn = String(playerID) === '0' ? 'r' : 'b';
+            const expectedTurn = pid === '0' ? 'r' : 'b';
             if (engine.turn() !== expectedTurn) return INVALID_MOVE;
             const result = engine.move({ from, to });
             if (!result) return INVALID_MOVE;
 
+            if (result.captured) {
+              G.captured ??= { '0': [], '1': [] };
+              G.captured[pid].push(result.captured);
+            }
             G.history.push({
               fen: G.fen,
               from,
               to,
-              playerID: String(playerID),
+              playerID: pid,
+              captured: result.captured ?? null,
             });
             G.fen = engine.fen();
-            G.lastMove = { from, to, playerID: String(playerID) };
+            G.lastMove = { from, to, playerID: pid };
             G.inCheck = engine.inCheck();
             G.undoRequest = null;
+            G.drawOffer = null;
 
             if (engine.isCheckmate()) {
-              G.winner = String(playerID);
+              G.winner = pid;
               G.reason = '绝杀';
               return;
             }
             if (engine.isStalemate()) {
-              G.winner = String(playerID);
+              G.winner = pid;
               G.reason = '困毙';
               return;
             }
@@ -82,7 +149,28 @@ export const Xiangqi = {
               G.reason = '双方和棋';
               return;
             }
+            advanceClock(G, now);
             events.endTurn();
+          },
+        },
+        claimTimeout: {
+          client: false,
+          noLimit: true,
+          move({ G, ctx }) {
+            if (G.winner || G.draw || !G.clocks) return INVALID_MOVE;
+            const currentId = String(ctx.currentPlayer);
+            const now = Date.now();
+            const elapsed = Math.max(0, now - (G.clocks.turnStartedAt ?? now));
+            const curTotal = G.clocks.totalMs?.[currentId];
+            const totalExpired = curTotal != null && curTotal - elapsed <= 0;
+            const stepExpired =
+              G.clocks.stepDeadlineAt != null && now >= G.clocks.stepDeadlineAt;
+            if (!totalExpired && !stepExpired) return INVALID_MOVE;
+            if (curTotal != null) {
+              G.clocks.totalMs[currentId] = Math.max(0, curTotal - elapsed);
+            }
+            G.winner = currentId === '0' ? '1' : '0';
+            G.reason = totalExpired ? '对方局时耗尽' : '对方单步超时';
           },
         },
         resign: {
@@ -94,6 +182,27 @@ export const Xiangqi = {
             G.resignedBy = loser;
             G.winner = loser === '0' ? '1' : '0';
             G.reason = '对方认输';
+          },
+        },
+        requestDraw: {
+          client: false,
+          noLimit: true,
+          move({ G, playerID }) {
+            if (G.winner || G.draw || G.drawOffer) return INVALID_MOVE;
+            G.drawOffer = String(playerID);
+          },
+        },
+        respondDraw: {
+          client: false,
+          noLimit: true,
+          move({ G, playerID }, accept) {
+            if (!G.drawOffer || G.drawOffer === String(playerID))
+              return INVALID_MOVE;
+            G.drawOffer = null;
+            if (accept) {
+              G.draw = true;
+              G.reason = '双方协议和棋';
+            }
           },
         },
         requestUndo: {
@@ -118,6 +227,9 @@ export const Xiangqi = {
             let target = null;
             while (G.history.length > 0) {
               const last = G.history.pop();
+              if (last.captured && G.captured?.[last.playerID]?.length) {
+                G.captured[last.playerID].pop();
+              }
               target = last;
               if (last.playerID === requester) break;
             }
@@ -129,6 +241,7 @@ export const Xiangqi = {
             G.lastMove = prev
               ? { from: prev.from, to: prev.to, playerID: prev.playerID }
               : null;
+            advanceClock(G, Date.now());
             events.endTurn({ next: requester });
           },
         },
@@ -140,6 +253,7 @@ export const Xiangqi = {
               return INVALID_MOVE;
             G.fen = INITIAL_FEN;
             G.history = [];
+            G.captured = { '0': [], '1': [] };
             G.lastMove = null;
             G.inCheck = false;
             G.winner = null;
@@ -147,6 +261,8 @@ export const Xiangqi = {
             G.reason = '';
             G.resignedBy = null;
             G.undoRequest = null;
+            G.drawOffer = null;
+            G.clocks = initClocks(G.totalSeconds ?? 600, G.stepSeconds ?? 60);
             events.endTurn({ next: '0' });
           },
         },
