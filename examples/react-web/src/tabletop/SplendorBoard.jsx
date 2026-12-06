@@ -842,7 +842,8 @@ function SplendorTable({
                   title={`预留牌 ${player.reservedCount ?? 0}/3`}
                   aria-label={`预留 ${player.reservedCount ?? 0}/3`}
                 >
-                  留{player.reservedCount ?? 0}/3
+                  <span className="splendor-reserve-prefix">留</span>
+                  {player.reservedCount ?? 0}/3
                 </i>
               ) : (
                 <i
