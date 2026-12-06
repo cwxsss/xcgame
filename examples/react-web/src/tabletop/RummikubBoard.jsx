@@ -102,6 +102,9 @@ export function RummikubBoard({
   isConnected,
   onStartWithAI,
   startingWithAI,
+  onRematch,
+  rematchBusy,
+  rematchError,
 }) {
   const myId = String(playerID);
   const me = G.players[Number(myId)];
@@ -127,6 +130,8 @@ export function RummikubBoard({
   const [smartHint, setSmartHint] = useState('');
   const [ghostDrag, setGhostDrag] = useState(null);
   const [historyStack, setHistoryStack] = useState([]);
+  const [showBuffer, setShowBuffer] = useState(false);
+  const [bufferGroups, setBufferGroups] = useState([]);
   const prevSeqRef = useRef(G.actionSeq ?? 0);
   const timeoutClaimedRef = useRef(false);
   const pointerDragRef = useRef(null);
@@ -136,7 +141,20 @@ export function RummikubBoard({
   useEffect(() => {
     setDraftTable(G.table ?? []);
     const baseHand = me?.hand ?? [];
-    setRackSlots((prev) => syncCompactHand(prev, baseHand));
+    const handMap = new Map(baseHand.map((t) => [t.id, t]));
+    setBufferGroups((prevBuf) => {
+      const nextBuf = prevBuf
+        .map((g) => g.map((t) => handMap.get(t.id)).filter(Boolean))
+        .filter((g) => g.length > 0);
+      const bufIds = new Set(nextBuf.flat().map((t) => t.id));
+      setRackSlots((prevRack) =>
+        syncCompactHand(
+          prevRack,
+          baseHand.filter((t) => !bufIds.has(t.id)),
+        ),
+      );
+      return nextBuf;
+    });
     setSelectedHandIds(new Set());
     setSelectedTableItem(null);
     setSmartHint('');
@@ -279,9 +297,113 @@ export function RummikubBoard({
       setDraftTable(nextTable.filter((g) => g.length > 0));
       setSelectedTableItem(null);
       if (soundOn) playTileSound('place');
+    } else if (activePayload.source === 'buffer') {
+      const { groupIdx, tile } = activePayload;
+      if (targetGroupIdx !== 'new' && !me.brokenIce && targetGroupIdx < G.table.length) {
+        return;
+      }
+      pushUndoSnapshot();
+      const nextBuf = bufferGroups
+        .map((g, idx) =>
+          idx === groupIdx ? g.filter((t) => t.id !== tile.id) : g,
+        )
+        .filter((g) => g.length > 0);
+      const nextTable = draftTable.map((g) => [...g]);
+      if (targetGroupIdx === 'new') {
+        nextTable.push([tile]);
+      } else {
+        const merged = [...nextTable[targetGroupIdx], tile];
+        const res = analyzeMeld(merged);
+        nextTable[targetGroupIdx] = res ? res.sorted : merged;
+      }
+      setBufferGroups(nextBuf);
+      setDraftTable(nextTable.filter((g) => g.length > 0));
+      if (soundOn) playTileSound('place');
     }
     setDragPayload(null);
     setDragOverTarget(null);
+  }
+
+  function handleDropToBuffer(targetBufIdx, payloadOverride) {
+    const activePayload = payloadOverride ?? dragPayload;
+    if (!activePayload) return;
+    if (activePayload.source === 'rack') {
+      const batch =
+        selectedHandIds.has(activePayload.tile.id) && selectedHandIds.size > 1
+          ? rackSlots.filter((t) => t && selectedHandIds.has(t.id))
+          : [activePayload.tile];
+      const batchIdSet = new Set(batch.map((t) => t.id));
+      pushUndoSnapshot();
+      setRackSlots((prev) => prev.filter((t) => t && !batchIdSet.has(t.id)));
+      setBufferGroups((prev) => {
+        const next = prev.map((g) => [...g]);
+        if (targetBufIdx === 'new' || targetBufIdx >= next.length) {
+          const res = analyzeMeld(batch);
+          next.push(res ? res.sorted : batch);
+        } else {
+          const merged = [...next[targetBufIdx], ...batch];
+          const res = analyzeMeld(merged);
+          next[targetBufIdx] = res ? res.sorted : merged;
+        }
+        return next.filter((g) => g.length > 0);
+      });
+      setSelectedHandIds(new Set());
+      if (soundOn) playTileSound('place');
+    } else if (activePayload.source === 'buffer') {
+      const { groupIdx, tile } = activePayload;
+      if (groupIdx === targetBufIdx) return;
+      pushUndoSnapshot();
+      setBufferGroups((prev) => {
+        const next = prev.map((g) => [...g]);
+        next[groupIdx] = next[groupIdx].filter((t) => t.id !== tile.id);
+        if (targetBufIdx === 'new' || targetBufIdx >= next.length) {
+          next.push([tile]);
+        } else {
+          const merged = [...next[targetBufIdx], tile];
+          const res = analyzeMeld(merged);
+          next[targetBufIdx] = res ? res.sorted : merged;
+        }
+        return next.filter((g) => g.length > 0);
+      });
+      if (soundOn) playTileSound('place');
+    } else if (activePayload.source === 'table' && isMyTurn) {
+      const { groupIdx, tile } = activePayload;
+      if (!me.hand.some((t) => t.id === tile.id)) return;
+      pushUndoSnapshot();
+      setDraftTable((prev) =>
+        prev
+          .map((g, idx) =>
+            idx === groupIdx ? g.filter((t) => t.id !== tile.id) : g,
+          )
+          .filter((g) => g.length > 0),
+      );
+      setBufferGroups((prev) => {
+        const next = prev.map((g) => [...g]);
+        if (targetBufIdx === 'new' || targetBufIdx >= next.length) {
+          next.push([tile]);
+        } else {
+          const merged = [...next[targetBufIdx], tile];
+          const res = analyzeMeld(merged);
+          next[targetBufIdx] = res ? res.sorted : merged;
+        }
+        return next.filter((g) => g.length > 0);
+      });
+      setSelectedTableItem(null);
+      if (soundOn) playTileSound('place');
+    }
+    setDragPayload(null);
+    setDragOverTarget(null);
+  }
+
+  function playBufferGroupToTable(bufIdx) {
+    if (!isMyTurn) return;
+    const group = bufferGroups[bufIdx];
+    if (!group || group.length === 0) return;
+    pushUndoSnapshot();
+    const res = analyzeMeld(group);
+    setDraftTable((prev) => [...prev, res ? res.sorted : [...group]]);
+    setBufferGroups((prev) => prev.filter((_, idx) => idx !== bufIdx));
+    if (soundOn) playTileSound('place');
   }
 
   function handleDropToRackSlot(slotIdx, payloadOverride) {
@@ -292,6 +414,26 @@ export function RummikubBoard({
         pushUndoSnapshot();
         swapRackSlots(activePayload.slotIdx, slotIdx);
       }
+    } else if (activePayload.source === 'buffer') {
+      const { groupIdx, tile } = activePayload;
+      pushUndoSnapshot();
+      setBufferGroups((prev) =>
+        prev
+          .map((g, idx) =>
+            idx === groupIdx ? g.filter((t) => t.id !== tile.id) : g,
+          )
+          .filter((g) => g.length > 0),
+      );
+      setRackSlots((prev) => {
+        const next = [...prev];
+        if (slotIdx >= 0 && slotIdx <= next.length) {
+          next.splice(slotIdx, 0, tile);
+        } else {
+          next.push(tile);
+        }
+        return next;
+      });
+      if (soundOn) playTileSound('place');
     } else if (activePayload.source === 'table' && isMyTurn) {
       const { groupIdx, tile } = activePayload;
       if (!me.hand.some((t) => t.id === tile.id)) {
@@ -324,6 +466,7 @@ export function RummikubBoard({
   dropHandlersRef.current = {
     handleDropToTable,
     handleDropToRackSlot,
+    handleDropToBuffer,
     isMyTurn,
     brokenIce: Boolean(me?.brokenIce),
     tableLen: G.table.length,
@@ -347,6 +490,11 @@ export function RummikubBoard({
       const meldEl = el.closest('[data-drop-meld]');
       if (meldEl) {
         return { kind: 'meld', groupIdx: Number(meldEl.dataset.dropMeld) };
+      }
+      const bufEl = el.closest('[data-drop-buffer]');
+      if (bufEl) {
+        const raw = bufEl.dataset.dropBuffer;
+        return { kind: 'buffer', bufIdx: raw === 'new' ? 'new' : Number(raw) };
       }
       const rackEl = el.closest('[data-drop-rack]');
       if (rackEl) {
@@ -385,6 +533,8 @@ export function RummikubBoard({
       const target = detectTarget(e.clientX, e.clientY);
       if (target?.kind === 'meld') {
         setDragOverTarget(target.groupIdx);
+      } else if (target?.kind === 'buffer') {
+        setDragOverTarget(`buf:${target.bufIdx}`);
       } else if (target?.kind === 'table') {
         setDragOverTarget('table');
       } else {
@@ -406,6 +556,8 @@ export function RummikubBoard({
         if (target && handlers) {
           if (target.kind === 'meld') {
             handlers.handleDropToTable(target.groupIdx, d.payload);
+          } else if (target.kind === 'buffer') {
+            handlers.handleDropToBuffer(target.bufIdx, d.payload);
           } else if (target.kind === 'table') {
             handlers.handleDropToTable('new', d.payload);
           } else if (target.kind === 'rack') {
@@ -428,12 +580,17 @@ export function RummikubBoard({
     };
   }, []);
 
-  function pushUndoSnapshot(prevTable = draftTable, prevRack = rackSlots) {
+  function pushUndoSnapshot(
+    prevTable = draftTable,
+    prevRack = rackSlots,
+    prevBuf = bufferGroups,
+  ) {
     setHistoryStack((prev) => [
       ...prev,
       {
         draftTable: prevTable.map((g) => [...g]),
         rackSlots: [...prevRack],
+        bufferGroups: prevBuf.map((g) => [...g]),
       },
     ]);
   }
@@ -444,6 +601,7 @@ export function RummikubBoard({
     setHistoryStack((prev) => prev.slice(0, -1));
     setDraftTable(last.draftTable);
     setRackSlots(last.rackSlots);
+    if (last.bufferGroups) setBufferGroups(last.bufferGroups);
     setSelectedHandIds(new Set());
     setSelectedTableItem(null);
     setSmartHint('');
@@ -466,7 +624,13 @@ export function RummikubBoard({
   function resetDraft() {
     setDraftTable(G.table ?? []);
     const baseHand = me?.hand ?? [];
-    setRackSlots((prev) => syncCompactHand(prev, baseHand));
+    const bufIds = new Set(bufferGroups.flat().map((t) => t.id));
+    setRackSlots((prev) =>
+      syncCompactHand(
+        prev,
+        baseHand.filter((t) => !bufIds.has(t.id)),
+      ),
+    );
     setSelectedHandIds(new Set());
     setSelectedTableItem(null);
     setSmartHint('');
@@ -549,7 +713,7 @@ export function RummikubBoard({
     setSelectedTableItem(null);
   }
 
-  const draftHandTiles = rackSlots.filter(Boolean);
+  const draftHandTiles = [...rackSlots.filter(Boolean), ...bufferGroups.flat()];
   const hasSelection = selectedHandIds.size > 0 || Boolean(selectedTableItem);
   const playedCount = (me?.hand.length ?? 0) - draftHandTiles.length;
   const allValid = draftTable.every((g) => evaluateMeld(g) !== null);
@@ -573,6 +737,9 @@ export function RummikubBoard({
         matchData={matchData}
         canRestart={myId === '0'}
         onRestart={() => moves.restartMatch?.()}
+        onRematch={onRematch}
+        rematchBusy={rematchBusy}
+        rematchError={rematchError}
       />
 
       <div className="rk-players-grid">
@@ -861,6 +1028,91 @@ export function RummikubBoard({
           </div>
         </div>
       </section>
+      {showBuffer && (
+        <section
+          className={`rk-buffer-zone${dragOverTarget === 'buf:new' ? ' is-drag-over' : ''}`}
+          aria-label="自由组合缓冲区"
+          data-drop-buffer="new"
+        >
+          <div className="rk-buffer-header">
+            <strong>🧩 自由组合缓冲区（{bufferGroups.flat().length} 张）</strong>
+            <span className="rk-buffer-tip">
+              {isMyTurn ? '可随时拖动组合，点「出到桌」快速打出' : '对方回合中可提前在此自由组合'}
+            </span>
+          </div>
+          <div className="rk-buffer-groups">
+            {bufferGroups.length === 0 ? (
+              <div className="rk-buffer-empty" data-drop-buffer="new">
+                把上方牌架的牌拖到这里即可自由预组合
+              </div>
+            ) : (
+              bufferGroups.map((group, bIdx) => {
+                const res = analyzeMeld(group);
+                const valid = Boolean(res);
+                return (
+                  <div
+                    key={bIdx}
+                    data-drop-buffer={bIdx}
+                    className={`rk-meld-box rk-buffer-box${valid ? ' is-valid' : ' is-invalid'}${dragOverTarget === `buf:${bIdx}` ? ' is-drag-over' : ''}`}
+                  >
+                    <div className="rk-meld-tiles">
+                      {group.map((tile) => (
+                        <TileButton
+                          key={tile.id}
+                          tile={tile}
+                          inTable
+                          onPointerDown={(e) =>
+                            startPointerDrag(e, {
+                              source: 'buffer',
+                              groupIdx: bIdx,
+                              tile,
+                            })
+                          }
+                        />
+                      ))}
+                    </div>
+                    <div className="rk-buffer-box-foot">
+                      <small className="rk-meld-badge">
+                        {valid ? `${res.score}分` : '未成组'}
+                      </small>
+                      {isMyTurn && (
+                        <button
+                          type="button"
+                          className="rk-buffer-play-btn"
+                          onClick={() => playBufferGroupToTable(bIdx)}
+                          title="把这组牌直接出到牌桌"
+                        >
+                          ↗ 出到桌
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })
+            )}
+            {bufferGroups.length > 0 && (
+              <div
+                data-drop-buffer="new"
+                className={`rk-buffer-new-slot${dragOverTarget === 'buf:new' ? ' is-drag-over' : ''}`}
+              >
+                + 新建缓冲组
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+      <button
+        type="button"
+        className={`rk-buffer-toggle-btn${showBuffer ? ' is-active' : ''}`}
+        onClick={() => setShowBuffer((v) => !v)}
+        aria-expanded={showBuffer}
+        title={showBuffer ? '隐藏缓冲区' : '显示自由组合缓冲区'}
+      >
+        🧩 缓冲区
+        {bufferGroups.flat().length > 0 && (
+          <em className="rk-buffer-count">{bufferGroups.flat().length}</em>
+        )}
+      </button>
       {ghostDrag && (
         <div
           className="rk-drag-ghost"

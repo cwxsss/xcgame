@@ -41,6 +41,9 @@ export function GuandanBoard({
   isConnected,
   onStartWithAI,
   startingWithAI,
+  onRematch,
+  rematchBusy,
+  rematchError,
 }) {
   const myId = String(playerID);
   const me = G.players[Number(myId)];
@@ -149,6 +152,9 @@ export function GuandanBoard({
         matchData={matchData}
         canRestart={myId === '0'}
         onRestart={() => moves.restartMatch?.()}
+        onRematch={onRematch}
+        rematchBusy={rematchBusy}
+        rematchError={rematchError}
       />
 
       {G.roundWinners && !ctx.gameover && (

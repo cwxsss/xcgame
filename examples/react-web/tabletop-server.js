@@ -392,15 +392,12 @@ async function rematch(ctx, matchID) {
     metadata: true,
     state: true,
   });
-  if (
-    (metadata?.gameName !== 'splendor' && metadata?.gameName !== 'rummikub') ||
-    !state
-  )
-    ctx.throw(404);
+  const game = games.find(({ name }) => name === metadata?.gameName);
+  if (!game || !state) ctx.throw(404);
   const { playerID, credentials } = ctx.request.body ?? {};
   if (
     typeof playerID !== 'string' ||
-    !/^[0-3]$/.test(playerID) ||
+    !/^\d+$/.test(playerID) ||
     !(await server.auth.authenticateCredentials({
       playerID,
       credentials,
@@ -417,7 +414,7 @@ async function rematch(ctx, matchID) {
   });
   if (!nextMatch) {
     const { metadata: nextMetadata, initialState } = createMatch({
-      game: games.find(({ name }) => name === 'splendor'),
+      game,
       numPlayers: state.ctx.numPlayers,
       unlisted: true,
     });
@@ -433,11 +430,15 @@ async function rematch(ctx, matchID) {
     const bots = state.G.bots ?? [];
     initialState.G = {
       ...initialState.G,
-      actionSeconds: state.G.actionSeconds ?? 60,
+      ...(state.G.actionSeconds != null ? { actionSeconds: state.G.actionSeconds } : {}),
       bots,
-      ready: initialState.G.ready.map((_, index) =>
-        bots.includes(String(index)),
-      ),
+      ...(Array.isArray(initialState.G.ready)
+        ? {
+            ready: initialState.G.ready.map((_, index) =>
+              bots.includes(String(index)),
+            ),
+          }
+        : {}),
     };
     await server.db.createMatch(nextMatchID, {
       metadata: nextMetadata,
@@ -1163,11 +1164,7 @@ server.app.use(async (ctx, next) => {
           .add(() => reclaimSeatByName(ctx, gameName, matchID)),
       );
     }
-    if (
-      ctx.method === 'POST' &&
-      gameName === 'splendor' &&
-      action === 'rematch'
-    ) {
+    if (ctx.method === 'POST' && action === 'rematch') {
       return parseRoomRequest(ctx, () =>
         server.transport
           .getMatchQueue(matchID)

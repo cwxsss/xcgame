@@ -151,6 +151,9 @@ export function SharedResultBanner({
   matchData,
   summaryText,
   onRestart,
+  onRematch,
+  rematchBusy,
+  rematchError,
   canRestart,
 }) {
   if (!ctx.gameover) return null;
@@ -158,6 +161,8 @@ export function SharedResultBanner({
   const winnerNames = winners
     .map((id) => playerNameFromMatch(matchData, id))
     .join('、');
+  const handleRestart = onRematch ?? onRestart;
+  const showRestart = Boolean(onRematch || (canRestart && onRestart));
   return (
     <section className="mg-result-banner" role="status">
       <div className="mg-result-main">
@@ -172,14 +177,19 @@ export function SharedResultBanner({
                 ? `${winnerNames} 获胜`
                 : '对局结束'}
           </strong>
-          {(reason || summaryText) && (
-            <p>{[reason, summaryText].filter(Boolean).join(' · ')}</p>
+          {(reason || summaryText || rematchError) && (
+            <p>{[reason, summaryText, rematchError].filter(Boolean).join(' · ')}</p>
           )}
         </div>
       </div>
-      {canRestart && onRestart && (
-        <button type="button" className="mg-btn is-gold" onClick={onRestart}>
-          再来一局
+      {showRestart && (
+        <button
+          type="button"
+          className="mg-btn is-gold"
+          disabled={Boolean(rematchBusy)}
+          onClick={handleRestart}
+        >
+          {rematchBusy ? '正在准备…' : '再来一局'}
         </button>
       )}
     </section>

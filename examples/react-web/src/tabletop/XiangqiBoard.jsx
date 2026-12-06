@@ -83,6 +83,9 @@ export function XiangqiBoard({
   isConnected,
   onStartWithAI,
   startingWithAI,
+  onRematch,
+  rematchBusy,
+  rematchError,
 }) {
   const [selectedSquare, setSelectedSquare] = useState(null);
   const [now, setNow] = useState(Date.now);
@@ -328,6 +331,9 @@ export function XiangqiBoard({
         matchData={matchData}
         canRestart={myId === '0'}
         onRestart={() => moves.restartMatch?.()}
+        onRematch={onRematch}
+        rematchBusy={rematchBusy}
+        rematchError={rematchError}
       />
 
       {G.undoRequest && !ctx.gameover && (

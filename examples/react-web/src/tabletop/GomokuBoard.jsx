@@ -23,6 +23,9 @@ export function GomokuBoard({
   isConnected,
   onStartWithAI,
   startingWithAI,
+  onRematch,
+  rematchBusy,
+  rematchError,
 }) {
   if (!G.started) {
     return (
@@ -73,6 +76,9 @@ export function GomokuBoard({
         matchData={matchData}
         canRestart={String(playerID) === '0'}
         onRestart={() => moves.restartMatch?.()}
+        onRematch={onRematch}
+        rematchBusy={rematchBusy}
+        rematchError={rematchError}
       />
 
       {G.undoRequest && !ctx.gameover && (

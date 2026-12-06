@@ -82,6 +82,9 @@ export function DoudizhuBoard({
   matchData,
   isActive,
   isConnected,
+  onRematch,
+  rematchBusy,
+  rematchError,
 }) {
   const myId = String(playerID);
   const me = G.players[Number(myId)];
@@ -364,6 +367,9 @@ export function DoudizhuBoard({
         matchData={matchData}
         canRestart={myId === '0'}
         onRestart={() => moves.restartMatch?.()}
+        onRematch={onRematch}
+        rematchBusy={rematchBusy}
+        rematchError={rematchError}
       />
 
       <section className="ddz-felt-table">

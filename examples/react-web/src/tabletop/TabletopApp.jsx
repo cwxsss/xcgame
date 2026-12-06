@@ -800,6 +800,7 @@ function Room({ room }) {
   const [showInvite, setShowInvite] = useState(false);
   const [showRecovery, setShowRecovery] = useState(false);
   const [showRoomMenu, setShowRoomMenu] = useState(false);
+  const [landscapeMode, setLandscapeMode] = useState(false);
   const [waiting, setWaiting] = useState(false);
   const [startingWithAI, setStartingWithAI] = useState(false);
   const [rematchBusy, setRematchBusy] = useState(false);
@@ -844,8 +845,28 @@ function Room({ room }) {
   useEffect(() => {
     const inGame = Boolean(seat && !waiting);
     document.body.classList.toggle('tt-in-game', inGame);
-    return () => document.body.classList.remove('tt-in-game');
-  }, [seat, waiting]);
+    document.body.classList.toggle('tt-force-landscape', inGame && landscapeMode);
+    return () => {
+      document.body.classList.remove('tt-in-game');
+      document.body.classList.remove('tt-force-landscape');
+    };
+  }, [seat, waiting, landscapeMode]);
+
+  function toggleLandscapeMode() {
+    setLandscapeMode((prev) => {
+      const next = !prev;
+      try {
+        if (next) {
+          void window.screen?.orientation?.lock?.('landscape')?.catch?.(() => {});
+        } else {
+          window.screen?.orientation?.unlock?.();
+        }
+      } catch {
+        // 部分浏览器不支持原生方向锁定，走 CSS 横屏布局
+      }
+      return next;
+    });
+  }
 
   useEffect(() => {
     if (!issuedRecovery?.expiresAt) {
@@ -1283,6 +1304,16 @@ function Room({ room }) {
               房间号：<code>{room.matchID}</code>
             </p>
             <div className="tt-room-menu-actions">
+              <button
+                type="button"
+                className="tt-button tt-secondary"
+                onClick={() => {
+                  toggleLandscapeMode();
+                  setShowRoomMenu(false);
+                }}
+              >
+                {landscapeMode ? '📱 恢复竖屏模式' : '📱 切换横屏模式'}
+              </button>
               {info && seat && (room.game === 'splendor' || room.game === 'rummikub') && (
                 <button
                   type="button"
@@ -1508,11 +1539,11 @@ function Room({ room }) {
               playerID={seat.playerID}
               credentials={seat.credentials}
               onWaitingChange={setWaiting}
+              onRematch={rematch}
+              rematchBusy={rematchBusy}
+              rematchError={rematchError}
               {...(room.game === 'splendor'
                 ? {
-                    onRematch: rematch,
-                    rematchBusy,
-                    rematchError,
                     onSelectSeat: canChangeSeat ? changeSeat : undefined,
                     onShuffleSeats:
                       waiting && seat.playerID === '0'

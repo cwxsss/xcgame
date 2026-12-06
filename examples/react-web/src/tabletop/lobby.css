@@ -1253,3 +1253,33 @@ a {
     backdrop-filter: blur(6px);
   }
 }
+
+@media (max-width: 760px) and (orientation: portrait) {
+  body.tt-force-landscape {
+    overflow: hidden;
+  }
+
+  body.tt-force-landscape .tt-site {
+    position: fixed;
+    top: 0;
+    left: 100dvw;
+    width: 100dvh;
+    height: 100dvw;
+    transform: rotate(90deg);
+    transform-origin: top left;
+    overflow-x: hidden;
+    overflow-y: auto;
+    background: var(--tt-bg, #f6f2e9);
+  }
+
+  body.tt-force-landscape .tt-main {
+    width: 100%;
+    max-width: none;
+    padding: 6px 10px 56px;
+  }
+
+  body.tt-force-landscape .splendor-mobile-overlay {
+    width: 100%;
+    height: 100%;
+  }
+}
