@@ -2796,6 +2796,121 @@
   color: var(--sp-gold-strong);
 }
 
+/* ==========================================================================
+   手机端一屏适配优化 (max-width: 620px)：去除/折叠非必要占高元素
+   ========================================================================== */
+@media (max-width: 620px) {
+  /* 对局开始后隐藏外层网站导航条，保留房间头返回大厅即可 */
+  .tt-site:has(.splendor-board .splendor-mobile) .tt-site-header {
+    display: none;
+  }
+
+  .tt-site:has(.splendor-board .splendor-mobile) .tt-main {
+    padding: 4px 6px 8px;
+    gap: 4px;
+  }
+
+  .tt-site:has(.splendor-board .splendor-mobile) .tt-room-header.is-compact {
+    padding-block: 2px;
+    gap: 4px;
+  }
+
+  .tt-site:has(.splendor-board .splendor-mobile) .tt-room-header.is-compact .tt-back {
+    font-size: 11px;
+  }
+
+  .tt-site:has(.splendor-board .splendor-mobile) .tt-room-header.is-compact h1 {
+    font-size: 13px;
+  }
+
+  .tt-site:has(.splendor-board .splendor-mobile) .tt-room-header.is-compact p {
+    font-size: 10px;
+  }
+
+  /* 手机端对局中折叠紧凑“换设备回座” */
+  .tt-site:has(.splendor-board .splendor-mobile) .tt-panel.tt-seat-recovery {
+    padding: 3px 8px;
+    border-radius: 7px;
+    font-size: 11px;
+  }
+
+  .tt-site:has(.splendor-board .splendor-mobile) .tt-panel.tt-seat-recovery summary {
+    font-size: 11px;
+  }
+
+  /* 棋盘内部垂直紧凑化 */
+  .splendor-board > .splendor-mobile {
+    gap: 3px;
+    padding: 4px;
+    grid-template-rows: auto;
+  }
+
+  /* 上一轮无购买时隐藏空行，有购买才展示 */
+  .splendor-purchase-notice.is-empty {
+    display: none;
+  }
+
+  /* 手机端宝石银行省去多余说明标题行，直接展示 6 色宝石币 */
+  .splendor-mobile-supply .splendor-mobile-section-label {
+    display: none;
+  }
+
+  .splendor-mobile-supply {
+    padding: 4px 5px;
+    gap: 0;
+  }
+
+  /* 空闲状态下操作区高度大幅压缩，选牌/选筹码时再展开 */
+  .splendor-mobile-action-panel {
+    min-height: 0;
+    padding: 3px 6px;
+  }
+
+  .splendor-mobile-empty-action {
+    min-height: 20px;
+    font-size: 9px;
+  }
+
+  /* 市场行与贵族区紧凑间距 */
+  .splendor-mobile-market {
+    gap: 2px;
+  }
+
+  .splendor-mobile-market-card {
+    padding: 2px 3px;
+    gap: 2px;
+  }
+
+  .splendor-mobile-noble {
+    grid-template-rows: 18px auto;
+    padding: 2px;
+  }
+
+  /* 空预留位改成单行横排，节省垂直空间 */
+  .splendor-mobile-reserved.is-empty {
+    min-height: 24px;
+    grid-template-columns: auto auto;
+    grid-template-rows: 1fr;
+    justify-content: center;
+    gap: 3px;
+    padding: 2px 4px;
+  }
+
+  .splendor-mobile-reserved.is-empty i {
+    font-size: 12px;
+  }
+
+  .splendor-mobile-reserved.is-empty small {
+    font-size: 8px;
+  }
+
+  .splendor-mobile-self {
+    padding: 3px 5px;
+    grid-template-rows: auto auto auto;
+    row-gap: 2px;
+  }
+}
+
 /* 我的资源区：筹码与卡牌折扣间距区分（无虚线） */
 .splendor-mobile-self > .splendor-mobile-gems {
   margin-bottom: 3px;
