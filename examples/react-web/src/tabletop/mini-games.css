@@ -1625,8 +1625,8 @@
 
   .rk-rack-actions {
     display: grid;
-    grid-template-columns: 1fr 1.1fr 1.35fr;
-    gap: 5px;
+    grid-template-columns: 0.92fr 0.72fr 1.08fr 1.24fr;
+    gap: 4px;
   }
 
   .rk-rack-actions .mg-btn {

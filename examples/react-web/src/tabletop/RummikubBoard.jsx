@@ -126,6 +126,7 @@ export function RummikubBoard({
   const [soundOn, setSoundOn] = useState(true);
   const [smartHint, setSmartHint] = useState('');
   const [ghostDrag, setGhostDrag] = useState(null);
+  const [historyStack, setHistoryStack] = useState([]);
   const prevSeqRef = useRef(G.actionSeq ?? 0);
   const timeoutClaimedRef = useRef(false);
   const pointerDragRef = useRef(null);
@@ -139,6 +140,7 @@ export function RummikubBoard({
     setSelectedHandIds(new Set());
     setSelectedTableItem(null);
     setSmartHint('');
+    setHistoryStack([]);
   }, [G.table, me?.hand, ctx.turn, G.started]);
 
   const currentDeadline =
@@ -248,6 +250,7 @@ export function RummikubBoard({
         const res = analyzeMeld(merged);
         nextTable[targetGroupIdx] = res ? res.sorted : merged;
       }
+      pushUndoSnapshot();
       setDraftTable(nextTable.filter((g) => g.length > 0));
       setRackSlots(nextSlots);
       setSelectedHandIds(new Set());
@@ -272,6 +275,7 @@ export function RummikubBoard({
         const res = analyzeMeld(merged);
         nextTable[targetGroupIdx] = res ? res.sorted : merged;
       }
+      pushUndoSnapshot();
       setDraftTable(nextTable.filter((g) => g.length > 0));
       setSelectedTableItem(null);
       if (soundOn) playTileSound('place');
@@ -284,13 +288,17 @@ export function RummikubBoard({
     const activePayload = payloadOverride ?? dragPayload;
     if (!activePayload) return;
     if (activePayload.source === 'rack') {
-      swapRackSlots(activePayload.slotIdx, slotIdx);
+      if (activePayload.slotIdx !== slotIdx) {
+        pushUndoSnapshot();
+        swapRackSlots(activePayload.slotIdx, slotIdx);
+      }
     } else if (activePayload.source === 'table' && isMyTurn) {
       const { groupIdx, tile } = activePayload;
       if (!me.hand.some((t) => t.id === tile.id)) {
         setDragPayload(null);
         return;
       }
+      pushUndoSnapshot();
       const nextTable = draftTable
         .map((g, idx) =>
           idx === groupIdx ? g.filter((t) => t.id !== tile.id) : g,
@@ -420,11 +428,33 @@ export function RummikubBoard({
     };
   }, []);
 
+  function pushUndoSnapshot(prevTable = draftTable, prevRack = rackSlots) {
+    setHistoryStack((prev) => [
+      ...prev,
+      {
+        draftTable: prevTable.map((g) => [...g]),
+        rackSlots: [...prevRack],
+      },
+    ]);
+  }
+
+  function undoLastStep() {
+    if (historyStack.length === 0) return;
+    const last = historyStack[historyStack.length - 1];
+    setHistoryStack((prev) => prev.slice(0, -1));
+    setDraftTable(last.draftTable);
+    setRackSlots(last.rackSlots);
+    setSelectedHandIds(new Set());
+    setSelectedTableItem(null);
+    setSmartHint('');
+  }
+
   function runSmartArrange() {
     if (!isMyTurn) return;
     const res = smartArrangePlay(rackSlots, draftTable, Boolean(me?.brokenIce));
     setSmartHint(res.message);
     if (res.playedCount > 0) {
+      pushUndoSnapshot();
       setDraftTable(res.nextTable);
       setRackSlots(res.remainingHand);
       setSelectedHandIds(new Set());
@@ -440,6 +470,7 @@ export function RummikubBoard({
     setSelectedHandIds(new Set());
     setSelectedTableItem(null);
     setSmartHint('');
+    setHistoryStack([]);
   }
 
   function handleSlotClick(tile) {
@@ -465,6 +496,7 @@ export function RummikubBoard({
   function placeSelectedInto(targetGroupIdx) {
     if (!isMyTurn) return;
     if (selectedHandIds.size > 0) {
+      pushUndoSnapshot();
       const moving = rackSlots.filter((t) => t && selectedHandIds.has(t.id));
       const nextSlots = rackSlots.filter((t) => t && !selectedHandIds.has(t.id));
       const nextTable = draftTable.map((g) => [...g]);
@@ -484,6 +516,7 @@ export function RummikubBoard({
     }
 
     if (selectedTableItem) {
+      pushUndoSnapshot();
       const { groupIdx, tile } = selectedTableItem;
       let nextTable = draftTable.map((g) => [...g]);
       nextTable[groupIdx] = nextTable[groupIdx].filter((t) => t.id !== tile.id);
@@ -505,6 +538,7 @@ export function RummikubBoard({
     if (!isMyTurn || !selectedTableItem) return;
     const { groupIdx, tile } = selectedTableItem;
     if (!me.hand.some((t) => t.id === tile.id)) return;
+    pushUndoSnapshot();
     const nextTable = draftTable
       .map((g, idx) =>
         idx === groupIdx ? g.filter((t) => t.id !== tile.id) : g,
@@ -768,6 +802,15 @@ export function RummikubBoard({
                 onClick={resetDraft}
               >
                 重置本回合
+              </button>
+              <button
+                type="button"
+                className="mg-btn"
+                disabled={historyStack.length === 0}
+                onClick={undoLastStep}
+                title="恢复到上一步操作"
+              >
+                撤销
               </button>
               <button
                 type="button"
