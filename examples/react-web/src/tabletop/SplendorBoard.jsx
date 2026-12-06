@@ -1514,9 +1514,20 @@ function SplendorTable({
               ◆
             </span>
             <strong>
-              <span className="splendor-player-name-text">
-                {name(player.id)}
-                {String(player.id) === String(playerID) ? '·你' : ''}
+              <span className="splendor-player-name-main">
+                <span className="splendor-player-name-text">
+                  {name(player.id)}
+                  {String(player.id) === String(playerID) ? '·你' : ''}
+                </span>
+                {!!G.timeoutCounts?.[player.id] && (
+                  <em
+                    className="splendor-player-timeout-poop"
+                    aria-label={`超时 ${G.timeoutCounts[player.id]} 次`}
+                    title={`超时 ${G.timeoutCounts[player.id]} 次`}
+                  >
+                    {'💩'.repeat(Math.min(5, G.timeoutCounts[player.id]))}
+                  </em>
+                )}
               </span>
               {!ctx.gameover && G.actionDeadlines?.[player.id] && (
                 <MobileClock
@@ -1596,11 +1607,6 @@ function SplendorTable({
                 />
               )}
             </span>
-            {!!G.timeoutCounts?.[player.id] && (
-              <em aria-label={`超时 ${G.timeoutCounts[player.id]} 次`}>
-                {'💩'.repeat(Math.min(5, G.timeoutCounts[player.id]))}
-              </em>
-            )}
           </button>
         ))}
       </div>

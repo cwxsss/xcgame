@@ -3463,6 +3463,28 @@
   white-space: nowrap;
 }
 
+.splendor-player-name-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.splendor-player-timeout-poop {
+  flex: 0 0 auto;
+  font-style: normal;
+  font-size: 11px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+@media (max-width: 620px) {
+  .splendor-player-timeout-poop {
+    font-size: 8.5px;
+  }
+}
+
 .splendor-mobile-clock.is-compact {
   flex: 0 0 auto;
   min-width: 0;
