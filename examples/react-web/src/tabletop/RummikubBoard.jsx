@@ -182,6 +182,103 @@ export function RummikubBoard({
     prevSeqRef.current = seq;
   }, [G.actionSeq, G.lastAction, soundOn]);
 
+  useEffect(() => {
+    function detectTarget(x, y) {
+      const el = document.elementFromPoint(x, y);
+      if (!el) return null;
+      const meldEl = el.closest('[data-drop-meld]');
+      if (meldEl) {
+        return { kind: 'meld', groupIdx: Number(meldEl.dataset.dropMeld) };
+      }
+      const bufEl = el.closest('[data-drop-buffer]');
+      if (bufEl) {
+        const raw = bufEl.dataset.dropBuffer;
+        return { kind: 'buffer', bufIdx: raw === 'new' ? 'new' : Number(raw) };
+      }
+      const rackEl = el.closest('[data-drop-rack]');
+      if (rackEl) {
+        return { kind: 'rack', slotIdx: Number(rackEl.dataset.dropRack) };
+      }
+      const tableEl = el.closest('[data-drop-table]');
+      if (tableEl) {
+        return { kind: 'table' };
+      }
+      return null;
+    }
+
+    function onPointerMove(e) {
+      const d = pointerDragRef.current;
+      if (!d) return;
+      const dist = Math.hypot(e.clientX - d.startX, e.clientY - d.startY);
+      if (!d.active) {
+        if (dist < 8) return;
+        d.active = true;
+        setDragPayload(d.payload);
+      }
+      const handlers = dropHandlersRef.current;
+      const count =
+        d.payload.source === 'rack' &&
+        handlers?.selectedHandIds?.has(d.payload.tile.id) &&
+        handlers.selectedHandIds.size > 1
+          ? handlers.selectedHandIds.size
+          : 1;
+      setGhostDrag({
+        tile: d.payload.tile,
+        count,
+        x: e.clientX,
+        y: e.clientY,
+      });
+
+      const target = detectTarget(e.clientX, e.clientY);
+      if (target?.kind === 'meld') {
+        setDragOverTarget(target.groupIdx);
+      } else if (target?.kind === 'buffer') {
+        setDragOverTarget(`buf:${target.bufIdx}`);
+      } else if (target?.kind === 'table') {
+        setDragOverTarget('table');
+      } else {
+        setDragOverTarget(null);
+      }
+    }
+
+    function onPointerUp(e) {
+      const d = pointerDragRef.current;
+      if (!d) return;
+      pointerDragRef.current = null;
+      if (d.active) {
+        suppressClickRef.current = true;
+        window.setTimeout(() => {
+          suppressClickRef.current = false;
+        }, 120);
+        const target = detectTarget(e.clientX, e.clientY);
+        const handlers = dropHandlersRef.current;
+        if (target && handlers) {
+          if (target.kind === 'meld') {
+            handlers.handleDropToTable(target.groupIdx, d.payload);
+          } else if (target.kind === 'buffer') {
+            handlers.handleDropToBuffer(target.bufIdx, d.payload);
+          } else if (target.kind === 'table') {
+            handlers.handleDropToTable('new', d.payload);
+          } else if (target.kind === 'rack') {
+            handlers.handleDropToRackSlot(target.slotIdx, d.payload);
+          }
+        }
+      }
+      setGhostDrag(null);
+      setDragPayload(null);
+      setDragOverTarget(null);
+    }
+
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
+    window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointercancel', onPointerUp);
+    return () => {
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerUp);
+    };
+  }, []);
+
   const secLeft =
     endsAt != null && !ctx.gameover
       ? Math.min(G.actionSeconds ?? 60, Math.max(0, Math.ceil((endsAt - now) / 1000)))
@@ -482,103 +579,6 @@ export function RummikubBoard({
       active: false,
     };
   }
-
-  useEffect(() => {
-    function detectTarget(x, y) {
-      const el = document.elementFromPoint(x, y);
-      if (!el) return null;
-      const meldEl = el.closest('[data-drop-meld]');
-      if (meldEl) {
-        return { kind: 'meld', groupIdx: Number(meldEl.dataset.dropMeld) };
-      }
-      const bufEl = el.closest('[data-drop-buffer]');
-      if (bufEl) {
-        const raw = bufEl.dataset.dropBuffer;
-        return { kind: 'buffer', bufIdx: raw === 'new' ? 'new' : Number(raw) };
-      }
-      const rackEl = el.closest('[data-drop-rack]');
-      if (rackEl) {
-        return { kind: 'rack', slotIdx: Number(rackEl.dataset.dropRack) };
-      }
-      const tableEl = el.closest('[data-drop-table]');
-      if (tableEl) {
-        return { kind: 'table' };
-      }
-      return null;
-    }
-
-    function onPointerMove(e) {
-      const d = pointerDragRef.current;
-      if (!d) return;
-      const dist = Math.hypot(e.clientX - d.startX, e.clientY - d.startY);
-      if (!d.active) {
-        if (dist < 8) return;
-        d.active = true;
-        setDragPayload(d.payload);
-      }
-      const handlers = dropHandlersRef.current;
-      const count =
-        d.payload.source === 'rack' &&
-        handlers?.selectedHandIds?.has(d.payload.tile.id) &&
-        handlers.selectedHandIds.size > 1
-          ? handlers.selectedHandIds.size
-          : 1;
-      setGhostDrag({
-        tile: d.payload.tile,
-        count,
-        x: e.clientX,
-        y: e.clientY,
-      });
-
-      const target = detectTarget(e.clientX, e.clientY);
-      if (target?.kind === 'meld') {
-        setDragOverTarget(target.groupIdx);
-      } else if (target?.kind === 'buffer') {
-        setDragOverTarget(`buf:${target.bufIdx}`);
-      } else if (target?.kind === 'table') {
-        setDragOverTarget('table');
-      } else {
-        setDragOverTarget(null);
-      }
-    }
-
-    function onPointerUp(e) {
-      const d = pointerDragRef.current;
-      if (!d) return;
-      pointerDragRef.current = null;
-      if (d.active) {
-        suppressClickRef.current = true;
-        window.setTimeout(() => {
-          suppressClickRef.current = false;
-        }, 120);
-        const target = detectTarget(e.clientX, e.clientY);
-        const handlers = dropHandlersRef.current;
-        if (target && handlers) {
-          if (target.kind === 'meld') {
-            handlers.handleDropToTable(target.groupIdx, d.payload);
-          } else if (target.kind === 'buffer') {
-            handlers.handleDropToBuffer(target.bufIdx, d.payload);
-          } else if (target.kind === 'table') {
-            handlers.handleDropToTable('new', d.payload);
-          } else if (target.kind === 'rack') {
-            handlers.handleDropToRackSlot(target.slotIdx, d.payload);
-          }
-        }
-      }
-      setGhostDrag(null);
-      setDragPayload(null);
-      setDragOverTarget(null);
-    }
-
-    window.addEventListener('pointermove', onPointerMove, { passive: true });
-    window.addEventListener('pointerup', onPointerUp);
-    window.addEventListener('pointercancel', onPointerUp);
-    return () => {
-      window.removeEventListener('pointermove', onPointerMove);
-      window.removeEventListener('pointerup', onPointerUp);
-      window.removeEventListener('pointercancel', onPointerUp);
-    };
-  }, []);
 
   function pushUndoSnapshot(
     prevTable = draftTable,
