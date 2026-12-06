@@ -1210,15 +1210,16 @@ a {
 
   body.tt-in-game .tt-main {
     padding-top: 6px;
+    padding-bottom: calc(58px + env(safe-area-inset-bottom, 0px));
   }
 
   body.tt-in-game .tt-floating-menu-btn {
     position: fixed;
-    right: max(16px, env(safe-area-inset-right, 0px));
-    bottom: calc(max(16px, env(safe-area-inset-bottom, 0px)) + 56px);
+    left: max(12px, env(safe-area-inset-left, 0px));
+    bottom: max(10px, env(safe-area-inset-bottom, 0px));
     z-index: 40;
-    width: 42px;
-    height: 42px;
+    width: 40px;
+    height: 40px;
     border-radius: 50%;
     border: 1px solid rgba(20, 60, 53, 0.18);
     background: rgba(255, 253, 248, 0.94);

@@ -54,14 +54,12 @@ function TileButton({
   onClick,
   disabled,
   inTable = false,
-  draggable = false,
-  onDragStart,
+  onPointerDown,
 }) {
   return (
     <button
       type="button"
-      draggable={draggable}
-      onDragStart={onDragStart}
+      onPointerDown={onPointerDown}
       className={`rk-tile-3d is-${tile.color}${selected ? ' is-selected' : ''}${inTable ? ' is-table' : ''}`}
       disabled={disabled}
       onClick={onClick}
@@ -128,8 +126,12 @@ export function RummikubBoard({
   const [now, setNow] = useState(Date.now);
   const [soundOn, setSoundOn] = useState(true);
   const [smartHint, setSmartHint] = useState('');
+  const [ghostDrag, setGhostDrag] = useState(null);
   const prevSeqRef = useRef(G.actionSeq ?? 0);
   const timeoutClaimedRef = useRef(false);
+  const pointerDragRef = useRef(null);
+  const suppressClickRef = useRef(false);
+  const dropHandlersRef = useRef(null);
 
   useEffect(() => {
     setDraftTable(G.table ?? []);
@@ -227,17 +229,16 @@ export function RummikubBoard({
     });
   }
 
-  function handleDropToTable(targetGroupIdx) {
-    if (!isMyTurn || !dragPayload) return;
-    if (dragPayload.source === 'rack') {
+  function handleDropToTable(targetGroupIdx, payloadOverride) {
+    const activePayload = payloadOverride ?? dragPayload;
+    if (!isMyTurn || !activePayload) return;
+    if (activePayload.source === 'rack') {
       const batch =
-        selectedHandIds.has(dragPayload.tile.id) && selectedHandIds.size > 1
+        selectedHandIds.has(activePayload.tile.id) && selectedHandIds.size > 1
           ? rackSlots.filter((t) => t && selectedHandIds.has(t.id))
-          : [dragPayload.tile];
+          : [activePayload.tile];
       const batchIdSet = new Set(batch.map((t) => t.id));
-      const nextSlots = rackSlots.map((t) =>
-        t && batchIdSet.has(t.id) ? null : t,
-      );
+      const nextSlots = rackSlots.filter((t) => t && !batchIdSet.has(t.id));
       const nextTable = draftTable.map((g) => [...g]);
       if (targetGroupIdx === 'new') {
         const res = analyzeMeld(batch);
@@ -252,8 +253,8 @@ export function RummikubBoard({
       setRackSlots(nextSlots);
       setSelectedHandIds(new Set());
       if (soundOn) playTileSound('place');
-    } else if (dragPayload.source === 'table') {
-      const { groupIdx, tile } = dragPayload;
+    } else if (activePayload.source === 'table') {
+      const { groupIdx, tile } = activePayload;
       if (groupIdx === targetGroupIdx) return;
       if (!me.brokenIce && groupIdx < G.table.length) return;
       if (
@@ -280,12 +281,13 @@ export function RummikubBoard({
     setDragOverTarget(null);
   }
 
-  function handleDropToRackSlot(slotIdx) {
-    if (!dragPayload) return;
-    if (dragPayload.source === 'rack') {
-      swapRackSlots(dragPayload.slotIdx, slotIdx);
-    } else if (dragPayload.source === 'table' && isMyTurn) {
-      const { groupIdx, tile } = dragPayload;
+  function handleDropToRackSlot(slotIdx, payloadOverride) {
+    const activePayload = payloadOverride ?? dragPayload;
+    if (!activePayload) return;
+    if (activePayload.source === 'rack') {
+      swapRackSlots(activePayload.slotIdx, slotIdx);
+    } else if (activePayload.source === 'table' && isMyTurn) {
+      const { groupIdx, tile } = activePayload;
       if (!me.hand.some((t) => t.id === tile.id)) {
         setDragPayload(null);
         return;
@@ -312,6 +314,113 @@ export function RummikubBoard({
     setDragOverTarget(null);
   }
 
+  dropHandlersRef.current = {
+    handleDropToTable,
+    handleDropToRackSlot,
+    isMyTurn,
+    brokenIce: Boolean(me?.brokenIce),
+    tableLen: G.table.length,
+    selectedHandIds,
+  };
+
+  function startPointerDrag(e, payload) {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    pointerDragRef.current = {
+      payload,
+      startX: e.clientX,
+      startY: e.clientY,
+      active: false,
+    };
+  }
+
+  useEffect(() => {
+    function detectTarget(x, y) {
+      const el = document.elementFromPoint(x, y);
+      if (!el) return null;
+      const meldEl = el.closest('[data-drop-meld]');
+      if (meldEl) {
+        return { kind: 'meld', groupIdx: Number(meldEl.dataset.dropMeld) };
+      }
+      const rackEl = el.closest('[data-drop-rack]');
+      if (rackEl) {
+        return { kind: 'rack', slotIdx: Number(rackEl.dataset.dropRack) };
+      }
+      const tableEl = el.closest('[data-drop-table]');
+      if (tableEl) {
+        return { kind: 'table' };
+      }
+      return null;
+    }
+
+    function onPointerMove(e) {
+      const d = pointerDragRef.current;
+      if (!d) return;
+      const dist = Math.hypot(e.clientX - d.startX, e.clientY - d.startY);
+      if (!d.active) {
+        if (dist < 8) return;
+        d.active = true;
+        setDragPayload(d.payload);
+      }
+      const handlers = dropHandlersRef.current;
+      const count =
+        d.payload.source === 'rack' &&
+        handlers?.selectedHandIds?.has(d.payload.tile.id) &&
+        handlers.selectedHandIds.size > 1
+          ? handlers.selectedHandIds.size
+          : 1;
+      setGhostDrag({
+        tile: d.payload.tile,
+        count,
+        x: e.clientX,
+        y: e.clientY,
+      });
+
+      const target = detectTarget(e.clientX, e.clientY);
+      if (target?.kind === 'meld') {
+        setDragOverTarget(target.groupIdx);
+      } else if (target?.kind === 'table') {
+        setDragOverTarget('table');
+      } else {
+        setDragOverTarget(null);
+      }
+    }
+
+    function onPointerUp(e) {
+      const d = pointerDragRef.current;
+      if (!d) return;
+      pointerDragRef.current = null;
+      if (d.active) {
+        suppressClickRef.current = true;
+        window.setTimeout(() => {
+          suppressClickRef.current = false;
+        }, 120);
+        const target = detectTarget(e.clientX, e.clientY);
+        const handlers = dropHandlersRef.current;
+        if (target && handlers) {
+          if (target.kind === 'meld') {
+            handlers.handleDropToTable(target.groupIdx, d.payload);
+          } else if (target.kind === 'table') {
+            handlers.handleDropToTable('new', d.payload);
+          } else if (target.kind === 'rack') {
+            handlers.handleDropToRackSlot(target.slotIdx, d.payload);
+          }
+        }
+      }
+      setGhostDrag(null);
+      setDragPayload(null);
+      setDragOverTarget(null);
+    }
+
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
+    window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointercancel', onPointerUp);
+    return () => {
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerUp);
+    };
+  }, []);
+
   function runSmartArrange() {
     if (!isMyTurn) return;
     const res = smartArrangePlay(rackSlots, draftTable, Boolean(me?.brokenIce));
@@ -335,7 +444,7 @@ export function RummikubBoard({
   }
 
   function handleSlotClick(tile) {
-    if (!isMyTurn || !tile) return;
+    if (suppressClickRef.current || !isMyTurn || !tile) return;
     setSelectedTableItem(null);
     setSelectedHandIds((prev) => {
       const next = new Set(prev);
@@ -346,7 +455,7 @@ export function RummikubBoard({
   }
 
   function pickFromTable(groupIdx, tile) {
-    if (!isMyTurn) return;
+    if (suppressClickRef.current || !isMyTurn) return;
     if (!me.brokenIce && groupIdx < G.table.length) return;
     setSelectedHandIds(new Set());
     setSelectedTableItem((prev) =>
@@ -490,18 +599,7 @@ export function RummikubBoard({
       <section
         className={`rk-felt-table${dragOverTarget === 'table' ? ' is-drag-over' : ''}`}
         aria-label="公共牌桌"
-        onDragOver={(e) => {
-          if (!isMyTurn || !dragPayload) return;
-          e.preventDefault();
-          setDragOverTarget('table');
-        }}
-        onDragLeave={() => {
-          if (dragOverTarget === 'table') setDragOverTarget(null);
-        }}
-        onDrop={(e) => {
-          e.preventDefault();
-          handleDropToTable('new');
-        }}
+        data-drop-table="new"
       >
         <div className="rk-felt-header">
           <span className="rk-felt-title">
@@ -566,21 +664,8 @@ export function RummikubBoard({
             return (
               <div
                 key={gIdx}
+                data-drop-meld={locked ? undefined : gIdx}
                 className={`rk-meld-box${valid ? ' is-valid' : ' is-invalid'}${locked ? ' is-locked' : ''}${dragOverTarget === gIdx ? ' is-drag-over' : ''}`}
-                onDragOver={(e) => {
-                  if (!isMyTurn || !dragPayload || locked) return;
-                  e.preventDefault();
-                  e.stopPropagation();
-                  setDragOverTarget(gIdx);
-                }}
-                onDragLeave={() => {
-                  if (dragOverTarget === gIdx) setDragOverTarget(null);
-                }}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  handleDropToTable(gIdx);
-                }}
               >
                 <div className="rk-meld-tiles">
                   {group.map((tile) => (
@@ -588,9 +673,15 @@ export function RummikubBoard({
                       key={tile.id}
                       tile={tile}
                       inTable
-                      draggable={isMyTurn && !locked}
-                      onDragStart={() =>
-                        setDragPayload({ source: 'table', groupIdx: gIdx, tile })
+                      onPointerDown={
+                        isMyTurn && !locked
+                          ? (e) =>
+                              startPointerDrag(e, {
+                                source: 'table',
+                                groupIdx: gIdx,
+                                tile,
+                              })
+                          : undefined
                       }
                       selected={selectedTableItem?.tile.id === tile.id}
                       disabled={!isMyTurn || locked}
@@ -696,38 +787,20 @@ export function RummikubBoard({
           )}
         </div>
 
-        <div
-          className="rk-rack-rows"
-          onDragOver={(e) => {
-            if (!dragPayload) return;
-            e.preventDefault();
-          }}
-          onDrop={(e) => {
-            if (e.target === e.currentTarget) {
-              e.preventDefault();
-              handleDropToRackSlot(rackSlots.length);
-            }
-          }}
-        >
+        <div className="rk-rack-rows" data-drop-rack={rackSlots.length}>
           <div className="rk-rack-row-ledge rk-rack-compact-grid">
             {rackSlots.map((tile, slotIdx) => {
               const isPlaySel = tile && selectedHandIds.has(tile.id);
               return (
                 <div
                   key={tile.id}
+                  data-drop-rack={slotIdx}
                   className="rk-rack-slot has-tile"
-                  onDragOver={(e) => e.preventDefault()}
-                  onDrop={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    handleDropToRackSlot(slotIdx);
-                  }}
                 >
                   <TileButton
                     tile={tile}
-                    draggable
-                    onDragStart={() =>
-                      setDragPayload({ source: 'rack', slotIdx, tile })
+                    onPointerDown={(e) =>
+                      startPointerDrag(e, { source: 'rack', slotIdx, tile })
                     }
                     selected={isPlaySel}
                     onClick={() => handleSlotClick(tile)}
@@ -738,6 +811,23 @@ export function RummikubBoard({
           </div>
         </div>
       </section>
+      {ghostDrag && (
+        <div
+          className="rk-drag-ghost"
+          style={{ left: ghostDrag.x, top: ghostDrag.y }}
+          aria-hidden="true"
+        >
+          <span className={`rk-tile-3d is-${ghostDrag.tile.color}`}>
+            <span className="rk-tile-num">
+              {ghostDrag.tile.joker ? '☺' : ghostDrag.tile.num}
+            </span>
+            <i className="rk-tile-dot" aria-hidden="true" />
+          </span>
+          {ghostDrag.count > 1 && (
+            <em className="rk-drag-ghost-badge">×{ghostDrag.count}</em>
+          )}
+        </div>
+      )}
     </div>
   );
 }
