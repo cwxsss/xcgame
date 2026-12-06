@@ -1,5 +1,6 @@
 import { ActivePlayers, INVALID_MOVE, TurnOrder } from 'boardgame.io/core';
 import { buildLobbyMoves } from './lobby-moves';
+import { actionClockView, updateClocks } from './action-clock';
 
 export const TILE_COLORS = ['red', 'blue', 'black', 'orange'];
 
@@ -24,7 +25,6 @@ export function analyzeMeld(tiles) {
   const normals = tiles.filter((t) => !t.joker);
   if (normals.length === 0) return null;
 
-  // 1. 尝试群组（3~4张，点数相同，颜色不重复）
   if (tiles.length <= 4) {
     const num = normals[0].num;
     const sameNum = normals.every((t) => t.num === num);
@@ -37,7 +37,6 @@ export function analyzeMeld(tiles) {
     }
   }
 
-  // 2. 尝试顺子（同色，连续数字，3~13张）
   if (tiles.length <= 13) {
     const color = normals[0].color;
     const sameColor = normals.every((t) => t.color === color);
@@ -92,10 +91,153 @@ export function sortHand(hand, mode = 'color') {
   );
 }
 
-function nextStepDeadline(G) {
-  const sec = G.stepSeconds ?? 60;
-  return sec > 0 ? Date.now() + sec * 1000 : null;
+function updateRummikubActionClocks({ G, ctx }) {
+  const finished = G.finished === true || Boolean(G.winners);
+  const unlimited = G.actionSeconds === 0;
+  const playerID = ctx.currentPlayer;
+  return updateClocks(G, {
+    label: finished || unlimited ? null : '回合操作',
+    seats:
+      finished ||
+      unlimited ||
+      playerID == null ||
+      G.afkPlayers?.includes(String(playerID))
+        ? []
+        : [playerID],
+    key: [ctx.turn, playerID, finished].join(':'),
+  });
 }
+
+function markRummikubTimeout(G, playerID) {
+  const clocks = G.actionClocks;
+  const deadline = clocks?.deadlines?.[playerID];
+  if (!deadline || deadline > Date.now() || clocks.marked?.includes(playerID)) {
+    return false;
+  }
+  G.timeoutCounts = { ...(G.timeoutCounts ?? {}) };
+  G.totalTimeouts = { ...(G.totalTimeouts ?? {}) };
+  G.afkPlayers ??= [];
+  G.timeoutCounts[playerID] = Math.min(5, (G.timeoutCounts[playerID] ?? 0) + 1);
+  G.totalTimeouts[playerID] = (G.totalTimeouts[playerID] ?? 0) + 1;
+  G.actionClocks = {
+    ...clocks,
+    marked: [...new Set([...(clocks.marked ?? []), playerID])],
+  };
+  return true;
+}
+
+function timeoutTurn({ G, ctx, events, playerID }) {
+  const pid = String(playerID);
+  if (String(ctx.currentPlayer) !== pid) return INVALID_MOVE;
+  if (!markRummikubTimeout(G, pid)) return INVALID_MOVE;
+
+  const player = G.players[Number(pid)];
+  if (player && G.pool.length > 0) {
+    const drawn = G.pool.pop();
+    player.hand = sortHand([...player.hand, drawn], 'color');
+  }
+  const removePlayer = (G.timeoutCounts[pid] ?? 0) >= 3;
+  if (removePlayer) {
+    G.afkPlayers = [...new Set([...(G.afkPlayers ?? []), pid])];
+    G.lastAction = `座位${Number(pid) + 1} 连续超时 3 次，已移出对局`;
+  } else {
+    G.lastAction = `座位${Number(pid) + 1} 操作超时，自动摸 1 张牌`;
+  }
+  G.actionSeq = (G.actionSeq ?? 0) + 1;
+
+  if (removePlayer && ctx.playOrder.length <= 2) {
+    const remaining = G.players.filter((p) => !G.afkPlayers.includes(p.id));
+    G.winners = remaining.map((p) => p.id);
+    G.finished = true;
+    return;
+  }
+  if (removePlayer) {
+    events.pass({ remove: true });
+  } else {
+    events.endTurn();
+  }
+}
+
+const playMoves = {
+  commitPlay({ G, playerID, events }, nextTable, nextHandIds) {
+    if (G.winners || G.finished) return INVALID_MOVE;
+    const pid = String(playerID);
+    const player = G.players[Number(pid)];
+    if (!player || !Array.isArray(nextTable) || !Array.isArray(nextHandIds))
+      return INVALID_MOVE;
+
+    const oldAll = [...G.table.flat(), ...player.hand];
+    const oldMap = new Map(oldAll.map((t) => [t.id, t]));
+    const newTableFlat = nextTable.flat();
+    const newIds = [...newTableFlat.map((t) => t.id), ...nextHandIds];
+    if (newIds.length !== oldAll.length) return INVALID_MOVE;
+    const seen = new Set();
+    for (const id of newIds) {
+      if (!oldMap.has(id) || seen.has(id)) return INVALID_MOVE;
+      seen.add(id);
+    }
+
+    if (nextHandIds.length >= player.hand.length) return INVALID_MOVE;
+
+    const cleanTable = nextTable.filter((g) => g.length > 0);
+    const analyzedGroups = [];
+    for (const group of cleanTable) {
+      const mapped = group.map((t) => oldMap.get(t.id));
+      const res = analyzeMeld(mapped);
+      if (!res) return INVALID_MOVE;
+      analyzedGroups.push(res);
+    }
+
+    if (!player.brokenIce) {
+      if (cleanTable.length < G.table.length) return INVALID_MOVE;
+      for (let i = 0; i < G.table.length; i++) {
+        const origIds = G.table[i].map((t) => t.id).join(',');
+        const curIds = (cleanTable[i] ?? []).map((t) => t.id).join(',');
+        if (origIds !== curIds) return INVALID_MOVE;
+      }
+      let newMeldsScore = 0;
+      for (let i = G.table.length; i < analyzedGroups.length; i++) {
+        newMeldsScore += analyzedGroups[i].score;
+      }
+      if (newMeldsScore < 30) return INVALID_MOVE;
+      player.brokenIce = true;
+    }
+
+    G.timeoutCounts = { ...(G.timeoutCounts ?? {}), [pid]: 0 };
+    G.table = analyzedGroups.map((r) => r.sorted);
+    const playedCount = player.hand.length - nextHandIds.length;
+    player.hand = sortHand(
+      nextHandIds.map((id) => oldMap.get(id)),
+      'color',
+    );
+    G.lastAction = `座位${Number(pid) + 1} 打出了 ${playedCount} 张牌`;
+    G.actionSeq = (G.actionSeq ?? 0) + 1;
+
+    if (player.hand.length === 0) {
+      G.winners = [pid];
+      G.finished = true;
+      G.lastAction = `座位${Number(pid) + 1} 清空手牌获胜！`;
+      return;
+    }
+    events.endTurn();
+  },
+
+  drawTile({ G, playerID, events }) {
+    if (G.winners || G.finished) return INVALID_MOVE;
+    const pid = String(playerID);
+    const player = G.players[Number(pid)];
+    G.timeoutCounts = { ...(G.timeoutCounts ?? {}), [pid]: 0 };
+    if (G.pool.length > 0) {
+      const drawn = G.pool.pop();
+      player.hand = sortHand([...player.hand, drawn], 'color');
+      G.lastAction = `座位${Number(pid) + 1} 摸了 1 张牌`;
+    } else {
+      G.lastAction = `座位${Number(pid) + 1} 跳过（牌堆已空）`;
+    }
+    G.actionSeq = (G.actionSeq ?? 0) + 1;
+    events.endTurn();
+  },
+};
 
 export const Rummikub = {
   name: 'rummikub',
@@ -106,8 +248,11 @@ export const Rummikub = {
     return {
       started: false,
       ready: Array(ctx.numPlayers).fill(false),
-      stepSeconds: 60,
-      turnDeadlineAt: null,
+      actionSeconds: 60,
+      timeoutCounts: {},
+      totalTimeouts: {},
+      afkPlayers: [],
+      finished: false,
       pool: [],
       table: [],
       players: Array.from({ length: ctx.numPlayers }, (_, i) => ({
@@ -134,7 +279,8 @@ export const Rummikub = {
           move({ G, playerID }, sec) {
             if (String(playerID) !== '0' || G.started) return INVALID_MOVE;
             if (![0, 30, 60, 90].includes(sec)) return INVALID_MOVE;
-            G.stepSeconds = sec;
+            G.actionSeconds = sec;
+            G.resetActionClocks = true;
           },
         },
         startGame: {
@@ -150,7 +296,10 @@ export const Rummikub = {
             G.pool = pool;
             G.table = [];
             G.started = true;
-            G.turnDeadlineAt = nextStepDeadline(G);
+            G.finished = false;
+            G.timeoutCounts = {};
+            G.totalTimeouts = {};
+            G.afkPlayers = [];
             G.lastAction = '游戏开始，每人已摸 14 张牌（破冰需 ≥30 分）';
             G.actionSeq = (G.actionSeq ?? 0) + 1;
             events.endPhase();
@@ -159,110 +308,31 @@ export const Rummikub = {
       },
     },
     play: {
-      turn: { order: TurnOrder.RESET },
+      turn: {
+        order: TurnOrder.RESET,
+        onBegin: updateRummikubActionClocks,
+        onMove: updateRummikubActionClocks,
+      },
       moves: {
-        commitPlay: {
-          client: false,
-          move({ G, playerID, events }, nextTable, nextHandIds) {
-            if (G.winners) return INVALID_MOVE;
-            const pid = String(playerID);
-            const player = G.players[Number(pid)];
-            if (!player || !Array.isArray(nextTable) || !Array.isArray(nextHandIds))
-              return INVALID_MOVE;
-
-            const oldAll = [...G.table.flat(), ...player.hand];
-            const oldMap = new Map(oldAll.map((t) => [t.id, t]));
-            const newTableFlat = nextTable.flat();
-            const newIds = [...newTableFlat.map((t) => t.id), ...nextHandIds];
-            if (newIds.length !== oldAll.length) return INVALID_MOVE;
-            const seen = new Set();
-            for (const id of newIds) {
-              if (!oldMap.has(id) || seen.has(id)) return INVALID_MOVE;
-              seen.add(id);
-            }
-
-            if (nextHandIds.length >= player.hand.length) return INVALID_MOVE;
-
-            const cleanTable = nextTable.filter((g) => g.length > 0);
-            const analyzedGroups = [];
-            for (const group of cleanTable) {
-              const mapped = group.map((t) => oldMap.get(t.id));
-              const res = analyzeMeld(mapped);
-              if (!res) return INVALID_MOVE;
-              analyzedGroups.push(res);
-            }
-
-            if (!player.brokenIce) {
-              if (cleanTable.length < G.table.length) return INVALID_MOVE;
-              for (let i = 0; i < G.table.length; i++) {
-                const origIds = G.table[i].map((t) => t.id).join(',');
-                const curIds = (cleanTable[i] ?? []).map((t) => t.id).join(',');
-                if (origIds !== curIds) return INVALID_MOVE;
-              }
-              let newMeldsScore = 0;
-              for (let i = G.table.length; i < analyzedGroups.length; i++) {
-                newMeldsScore += analyzedGroups[i].score;
-              }
-              if (newMeldsScore < 30) return INVALID_MOVE;
-              player.brokenIce = true;
-            }
-
-            G.table = analyzedGroups.map((r) => r.sorted);
-            const playedCount = player.hand.length - nextHandIds.length;
-            player.hand = sortHand(
-              nextHandIds.map((id) => oldMap.get(id)),
-              'color',
-            );
-            G.lastAction = `座位${Number(pid) + 1} 打出了 ${playedCount} 张牌`;
-            G.actionSeq = (G.actionSeq ?? 0) + 1;
-
-            if (player.hand.length === 0) {
-              G.winners = [pid];
-              G.turnDeadlineAt = null;
-              G.lastAction = `座位${Number(pid) + 1} 清空手牌获胜！`;
-              return;
-            }
-            G.turnDeadlineAt = nextStepDeadline(G);
-            events.endTurn();
-          },
-        },
-        drawTile: {
-          client: false,
-          move({ G, playerID, events }) {
-            if (G.winners) return INVALID_MOVE;
-            const pid = String(playerID);
-            const player = G.players[Number(pid)];
-            if (G.pool.length > 0) {
-              const drawn = G.pool.pop();
-              player.hand = sortHand([...player.hand, drawn], 'color');
-              G.lastAction = `座位${Number(pid) + 1} 摸了 1 张牌`;
-            } else {
-              G.lastAction = `座位${Number(pid) + 1} 跳过（牌堆已空）`;
-            }
-            G.actionSeq = (G.actionSeq ?? 0) + 1;
-            G.turnDeadlineAt = nextStepDeadline(G);
-            events.endTurn();
-          },
-        },
-        timeoutDraw: {
+        ...Object.fromEntries(
+          Object.entries(playMoves).map(([name, move]) => [
+            name,
+            {
+              client: false,
+              move(context, ...args) {
+                const { G, playerID } = context;
+                const deadline = G.actionClocks?.deadlines?.[playerID];
+                if (deadline != null && deadline <= Date.now())
+                  return INVALID_MOVE;
+                return move(context, ...args);
+              },
+            },
+          ]),
+        ),
+        markActionTimeouts: {
           client: false,
           noLimit: true,
-          move({ G, ctx, events }) {
-            if (G.winners || !G.turnDeadlineAt || Date.now() < G.turnDeadlineAt)
-              return INVALID_MOVE;
-            const pid = String(ctx.currentPlayer);
-            const player = G.players[Number(pid)];
-            if (G.pool.length > 0) {
-              const drawn = G.pool.pop();
-              player.hand = sortHand([...player.hand, drawn], 'color');
-              G.lastAction = `座位${Number(pid) + 1} 超时自动摸 1 张牌`;
-            } else {
-              G.lastAction = `座位${Number(pid) + 1} 超时跳过`;
-            }
-            G.actionSeq = (G.actionSeq ?? 0) + 1;
-            G.turnDeadlineAt = nextStepDeadline(G);
-            events.endTurn({ next: String((Number(pid) + 1) % G.players.length) });
-          },
+          move: timeoutTurn,
         },
         restartMatch: {
           client: false,
@@ -277,7 +347,10 @@ export const Rummikub = {
             G.pool = pool;
             G.table = [];
             G.winners = null;
-            G.turnDeadlineAt = nextStepDeadline(G);
+            G.finished = false;
+            G.timeoutCounts = {};
+            G.totalTimeouts = {};
+            G.afkPlayers = [];
             G.lastAction = '新一局开始，每人已摸 14 张牌';
             G.actionSeq = (G.actionSeq ?? 0) + 1;
             events.endTurn({ next: '0' });
@@ -287,13 +360,21 @@ export const Rummikub = {
     },
   },
   endIf({ G }) {
-    if (!G.winners) return;
-    return { winners: G.winners, reason: '率先清空手牌' };
+    if (!G.winners && !G.finished) return;
+    return {
+      winners: G.winners ?? [],
+      reason: G.afkPlayers?.length ? '其他玩家超时移出或率先出完手牌' : '率先清空手牌',
+    };
   },
   playerView({ G, playerID }) {
     const id = String(playerID);
+    const {
+      actionClocks: _actionClocks,
+      resetActionClocks: _resetActionClocks,
+      ...publicState
+    } = G;
     return {
-      ...G,
+      ...publicState,
       poolCount: G.pool?.length ?? 0,
       pool: [],
       players: G.players.map((p) => ({
@@ -301,6 +382,7 @@ export const Rummikub = {
         hand: p.id === id || G.winners ? p.hand : [],
         handCount: p.hand.length,
       })),
+      ...(G.finished || G.winners ? { actionClock: null } : actionClockView(G, playerID)),
     };
   },
 };

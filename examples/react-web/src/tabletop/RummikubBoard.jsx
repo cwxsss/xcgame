@@ -153,13 +153,18 @@ export function RummikubBoard({
     setArrangeFromIdx(null);
   }, [G.table, me?.hand, ctx.turn, G.started, totalSlots]);
 
+  const currentDeadline =
+    !ctx.gameover && ctx.currentPlayer != null
+      ? G.actionDeadlines?.[String(ctx.currentPlayer)]
+      : null;
+  const endsAt = G.actionClock?.endsAt ?? currentDeadline ?? null;
+
   useEffect(() => {
-    if (!G.started || ctx.gameover || !G.turnDeadlineAt) return undefined;
-    timeoutClaimedRef.current = false;
+    if (!G.started || ctx.gameover || !endsAt) return undefined;
     setNow(Date.now());
     const id = window.setInterval(() => setNow(Date.now()), 250);
     return () => window.clearInterval(id);
-  }, [G.started, ctx.gameover, ctx.turn, G.turnDeadlineAt]);
+  }, [G.started, ctx.gameover, ctx.turn, endsAt]);
 
   useEffect(() => {
     const seq = G.actionSeq ?? 0;
@@ -170,25 +175,12 @@ export function RummikubBoard({
   }, [G.actionSeq, G.lastAction, soundOn]);
 
   const secLeft =
-    G.turnDeadlineAt != null && !ctx.gameover
-      ? Math.max(0, Math.ceil((G.turnDeadlineAt - now) / 1000))
+    endsAt != null && !ctx.gameover
+      ? Math.min(G.actionSeconds ?? 60, Math.max(0, Math.ceil((endsAt - now) / 1000)))
       : null;
 
-  useEffect(() => {
-    if (
-      G.started &&
-      !ctx.gameover &&
-      secLeft === 0 &&
-      isConnected &&
-      !timeoutClaimedRef.current
-    ) {
-      timeoutClaimedRef.current = true;
-      moves.timeoutDraw?.();
-    }
-  }, [G.started, ctx.gameover, secLeft, isConnected]);
-
   if (!G.started) {
-    const curStep = G.stepSeconds ?? 60;
+    const curStep = G.actionSeconds ?? 60;
     return (
       <SharedGameLobby
         title="拉密（以色列麻将）"
@@ -425,21 +417,52 @@ export function RummikubBoard({
       <div className="rk-players-grid">
         {G.players.map((p) => {
           const isTurn = !ctx.gameover && String(ctx.currentPlayer) === p.id;
+          const isAfk = G.afkPlayers?.includes(p.id);
+          const poopCount = G.timeoutCounts?.[p.id] ?? 0;
+          const seatDeadline = !ctx.gameover ? G.actionDeadlines?.[p.id] : null;
+          const seatSec =
+            seatDeadline != null
+              ? Math.min(
+                  G.actionSeconds ?? 60,
+                  Math.max(0, Math.ceil((seatDeadline - now) / 1000)),
+                )
+              : null;
           return (
             <div
               key={p.id}
-              className={`rk-player-seat${isTurn ? ' is-current' : ''}${p.id === myId ? ' is-self' : ''}`}
+              className={`rk-player-seat${isTurn ? ' is-current' : ''}${p.id === myId ? ' is-self' : ''}${isAfk ? ' is-afk' : ''}`}
             >
               <div className="rk-seat-top">
-                <strong>
-                  {playerNameFromMatch(matchData, p.id)}
-                  {p.id === myId ? '·你' : ''}
-                </strong>
-                <span className={`rk-ice-tag ${p.brokenIce ? 'is-done' : ''}`}>
-                  {p.brokenIce ? '已破冰' : '未破冰'}
+                <span className="splendor-player-name-main">
+                  <strong className="splendor-player-name-text">
+                    {playerNameFromMatch(matchData, p.id)}
+                    {p.id === myId ? '·你' : ''}
+                  </strong>
+                  {poopCount > 0 && (
+                    <em
+                      className="splendor-player-timeout-poop"
+                      title={`超时 ${poopCount} 次`}
+                      aria-label={`超时 ${poopCount} 次`}
+                    >
+                      {'💩'.repeat(Math.min(5, poopCount))}
+                    </em>
+                  )}
+                </span>
+                {seatSec != null && (
+                  <span
+                    className={`splendor-mobile-clock is-compact${seatSec <= 10 ? ' is-danger' : ''}`}
+                  >
+                    ⏰ {String(Math.floor(seatSec / 60)).padStart(2, '0')}:
+                    {String(seatSec % 60).padStart(2, '0')}
+                  </span>
+                )}
+              </div>
+              <div className="rk-seat-count">
+                <span>余牌 {p.handCount} 张</span>
+                <span className={`rk-ice-tag ${isAfk ? 'is-afk' : p.brokenIce ? 'is-done' : ''}`}>
+                  {isAfk ? '已跳过' : p.brokenIce ? '已破冰' : '未破冰'}
                 </span>
               </div>
-              <div className="rk-seat-count">余牌 {p.handCount} 张</div>
             </div>
           );
         })}

@@ -142,7 +142,11 @@ const clients = Object.fromEntries(
         }, [onWaitingChange, waiting]);
         return <Board {...props} />;
       },
-      multiplayer: SocketIO(key === 'splendor' ? { onSeatLost: announceSeatLost } : undefined),
+      multiplayer: SocketIO(
+        key === 'splendor' || key === 'rummikub'
+          ? { onSeatLost: announceSeatLost }
+          : undefined,
+      ),
       loading: () => (
         <p className="tt-notice" role="status">
           正在连接房间…
@@ -769,7 +773,7 @@ function Room({ room }) {
     const handleSeatRevoked = (event) => {
       const detail = event.detail;
       if (
-        room.game !== 'splendor' || !seat || detail?.matchID !== room.matchID ||
+        (room.game !== 'splendor' && room.game !== 'rummikub') || !seat || detail?.matchID !== room.matchID ||
         detail.playerID !== seat.playerID || detail.credentials !== seat.credentials
       ) return;
       clearSeat(room, seat.credentials);
@@ -1075,7 +1079,12 @@ function Room({ room }) {
   }
 
   async function issueRecoveryCode() {
-    if (recoveryBusy || !seat || room.game !== 'splendor') return;
+    if (
+      recoveryBusy ||
+      !seat ||
+      (room.game !== 'splendor' && room.game !== 'rummikub')
+    )
+      return;
     setRecoveryBusy(true);
     setRecoveryError('');
     setRecoveryStatus('');
@@ -1128,7 +1137,7 @@ function Room({ room }) {
           </p>
         </div>
         <div className="tt-room-header-actions">
-          {info && seat && room.game === 'splendor' && (
+          {info && seat && (room.game === 'splendor' || room.game === 'rummikub') && (
             <button
               type="button"
               className="tt-button tt-secondary tt-recovery-trigger"
@@ -1157,7 +1166,7 @@ function Room({ room }) {
           )}
         </div>
       </section>
-      {showRecovery && info && seat && room.game === 'splendor' && (
+      {showRecovery && info && seat && (room.game === 'splendor' || room.game === 'rummikub') && (
         <div
           className="splendor-mobile-overlay"
           role="presentation"
@@ -1354,7 +1363,11 @@ function Room({ room }) {
               key={`voice:${seat.playerID}`}
               gameName={room.game}
               matchID={room.matchID}
-              onSeatReplaced={room.game === 'splendor' ? announceSeatLost : undefined}
+              onSeatReplaced={
+                room.game === 'splendor' || room.game === 'rummikub'
+                  ? announceSeatLost
+                  : undefined
+              }
               {...seat}
             />
           </>
@@ -1408,9 +1421,9 @@ function Room({ room }) {
                 {busy ? '正在加入…' : '加入房间'}
               </button>
             </form>
-            {room.game === 'splendor' && (
+            {(room.game === 'splendor' || room.game === 'rummikub') && (
               <form className="tt-panel tt-seat-recovery tt-join-recovery" onSubmit={recoverSeat}>
-                <h2>已有宝石商人座位？</h2>
+                <h2>已有{games[room.game]?.title ?? ''}座位？</h2>
                 <p>输入当前设备生成的一次性回座码，恢复原来的座位与游戏进度。</p>
                 <label>
                   一次性回座码

@@ -220,7 +220,9 @@ function scheduleRoom(gameName, matchID, delay = 400) {
           nextDeadline(gameName, state.G) <= Date.now()
             ? {
                 playerID:
-                  gameName === 'splendor' ? state.ctx.currentPlayer : '0',
+                  gameName === 'splendor' || gameName === 'rummikub'
+                    ? state.ctx.currentPlayer
+                    : '0',
                 name: 'markActionTimeouts',
               }
             : botMove(gameName, state);
@@ -363,7 +365,11 @@ async function rematch(ctx, matchID) {
     metadata: true,
     state: true,
   });
-  if (metadata?.gameName !== 'splendor' || !state) ctx.throw(404);
+  if (
+    (metadata?.gameName !== 'splendor' && metadata?.gameName !== 'rummikub') ||
+    !state
+  )
+    ctx.throw(404);
   const { playerID, credentials } = ctx.request.body ?? {};
   if (
     typeof playerID !== 'string' ||
@@ -454,7 +460,11 @@ async function shuffleSplendorSeats(ctx, matchID) {
     metadata: true,
     state: true,
   });
-  if (metadata?.gameName !== 'splendor' || !state) ctx.throw(404);
+  if (
+    (metadata?.gameName !== 'splendor' && metadata?.gameName !== 'rummikub') ||
+    !state
+  )
+    ctx.throw(404);
   if (!isWaiting('splendor', state.G) || state.G.bots?.length) {
     ctx.throw(409, '游戏已经开始，不能随机座位');
   }
@@ -591,7 +601,11 @@ async function voteSplendorAbandon(ctx, matchID) {
     metadata: true,
     state: true,
   });
-  if (metadata?.gameName !== 'splendor' || !state) ctx.throw(404);
+  if (
+    (metadata?.gameName !== 'splendor' && metadata?.gameName !== 'rummikub') ||
+    !state
+  )
+    ctx.throw(404);
   if (!state.G.started || state.ctx.gameover) {
     ctx.throw(409, '当前不在对局中');
   }
@@ -664,7 +678,11 @@ async function swapSplendorSeats(ctx, matchID) {
     metadata: true,
     state: true,
   });
-  if (metadata?.gameName !== 'splendor' || !state) ctx.throw(404);
+  if (
+    (metadata?.gameName !== 'splendor' && metadata?.gameName !== 'rummikub') ||
+    !state
+  )
+    ctx.throw(404);
   if (!isWaiting('splendor', state.G) || state.G.bots?.length) {
     ctx.throw(409, '游戏已经开始，不能交换座位');
   }
@@ -845,7 +863,11 @@ async function createSplendorSeatRecovery(ctx, matchID) {
     metadata: true,
     state: true,
   });
-  if (metadata?.gameName !== 'splendor' || !state) ctx.throw(404);
+  if (
+    (metadata?.gameName !== 'splendor' && metadata?.gameName !== 'rummikub') ||
+    !state
+  )
+    ctx.throw(404);
   const player = metadata.players[playerID];
   if (
     !player?.name ||
@@ -879,7 +901,11 @@ async function recoverSplendorSeat(ctx, matchID) {
     metadata: true,
     state: true,
   });
-  if (metadata?.gameName !== 'splendor' || !state) ctx.throw(404);
+  if (
+    (metadata?.gameName !== 'splendor' && metadata?.gameName !== 'rummikub') ||
+    !state
+  )
+    ctx.throw(404);
   const playerCredentials = await server.auth.generateCredentials(ctx);
   const consumed = consumeSeatRecovery(
     { ...metadata, _seatRecovery: activeSeatRecoveryRecords(matchID) },
@@ -893,7 +919,7 @@ async function recoverSplendorSeat(ctx, matchID) {
   if (typeof previousCredentials === 'string') {
     server.transport.revokePlayer(matchID, consumed.playerID, previousCredentials);
     tabletopVoiceService.disconnectPlayer(
-      'splendor',
+      metadata.gameName,
       matchID,
       consumed.playerID,
       previousCredentials,
@@ -1013,7 +1039,7 @@ server.app.use(async (ctx, next) => {
     }
     if (
       ctx.method === 'POST' &&
-      gameName === 'splendor' &&
+      (gameName === 'splendor' || gameName === 'rummikub') &&
       action === 'seat-recovery-code'
     ) {
       return parseRoomRequest(ctx, () =>
@@ -1024,7 +1050,7 @@ server.app.use(async (ctx, next) => {
     }
     if (
       ctx.method === 'POST' &&
-      gameName === 'splendor' &&
+      (gameName === 'splendor' || gameName === 'rummikub') &&
       action === 'recover-seat'
     ) {
       return parseRoomRequest(ctx, () =>
@@ -1129,14 +1155,16 @@ server
     setInterval(() => {
       void pruneUnstartedMatches();
     }, 60_000).unref();
-    const matches = await server.db.listMatches({
-      gameName: 'splendor',
-      where: { isGameover: false },
-    });
-    for (const matchID of matches) {
-      const { state } = await server.db.fetch(matchID, { state: true });
-      if (state?.G.started && state.G.afkPlayers != null) {
-        scheduleRoom('splendor', matchID);
+    for (const gName of ['splendor', 'rummikub']) {
+      const matches = await server.db.listMatches({
+        gameName: gName,
+        where: { isGameover: false },
+      });
+      for (const matchID of matches) {
+        const { state } = await server.db.fetch(matchID, { state: true });
+        if (state?.G.started && state.G.afkPlayers != null) {
+          scheduleRoom(gName, matchID);
+        }
       }
     }
   })

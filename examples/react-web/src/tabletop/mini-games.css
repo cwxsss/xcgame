@@ -1160,8 +1160,17 @@
 }
 
 .rk-seat-count {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
   font-size: 12px;
   color: rgba(226, 232, 240, 0.78);
+}
+
+.rk-ice-tag.is-afk {
+  background: rgba(239, 68, 68, 0.24);
+  color: #fecaca;
 }
 
 .rk-felt-table {
