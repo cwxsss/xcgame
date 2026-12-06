@@ -1205,6 +1205,33 @@
   border-radius: 999px;
 }
 
+.rk-felt-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.rk-felt-pool {
+  font-size: 11px;
+  font-weight: 700;
+  color: #e2e8f0;
+  background: rgba(0, 0, 0, 0.28);
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.rk-sound-mini {
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(0, 0, 0, 0.28);
+  color: #f8fafc;
+  border-radius: 999px;
+  padding: 1px 7px;
+  font-size: 11.5px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
 .rk-felt-groups {
   display: flex;
   flex-wrap: wrap;
@@ -1531,8 +1558,8 @@
 
   .rk-felt-table {
     padding: 6px 7px;
-    min-height: 220px;
-    max-height: 52vh;
+    min-height: 260px;
+    max-height: 58vh;
     overflow-y: auto;
     gap: 4px;
     border-radius: 12px;

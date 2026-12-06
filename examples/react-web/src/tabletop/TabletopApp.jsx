@@ -840,6 +840,12 @@ function Room({ room }) {
   }, [room, seat]);
 
   useEffect(() => {
+    const inGame = Boolean(seat && !waiting);
+    document.body.classList.toggle('tt-in-game', inGame);
+    return () => document.body.classList.remove('tt-in-game');
+  }, [seat, waiting]);
+
+  useEffect(() => {
     if (!issuedRecovery?.expiresAt) {
       setRecoverySeconds(0);
       return undefined;

@@ -426,37 +426,6 @@ export function RummikubBoard({
 
   return (
     <div className="mg-board-wrap rk-arena">
-      <div className="mg-status-bar">
-        <span className={`mg-pill ${isConnected ? 'is-live' : 'is-warn'}`}>
-          {isConnected ? '在线' : '重连中'}
-        </span>
-        <span className="mg-status-text">
-          {ctx.gameover
-            ? '对局已结束'
-            : `轮到 ${playerNameFromMatch(matchData, ctx.currentPlayer)}`}
-        </span>
-        {secLeft != null && (
-          <span
-            className={`mg-pill ${secLeft <= 10 ? 'is-danger' : 'is-gold'}`}
-          >
-            ⏰ {String(Math.floor(secLeft / 60)).padStart(2, '0')}:
-            {String(secLeft % 60).padStart(2, '0')}
-          </span>
-        )}
-        <span className="mg-pill">牌库 {G.poolCount} 张</span>
-        {!me?.brokenIce && (
-          <span className="mg-pill is-warn">未破冰 (需≥30分)</span>
-        )}
-        <button
-          type="button"
-          className="xq-sound-btn"
-          onClick={() => setSoundOn((v) => !v)}
-          title={soundOn ? '静音' : '开启音效'}
-        >
-          {soundOn ? '🔊' : '🔇'}
-        </button>
-      </div>
-
       <SharedResultBanner
         ctx={ctx}
         matchData={matchData}
@@ -538,6 +507,18 @@ export function RummikubBoard({
           <span className="rk-felt-title">
             {smartHint || G.lastAction || '可直接拖拽手牌到桌面出牌（支持多选）'}
           </span>
+          <div className="rk-felt-meta">
+            <span className="rk-felt-pool">牌库 {G.poolCount}</span>
+            <button
+              type="button"
+              className="rk-sound-mini"
+              onClick={() => setSoundOn((v) => !v)}
+              title={soundOn ? '静音' : '开启音效'}
+              aria-label={soundOn ? '静音' : '开启音效'}
+            >
+              {soundOn ? '🔊' : '🔇'}
+            </button>
+          </div>
           {isMyTurn && hasSelection && (
             <div className="rk-quick-tools">
               <button
