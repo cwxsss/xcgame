@@ -1465,7 +1465,131 @@
 }
 
 @media (max-width: 680px) {
+  .rk-arena {
+    gap: 8px;
+  }
+
+  .rk-arena .mg-status-bar {
+    padding: 6px 9px;
+    gap: 5px;
+  }
+
+  .rk-arena .mg-status-text {
+    font-size: 12px;
+  }
+
+  .rk-players-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .rk-player-seat {
+    padding: 6px 8px;
+    gap: 3px;
+  }
+
+  .rk-seat-top {
+    font-size: 11.5px;
+  }
+
+  .rk-seat-count {
+    font-size: 11px;
+  }
+
+  .rk-felt-table {
+    padding: 10px;
+    min-height: 140px;
+    max-height: 38vh;
+    overflow-y: auto;
+    gap: 8px;
+  }
+
+  .rk-felt-empty {
+    padding: 24px 10px;
+    font-size: 12px;
+  }
+
+  .rk-felt-groups {
+    gap: 7px;
+  }
+
+  .rk-meld-box {
+    padding: 5px 7px;
+  }
+
+  .rk-tile-3d.is-table {
+    width: 28px;
+    height: 38px;
+  }
+
+  .rk-tile-3d.is-table .rk-tile-num {
+    font-size: 14px;
+  }
+
+  .rk-wood-rack {
+    padding: 10px 10px 12px;
+    gap: 8px;
+  }
+
+  .rk-rack-top {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .rk-rack-title {
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .rk-rack-title strong {
+    font-size: 13px;
+  }
+
+  .rk-sort-pills {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .rk-sort-pills button {
+    padding: 3px 8px;
+    font-size: 10.5px;
+  }
+
+  .rk-rack-actions {
+    display: grid;
+    grid-template-columns: 1fr 1.1fr 1.35fr;
+    gap: 6px;
+  }
+
+  .rk-rack-actions .mg-btn {
+    padding: 8px 6px;
+    font-size: 12px;
+    text-align: center;
+  }
+
   .rk-rack-row-ledge {
     grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 4px;
+    padding: 6px 6px 8px;
+    min-height: 50px;
+  }
+
+  .rk-rack-slot {
+    min-height: 42px;
+  }
+
+  .rk-rack-slot .rk-tile-3d {
+    height: 42px;
+  }
+
+  .rk-tile-num {
+    font-size: 15.5px;
+  }
+
+  .rk-tile-dot {
+    width: 5px;
+    height: 5px;
+    margin-top: 3px;
   }
 }
