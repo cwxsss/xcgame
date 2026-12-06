@@ -16,6 +16,8 @@ export function LoveLetterBoard({
   matchData,
   isActive,
   isConnected,
+  onStartWithAI,
+  startingWithAI,
 }) {
   const [selectedIdx, setSelectedIdx] = useState(null);
   const [targetId, setTargetId] = useState('');
@@ -34,6 +36,8 @@ export function LoveLetterBoard({
         matchData={matchData}
         isActive={isActive}
         isConnected={isConnected}
+        onStartWithAI={onStartWithAI}
+        startingWithAI={startingWithAI}
       />
     );
   }

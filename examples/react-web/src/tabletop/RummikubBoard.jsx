@@ -106,6 +106,8 @@ export function RummikubBoard({
   matchData,
   isActive,
   isConnected,
+  onStartWithAI,
+  startingWithAI,
 }) {
   const myId = String(playerID);
   const me = G.players[Number(myId)];
@@ -193,6 +195,8 @@ export function RummikubBoard({
         matchData={matchData}
         isActive={isActive}
         isConnected={isConnected}
+        onStartWithAI={onStartWithAI}
+        startingWithAI={startingWithAI}
       >
         <div className="xq-lobby-time-box">
           <div className="xq-lobby-time-row">

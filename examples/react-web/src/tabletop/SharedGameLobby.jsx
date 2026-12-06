@@ -39,14 +39,21 @@ export function SharedGameLobby({
   matchData,
   isActive,
   isConnected,
+  onStartWithAI,
+  startingWithAI,
   seatLabel,
   children,
 }) {
   const numPlayers = ctx.numPlayers;
   const ready = G.ready ?? Array(numPlayers).fill(false);
+  const bots = G.bots ?? [];
   const myIndex = Number(playerID);
   const isMyReady = Boolean(ready[myIndex]);
   const allReady = ready.every(Boolean);
+  const hasEmptySeat = Array.from({ length: numPlayers }, (_, idx) => {
+    const seatInfo = matchData?.find(({ id }) => String(id) === String(idx));
+    return !seatInfo?.name && !bots.includes(String(idx));
+  }).some(Boolean);
 
   return (
     <div className="mg-lobby">
@@ -73,7 +80,8 @@ export function SharedGameLobby({
             const seatInfo = matchData?.find(
               ({ id }) => String(id) === String(idx),
             );
-            const occupied = Boolean(seatInfo?.name);
+            const isBot = bots.includes(String(idx));
+            const occupied = Boolean(seatInfo?.name) || isBot;
             const isSelf = String(idx) === String(playerID);
             const label = seatLabel ? seatLabel(idx) : `${idx + 1}号`;
             return (
@@ -85,7 +93,7 @@ export function SharedGameLobby({
                   {label}
                 </span>
                 <span className="mg-seat-name">
-                  {seatInfo?.name || '等待入座'}
+                  {isBot ? `🤖 AI 玩家 ${idx + 1}` : seatInfo?.name || '等待入座'}
                   {isSelf ? ' · 你' : ''}
                 </span>
                 <span
@@ -119,6 +127,19 @@ export function SharedGameLobby({
               开始游戏
             </button>
           )}
+          {String(playerID) === '0' &&
+            onStartWithAI &&
+            !bots.length &&
+            hasEmptySeat && (
+              <button
+                type="button"
+                className="mg-btn is-primary"
+                disabled={!isActive || !isConnected || startingWithAI}
+                onClick={onStartWithAI}
+              >
+                {startingWithAI ? '正在补齐…' : '🤖 AI补齐开局'}
+              </button>
+            )}
         </div>
       </section>
     </div>

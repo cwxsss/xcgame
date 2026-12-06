@@ -28,6 +28,8 @@ export function DoudizhuBoard({
   matchData,
   isActive,
   isConnected,
+  onStartWithAI,
+  startingWithAI,
 }) {
   const myId = String(playerID);
   const me = G.players[Number(myId)];
@@ -50,6 +52,8 @@ export function DoudizhuBoard({
         matchData={matchData}
         isActive={isActive}
         isConnected={isConnected}
+        onStartWithAI={onStartWithAI}
+        startingWithAI={startingWithAI}
       />
     );
   }

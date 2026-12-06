@@ -21,6 +21,8 @@ export function GomokuBoard({
   matchData,
   isActive,
   isConnected,
+  onStartWithAI,
+  startingWithAI,
 }) {
   if (!G.started) {
     return (
@@ -35,6 +37,8 @@ export function GomokuBoard({
         matchData={matchData}
         isActive={isActive}
         isConnected={isConnected}
+        onStartWithAI={onStartWithAI}
+        startingWithAI={startingWithAI}
         seatLabel={(idx) => (idx === 0 ? '1号 · 执黑先手' : '2号 · 执白后手')}
       />
     );

@@ -39,6 +39,8 @@ export function GuandanBoard({
   matchData,
   isActive,
   isConnected,
+  onStartWithAI,
+  startingWithAI,
 }) {
   const myId = String(playerID);
   const me = G.players[Number(myId)];
@@ -61,6 +63,8 @@ export function GuandanBoard({
         matchData={matchData}
         isActive={isActive}
         isConnected={isConnected}
+        onStartWithAI={onStartWithAI}
+        startingWithAI={startingWithAI}
         seatLabel={(idx) =>
           `${idx + 1}号 · ${idx % 2 === 0 ? '红队' : '蓝队'}`
         }

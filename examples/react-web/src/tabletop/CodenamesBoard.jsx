@@ -20,6 +20,8 @@ export function CodenamesBoard({
   matchData,
   isActive,
   isConnected,
+  onStartWithAI,
+  startingWithAI,
 }) {
   const [clueWord, setClueWord] = useState('');
   const [clueCount, setClueCount] = useState('2');
@@ -46,6 +48,8 @@ export function CodenamesBoard({
         matchData={matchData}
         isActive={isActive}
         isConnected={isConnected}
+        onStartWithAI={onStartWithAI}
+        startingWithAI={startingWithAI}
         seatLabel={(idx) => {
           const team = G.teams?.[String(idx)] ?? 'red';
           const isSpy = G.spymasters?.[team] === String(idx);

@@ -20,6 +20,7 @@ import { ImTheBoss } from './src/tabletop/im-the-boss';
 import { Lifeboat } from './src/tabletop/lifeboat';
 import { Doudizhu } from './src/tabletop/doudizhu';
 import { Guandan } from './src/tabletop/guandan';
+import { chooseMiniGameBotMove } from './src/tabletop/mini-games-bots';
 import { registerTabletopVoice } from './tabletop-voice';
 import { registerTabletopAccess } from './tabletop-access';
 import { replayMatchID } from './tabletop-rematch';
@@ -43,7 +44,10 @@ function fillBots(gameName) {
         !seats.length ||
         new Set(seats).size !== seats.length ||
         seats.some(
-          (id) => id === '0' || !G.players.some((player) => player.id === id),
+          (id) =>
+            id === '0' ||
+            Number(id) < 0 ||
+            Number(id) >= (G.ready?.length ?? G.players?.length ?? 0),
         )
       ) {
         return INVALID_MOVE;
@@ -53,6 +57,22 @@ function fillBots(gameName) {
       for (const seat of seats) G.ready[Number(seat)] = true;
       if (gameName === 'avalon')
         G.message = 'AI 已补齐空位。真人都准备后自动开局。';
+    },
+  };
+}
+
+function withLobbyBots(game) {
+  return {
+    ...game,
+    phases: {
+      ...game.phases,
+      lobby: {
+        ...game.phases.lobby,
+        moves: {
+          ...game.phases.lobby.moves,
+          fillBots: fillBots(game.name),
+        },
+      },
     },
   };
 }
@@ -95,15 +115,15 @@ const games = [
       },
     },
   },
-  Gomoku,
-  Xiangqi,
-  Codenames,
-  LoveLetter,
-  Rummikub,
-  ImTheBoss,
-  Lifeboat,
-  Doudizhu,
-  Guandan,
+  withLobbyBots(Gomoku),
+  withLobbyBots(Xiangqi),
+  withLobbyBots(Codenames),
+  withLobbyBots(LoveLetter),
+  withLobbyBots(Rummikub),
+  withLobbyBots(ImTheBoss),
+  withLobbyBots(Lifeboat),
+  withLobbyBots(Doudizhu),
+  withLobbyBots(Guandan),
 ];
 
 const roomCode = /^[A-Za-z0-9_-]{1,80}$/;
@@ -194,9 +214,12 @@ function botMove(gameName, state) {
   if (isWaiting(gameName, G) && G.ready.every(Boolean))
     return { playerID: '0', name: 'startGame' };
   if (gameName === 'splendor') return chooseSplendorBotMove(state);
-  return chooseAvalonBotMove(G, (playerID) =>
-    Avalon.playerView({ G, ctx: state.ctx, playerID }),
-  );
+  if (gameName === 'avalon') {
+    return chooseAvalonBotMove(G, (playerID) =>
+      Avalon.playerView({ G, ctx: state.ctx, playerID }),
+    );
+  }
+  return chooseMiniGameBotMove(gameName, state);
 }
 
 function nextDeadline(gameName, G) {

@@ -13,6 +13,8 @@ export function LifeboatBoard({
   matchData,
   isActive,
   isConnected,
+  onStartWithAI,
+  startingWithAI,
 }) {
   if (!G.started) {
     return (
@@ -27,6 +29,8 @@ export function LifeboatBoard({
         matchData={matchData}
         isActive={isActive}
         isConnected={isConnected}
+        onStartWithAI={onStartWithAI}
+        startingWithAI={startingWithAI}
       />
     );
   }

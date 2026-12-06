@@ -81,6 +81,8 @@ export function XiangqiBoard({
   matchData,
   isActive,
   isConnected,
+  onStartWithAI,
+  startingWithAI,
 }) {
   const [selectedSquare, setSelectedSquare] = useState(null);
   const [now, setNow] = useState(Date.now);
@@ -165,6 +167,8 @@ export function XiangqiBoard({
         matchData={matchData}
         isActive={isActive}
         isConnected={isConnected}
+        onStartWithAI={onStartWithAI}
+        startingWithAI={startingWithAI}
         seatLabel={(idx) => (idx === 0 ? '1号 · 红方先手' : '2号 · 黑方后手')}
       >
         <div className="xq-lobby-time-box">
