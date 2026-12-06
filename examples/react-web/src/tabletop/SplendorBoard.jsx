@@ -1134,7 +1134,7 @@ function SplendorTable({
     const added = [...currentIds].filter((id) => !prevIds.has(id));
     if (!added.length) return undefined;
     setNewlyDealtIds(new Set(added));
-    const timer = window.setTimeout(() => setNewlyDealtIds(new Set()), 1200);
+    const timer = window.setTimeout(() => setNewlyDealtIds(new Set()), 1300);
     return () => window.clearTimeout(timer);
   }, [G.tiers, started]);
 
@@ -1209,7 +1209,7 @@ function SplendorTable({
               kind: 'gem',
               color,
               count: gained,
-              delay: gemIndex * 60,
+              delay: gemIndex * 110,
               from,
               to,
             });
@@ -1266,7 +1266,7 @@ function SplendorTable({
     const fxTimer = window.setTimeout(() => {
       setFxItems((current) => current.filter((item) => !ids.has(item.id)));
       setPulsedPlayers(new Set());
-    }, 900);
+    }, 1450);
     return () => window.clearTimeout(fxTimer);
   }, [started, players, G.tiers, G.nobles, G.tokens]);
 
