@@ -11,6 +11,13 @@ import { Avalon } from './src/tabletop/avalon';
 import { chooseAvalonBotMove } from './src/tabletop/avalon-bots';
 import { Splendor } from './src/tabletop/splendor';
 import { chooseSplendorBotMove } from './src/tabletop/splendor-bots';
+import { Gomoku } from './src/tabletop/gomoku';
+import { Xiangqi } from './src/tabletop/xiangqi';
+import { Codenames } from './src/tabletop/codenames';
+import { LoveLetter } from './src/tabletop/love-letter';
+import { Rummikub } from './src/tabletop/rummikub';
+import { ImTheBoss } from './src/tabletop/im-the-boss';
+import { Lifeboat } from './src/tabletop/lifeboat';
 import { registerTabletopVoice } from './tabletop-voice';
 import { registerTabletopAccess } from './tabletop-access';
 import { replayMatchID } from './tabletop-rematch';
@@ -86,6 +93,13 @@ const games = [
       },
     },
   },
+  Gomoku,
+  Xiangqi,
+  Codenames,
+  LoveLetter,
+  Rummikub,
+  ImTheBoss,
+  Lifeboat,
 ];
 
 const roomCode = /^[A-Za-z0-9_-]{1,80}$/;

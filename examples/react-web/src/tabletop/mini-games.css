@@ -1,0 +1,901 @@
+/* ==========================================================================
+   多款新增桌游通用样式（五子棋 / 中国象棋 / 行动代号 / 情书 / 拉密 / 我是大老板 / 海浪求生）
+   ========================================================================== */
+.mg-lobby,
+.mg-board-wrap {
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  color: #f8fafc;
+}
+
+.mg-status-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: rgba(12, 32, 28, 0.88);
+  border: 1px solid rgba(228, 184, 91, 0.35);
+}
+
+.mg-status-text {
+  font-size: 13px;
+  font-weight: 700;
+  margin-right: auto;
+}
+
+.mg-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 800;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+.mg-pill.is-live {
+  background: rgba(16, 185, 129, 0.22);
+  border-color: rgba(52, 211, 153, 0.55);
+  color: #a7f3d0;
+}
+
+.mg-pill.is-warn {
+  background: rgba(245, 158, 11, 0.22);
+  border-color: rgba(251, 191, 36, 0.55);
+  color: #fde68a;
+}
+
+.mg-pill.is-danger {
+  background: rgba(239, 68, 68, 0.28);
+  border-color: rgba(248, 113, 113, 0.65);
+  color: #fecaca;
+}
+
+.mg-pill.is-gold {
+  background: rgba(245, 158, 11, 0.22);
+  border-color: rgba(251, 191, 36, 0.55);
+  color: #fde68a;
+}
+
+.mg-pill.is-red {
+  background: rgba(239, 68, 68, 0.25);
+  border-color: rgba(248, 113, 113, 0.6);
+  color: #fecaca;
+}
+
+.mg-pill.is-blue {
+  background: rgba(59, 130, 246, 0.25);
+  border-color: rgba(96, 165, 250, 0.6);
+  color: #bfdbfe;
+}
+
+.mg-lobby-card {
+  padding: 16px;
+  border-radius: 16px;
+  background: rgba(12, 32, 28, 0.92);
+  border: 1px solid rgba(228, 184, 91, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.mg-lobby-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.mg-lobby-header strong {
+  font-size: 17px;
+  color: #fde68a;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mg-lobby-sub {
+  font-size: 12px;
+  color: rgba(241, 245, 249, 0.78);
+}
+
+.mg-seat-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 8px;
+}
+
+.mg-seat-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.mg-seat-item.is-self {
+  border-color: rgba(251, 191, 36, 0.65);
+  background: rgba(251, 191, 36, 0.08);
+}
+
+.mg-seat-tag {
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 800;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.mg-seat-tag.is-host {
+  background: linear-gradient(180deg, #f59e0b, #d97706);
+  color: #231400;
+}
+
+.mg-seat-name {
+  flex: 1;
+  font-size: 13px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mg-seat-state {
+  font-size: 11.5px;
+  color: rgba(226, 232, 240, 0.7);
+}
+
+.mg-seat-state.is-ready {
+  color: #6ee7b7;
+  font-weight: 800;
+}
+
+.mg-lobby-actions,
+.mg-footer-actions,
+.mg-banner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.mg-btn {
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.09);
+  color: #f8fafc;
+  padding: 7px 14px;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.mg-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.mg-btn.is-primary {
+  background: #0f766e;
+  border-color: #14b8a6;
+}
+
+.mg-btn.is-ready {
+  background: rgba(16, 185, 129, 0.25);
+  border-color: #34d399;
+  color: #a7f3d0;
+}
+
+.mg-btn.is-gold {
+  background: linear-gradient(180deg, #f59e0b, #d97706);
+  border-color: #fbbf24;
+  color: #231400;
+}
+
+.mg-btn.is-danger {
+  background: rgba(220, 38, 38, 0.28);
+  border-color: rgba(248, 113, 113, 0.65);
+  color: #fecaca;
+}
+
+.mg-btn.is-red-active {
+  background: #dc2626;
+  border-color: #f87171;
+}
+
+.mg-btn.is-blue-active {
+  background: #2563eb;
+  border-color: #60a5fa;
+}
+
+.mg-result-banner,
+.mg-banner {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.22), rgba(16, 46, 40, 0.92));
+  border: 1px solid rgba(251, 191, 36, 0.6);
+}
+
+.mg-result-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mg-result-icon {
+  font-size: 24px;
+}
+
+.mg-result-main p {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: #fde68a;
+}
+
+.mg-hint-warn {
+  margin: 0;
+  font-size: 12px;
+  color: #fde68a;
+}
+
+.mg-log-box {
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(8, 22, 19, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.mg-log-line {
+  font-size: 12px;
+  color: rgba(226, 232, 240, 0.88);
+}
+
+/* 五子棋 */
+.gomoku-board {
+  width: min(92vw, 540px);
+  aspect-ratio: 1;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(15, 1fr);
+  grid-template-rows: repeat(15, 1fr);
+  padding: 8px;
+  border-radius: 12px;
+  background: linear-gradient(145deg, #d6a868, #b88444);
+  border: 2px solid #784f1d;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+}
+
+.gomoku-cell {
+  position: relative;
+  border: none;
+  background: transparent;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: default;
+}
+
+.gomoku-cell::before,
+.gomoku-cell::after {
+  content: '';
+  position: absolute;
+  background: rgba(58, 35, 10, 0.68);
+  pointer-events: none;
+}
+
+.gomoku-cell::before {
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+}
+
+.gomoku-cell::after {
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+}
+
+.gomoku-cell.is-clickable {
+  cursor: pointer;
+}
+
+.gomoku-cell.is-clickable:hover::before {
+  background: rgba(15, 23, 42, 0.9);
+}
+
+.gomoku-cell.is-star::before {
+  box-shadow: 0 0 0 0 transparent;
+}
+
+.gomoku-stone {
+  position: relative;
+  z-index: 2;
+  width: 82%;
+  height: 82%;
+  border-radius: 50%;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.45);
+}
+
+.gomoku-stone.is-black {
+  background: radial-gradient(circle at 32% 32%, #4b5563, #0f172a 75%);
+}
+
+.gomoku-stone.is-white {
+  background: radial-gradient(circle at 32% 32%, #ffffff, #cbd5e1 85%);
+}
+
+.gomoku-stone.is-last::after {
+  content: '';
+  position: absolute;
+  inset: 30%;
+  border-radius: 50%;
+  background: #ef4444;
+}
+
+.gomoku-stone.is-win {
+  box-shadow: 0 0 0 2px #facc15, 0 0 12px rgba(250, 204, 21, 0.9);
+}
+
+/* 中国象棋 */
+.xq-board-shell {
+  width: min(94vw, 480px);
+  margin: 0 auto;
+  padding: 10px;
+  border-radius: 14px;
+  background: linear-gradient(155deg, #e5be82, #c4904d);
+  border: 2px solid #714517;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+}
+
+.xq-river-label {
+  display: flex;
+  justify-content: space-around;
+  font-weight: 900;
+  font-size: 14px;
+  color: #4a2a0b;
+  letter-spacing: 0.3em;
+  margin-bottom: 6px;
+}
+
+.xq-board {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  grid-template-rows: repeat(10, 1fr);
+  gap: 2px;
+  background: rgba(90, 50, 14, 0.25);
+  padding: 4px;
+  border-radius: 8px;
+}
+
+.xq-cell {
+  aspect-ratio: 1;
+  border: 1px solid rgba(90, 50, 14, 0.35);
+  background: rgba(246, 219, 174, 0.72);
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.xq-cell:disabled {
+  cursor: default;
+}
+
+.xq-cell.is-last {
+  background: rgba(253, 224, 71, 0.45);
+}
+
+.xq-cell.is-selected {
+  background: rgba(56, 189, 248, 0.45);
+}
+
+.xq-piece {
+  width: 86%;
+  height: 86%;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(14px, 3.6vw, 20px);
+  font-weight: 900;
+  background: radial-gradient(circle at 35% 30%, #fffaf0, #e6cfa7);
+  border: 2px solid #854d0e;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35);
+}
+
+.xq-piece.is-red {
+  color: #b91c1c;
+  border-color: #b91c1c;
+}
+
+.xq-piece.is-black {
+  color: #0f172a;
+  border-color: #1e293b;
+}
+
+.xq-piece.is-selected {
+  transform: scale(1.08);
+  box-shadow: 0 0 0 2px #38bdf8;
+}
+
+.xq-target-dot {
+  width: 30%;
+  height: 30%;
+  border-radius: 50%;
+  background: #0284c7;
+  box-shadow: 0 0 6px rgba(2, 132, 199, 0.8);
+}
+
+/* 行动代号 */
+.cn-lobby-team-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cn-turn-banner {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(15, 42, 37, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  font-size: 13px;
+}
+
+.cn-clue-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #f59e0b;
+  color: #231400;
+  margin: 0 4px;
+}
+
+.cn-clue-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cn-clue-form input,
+.cn-clue-form select {
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(15, 23, 42, 0.85);
+  color: #fff;
+  font-size: 13px;
+}
+
+.cn-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+}
+
+.cn-card {
+  min-height: 62px;
+  padding: 6px 4px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(226, 232, 240, 0.25);
+  background: linear-gradient(160deg, #f8fafc, #e2e8f0);
+  color: #0f172a;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  cursor: pointer;
+}
+
+.cn-card:disabled {
+  cursor: default;
+}
+
+.cn-card-word {
+  font-size: clamp(12px, 2.5vw, 15px);
+  font-weight: 900;
+}
+
+.cn-card-role {
+  font-size: 10px;
+  font-weight: 800;
+  opacity: 0.85;
+}
+
+.cn-card.is-role-red.is-revealed {
+  background: linear-gradient(155deg, #ef4444, #991b1b);
+  color: #fff;
+  border-color: #fca5a5;
+}
+
+.cn-card.is-role-blue.is-revealed {
+  background: linear-gradient(155deg, #3b82f6, #1e40af);
+  color: #fff;
+  border-color: #93c5fd;
+}
+
+.cn-card.is-role-neutral.is-revealed {
+  background: linear-gradient(155deg, #d6d3d1, #a8a29e);
+  color: #1c1917;
+}
+
+.cn-card.is-role-assassin.is-revealed {
+  background: linear-gradient(155deg, #1e293b, #020617);
+  color: #f87171;
+  border-color: #ef4444;
+}
+
+.cn-card.is-spy-peek.is-role-red {
+  border: 2.5px solid #ef4444;
+  background: #fee2e2;
+}
+.cn-card.is-spy-peek.is-role-blue {
+  border: 2.5px solid #3b82f6;
+  background: #dbeafe;
+}
+.cn-card.is-spy-peek.is-role-neutral {
+  border: 2px dashed #78716c;
+}
+.cn-card.is-spy-peek.is-role-assassin {
+  border: 2.5px solid #020617;
+  background: #334155;
+  color: #fca5a5;
+}
+
+/* 情书 / 我是大老板 / 海浪求生公共与专属样式 */
+.ll-players-grid,
+.boss-players-grid,
+.lb-players-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+  gap: 8px;
+}
+
+.ll-player-card,
+.boss-player-card,
+.lb-player-card {
+  padding: 10px;
+  border-radius: 12px;
+  background: rgba(15, 36, 32, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ll-player-card.is-current,
+.boss-player-card.is-boss,
+.lb-player-card.is-current {
+  border-color: #fbbf24;
+  box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.35);
+}
+
+.ll-player-card.is-out,
+.lb-player-card.is-dead {
+  opacity: 0.55;
+}
+
+.ll-player-head,
+.boss-player-top,
+.lb-player-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.ll-discard-row,
+.ll-burn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  font-size: 11.5px;
+}
+
+.ll-mini-tag {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.12);
+  font-size: 11px;
+}
+
+.ll-badge {
+  padding: 1px 6px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.ll-badge.is-shield {
+  background: rgba(56, 189, 248, 0.25);
+  color: #bae6fd;
+}
+
+.ll-badge.is-out {
+  background: rgba(239, 68, 68, 0.25);
+  color: #fecaca;
+}
+
+.ll-section-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: #fde68a;
+  margin-bottom: 6px;
+}
+
+.ll-hand-cards,
+.boss-hand-list,
+.lb-supply-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ll-card,
+.boss-hand-card,
+.lb-supply-item {
+  flex: 1 1 160px;
+  max-width: 240px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(251, 191, 36, 0.4);
+  background: linear-gradient(160deg, #1b3b36, #0d231f);
+  color: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ll-card.is-selected {
+  border-color: #fde047;
+  box-shadow: 0 0 0 2px rgba(253, 224, 71, 0.45);
+}
+
+.ll-card-val {
+  font-size: 18px;
+  font-weight: 900;
+  color: #fde68a;
+}
+
+.ll-card small,
+.lb-supply-item small {
+  font-size: 11.5px;
+  color: rgba(226, 232, 240, 0.8);
+}
+
+.ll-action-panel {
+  margin-top: 10px;
+  padding: 10px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.65);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ll-target-row,
+.ll-guess-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+}
+
+/* 拉密 */
+.rk-players-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.rk-player-chip {
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: rgba(15, 36, 32, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  display: flex;
+  flex-direction: column;
+  font-size: 12px;
+}
+
+.rk-player-chip.is-current {
+  border-color: #fbbf24;
+}
+
+.rk-last-action {
+  font-size: 12px;
+  color: #fde68a;
+}
+
+.rk-table-area,
+.rk-hand-area {
+  padding: 12px;
+  border-radius: 12px;
+  background: rgba(10, 30, 26, 0.88);
+  border: 1px solid rgba(228, 184, 91, 0.3);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.rk-table-head,
+.rk-hand-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+}
+
+.rk-quick-tools,
+.rk-hand-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.rk-groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.rk-group {
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1.5px solid rgba(255, 255, 255, 0.18);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.rk-group.is-valid {
+  border-color: rgba(52, 211, 153, 0.6);
+}
+
+.rk-group.is-invalid {
+  border-color: rgba(248, 113, 113, 0.8);
+}
+
+.rk-group-tiles,
+.rk-hand-tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+}
+
+.rk-tile {
+  min-width: 32px;
+  height: 42px;
+  padding: 0 6px;
+  border-radius: 7px;
+  border: 1.5px solid #cbd5e1;
+  background: linear-gradient(180deg, #ffffff, #e2e8f0);
+  font-size: 16px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.rk-tile.is-red {
+  color: #dc2626;
+}
+.rk-tile.is-blue {
+  color: #2563eb;
+}
+.rk-tile.is-black {
+  color: #0f172a;
+}
+.rk-tile.is-orange {
+  color: #d97706;
+}
+.rk-tile.is-joker {
+  color: #9333ea;
+  border-color: #c084fc;
+}
+
+.rk-tile.is-selected {
+  transform: translateY(-4px);
+  box-shadow: 0 0 0 2px #facc15;
+}
+
+.rk-add-here-btn {
+  width: 28px;
+  height: 38px;
+  border-radius: 7px;
+  border: 1.5px dashed #fbbf24;
+  background: rgba(251, 191, 36, 0.16);
+  color: #fde68a;
+  font-size: 16px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+/* 我是大老板 & 海浪求生 */
+.boss-deal-card,
+.lb-secret-bar {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(15, 36, 32, 0.9);
+  border: 1px solid rgba(251, 191, 36, 0.4);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.boss-fam-tag {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 999px;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  margin-left: 4px;
+}
+
+.boss-money {
+  font-size: 15px;
+  font-weight: 900;
+  color: #fde047;
+}
+
+.boss-share-ctrl {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.boss-share-ctrl button {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  cursor: pointer;
+}
+
+.boss-proposal-item {
+  display: inline-block;
+  margin-left: 8px;
+}
+
+.lb-hp-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 12.5px;
+}

@@ -10,10 +10,25 @@ import {
   resolveAvalonOptions,
 } from './avalon-options';
 import { SplendorBoard } from './SplendorBoard';
+import { Gomoku } from './gomoku';
+import { GomokuBoard } from './GomokuBoard';
+import { Xiangqi } from './xiangqi';
+import { XiangqiBoard } from './XiangqiBoard';
+import { Codenames } from './codenames';
+import { CodenamesBoard } from './CodenamesBoard';
+import { LoveLetter } from './love-letter';
+import { LoveLetterBoard } from './LoveLetterBoard';
+import { Rummikub } from './rummikub';
+import { RummikubBoard } from './RummikubBoard';
+import { ImTheBoss } from './im-the-boss';
+import { ImTheBossBoard } from './ImTheBossBoard';
+import { Lifeboat } from './lifeboat';
+import { LifeboatBoard } from './LifeboatBoard';
 import { VoicePanel } from './VoicePanel';
 import { EntryAccessContext } from './EntryGate';
 import './lobby.css';
 import './tabletop.css';
+import './mini-games.css';
 
 const games = {
   splendor: {
@@ -29,12 +44,82 @@ const games = {
   avalon: {
     title: '阿瓦隆',
     kind: '阵营推理',
-    symbol: '♜',
+    symbol: '⚔️',
     counts: [5, 6, 7, 8, 9, 10],
     description: '秘密领取身份，组队执行任务，在投票与发言中识别敌友。',
     game: Avalon,
     board: AvalonBoard,
     isWaiting: (G) => G.phase === 'waiting',
+  },
+  gomoku: {
+    title: '五子棋',
+    kind: '经典棋类',
+    symbol: '●',
+    counts: [2],
+    description: '黑白双方轮流落子，率先在横、竖或斜向连成五子者获胜。',
+    game: Gomoku,
+    board: GomokuBoard,
+    isWaiting: (G) => !G.started,
+  },
+  xiangqi: {
+    title: '中国象棋',
+    kind: '经典棋类',
+    symbol: '帥',
+    counts: [2],
+    description: '楚河汉界双雄对弈，完整规则校验，支持将军提示与悔棋认输。',
+    game: Xiangqi,
+    board: XiangqiBoard,
+    isWaiting: (G) => !G.started,
+  },
+  codenames: {
+    title: '行动代号',
+    kind: '组队猜词',
+    symbol: '🕵️',
+    counts: [4, 5, 6, 7, 8],
+    description: '红蓝双队队长给词提示，队员默契破译所有代号，小心避开刺客。',
+    game: Codenames,
+    board: CodenamesBoard,
+    isWaiting: (G) => !G.started,
+  },
+  'love-letter': {
+    title: '情书',
+    kind: '推理卡牌',
+    symbol: '💌',
+    counts: [2, 3, 4],
+    description: '16 张宫廷角色牌快速博弈，猜身份、比大小，把情书送达公主手中。',
+    game: LoveLetter,
+    board: LoveLetterBoard,
+    isWaiting: (G) => !G.started,
+  },
+  rummikub: {
+    title: '拉密（以色列麻将）',
+    kind: '数字组合',
+    symbol: '🀄',
+    counts: [2, 3, 4],
+    description: '组合同色顺子与同数群组，破冰后自由拆组桌面，率先出完手牌获胜。',
+    game: Rummikub,
+    board: RummikubBoard,
+    isWaiting: (G) => !G.started,
+  },
+  'im-the-boss': {
+    title: '我是大老板',
+    kind: '商业谈判',
+    symbol: '💼',
+    counts: [3, 4, 5, 6],
+    description: '轮流坐庄洽谈商业大单，用否决、抢庄和分红方案谈判赚取最多资产。',
+    game: ImTheBoss,
+    board: ImTheBossBoard,
+    isWaiting: (G) => !G.started,
+  },
+  lifeboat: {
+    title: '海浪求生',
+    kind: '心理求生',
+    symbol: '⛵',
+    counts: [4, 5, 6],
+    description: '海上漂流抢夺物资、划桨靠岸，保护你的秘密挚爱并提防宿敌。',
+    game: Lifeboat,
+    board: LifeboatBoard,
+    isWaiting: (G) => !G.started,
   },
 };
 

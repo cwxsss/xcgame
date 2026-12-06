@@ -182,9 +182,40 @@ a {
   display: none;
 }
 .tt-game--avalon .tt-game-art {
-  background: radial-gradient(ellipse at 50% 33%, #625263, #25283f 75%);
-  color: #f2d5a3;
-  text-shadow: 0 0.12em 0.2em #221d36;
+  background: #171a33 url('./avalon-cover.svg') 50% 48% / cover no-repeat;
+}
+.tt-game--avalon .tt-game-art > span,
+.tt-game--avalon .tt-game-art::before,
+.tt-game--avalon .tt-game-art::after {
+  display: none;
+}
+.tt-game--gomoku .tt-game-art {
+  background: radial-gradient(circle at 50% 35%, #b48244, #5c3a14 78%);
+  color: #fef3c7;
+}
+.tt-game--xiangqi .tt-game-art {
+  background: radial-gradient(circle at 50% 35%, #991b1b, #450a0a 78%);
+  color: #fde68a;
+}
+.tt-game--codenames .tt-game-art {
+  background: linear-gradient(135deg, #b91c1c 0%, #1e293b 50%, #1d4ed8 100%);
+  color: #f8fafc;
+}
+.tt-game--love-letter .tt-game-art {
+  background: radial-gradient(circle at 50% 35%, #be185d, #4c0519 78%);
+  color: #fbcfe8;
+}
+.tt-game--rummikub .tt-game-art {
+  background: radial-gradient(circle at 50% 35%, #0f766e, #042f2e 78%);
+  color: #fde047;
+}
+.tt-game--im-the-boss .tt-game-art {
+  background: radial-gradient(circle at 50% 35%, #b45309, #292524 78%);
+  color: #fef08a;
+}
+.tt-game--lifeboat .tt-game-art {
+  background: radial-gradient(circle at 50% 35%, #0369a1, #082f49 78%);
+  color: #e0f2fe;
 }
 .tt-game-info {
   display: grid;

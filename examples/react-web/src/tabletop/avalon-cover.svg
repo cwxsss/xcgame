@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="42%" r="68%">
+      <stop offset="0%" stop-color="#312e81"/>
+      <stop offset="52%" stop-color="#1e1b4b"/>
+      <stop offset="100%" stop-color="#090d16"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="45%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#b45309"/>
+    </linearGradient>
+    <linearGradient id="blade" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#cbd5e1"/>
+      <stop offset="50%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#94a3b8"/>
+    </linearGradient>
+    <radialGradient id="aura" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fde047" stop-opacity="0.4"/>
+      <stop offset="60%" stop-color="#818cf8" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#bg)"/>
+  <circle cx="320" cy="175" r="155" fill="url(#aura)"/>
+  <!-- 圆桌圣环 -->
+  <circle cx="320" cy="175" r="108" fill="none" stroke="url(#gold)" stroke-width="3.5" opacity="0.85"/>
+  <circle cx="320" cy="175" r="92" fill="none" stroke="#93c5fd" stroke-width="1.2" stroke-dasharray="6 6" opacity="0.55"/>
+  <!-- 盾牌底座 -->
+  <path d="M258 122 L382 122 L374 205 Q320 264 320 264 Q320 264 266 205 Z" fill="#172554" fill-opacity="0.88" stroke="url(#gold)" stroke-width="3"/>
+  <!-- 圣剑（Excalibur） -->
+  <polygon points="320,48 329,76 327,242 320,256 313,242 311,76" fill="url(#blade)"/>
+  <rect x="282" y="102" width="76" height="9" rx="4" fill="url(#gold)"/>
+  <rect x="315" y="64" width="10" height="38" rx="3" fill="#78350f"/>
+  <circle cx="320" cy="57" r="9" fill="url(#gold)"/>
+  <!-- 圣杯徽记 -->
+  <path d="M298 152 L342 152 L334 184 Q320 198 306 184 Z" fill="url(#gold)" opacity="0.92"/>
+  <rect x="316" y="186" width="8" height="22" fill="url(#gold)"/>
+  <ellipse cx="320" cy="210" rx="18" ry="4.5" fill="url(#gold)"/>
+  <!-- 骑士星芒 -->
+  <circle cx="212" cy="175" r="4" fill="#fde047" opacity="0.85"/>
+  <circle cx="428" cy="175" r="4" fill="#fde047" opacity="0.85"/>
+  <circle cx="320" cy="67" r="3" fill="#fff" opacity="0.9"/>
+</svg>
