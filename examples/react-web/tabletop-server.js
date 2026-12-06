@@ -257,7 +257,7 @@ class TabletopTransport extends SocketIO {
           if (
             event === 'update' &&
             (args[0]?.type !== 'MAKE_MOVE' ||
-              ['fillBots', 'markActionTimeouts', 'syncSeats'].includes(
+              ['fillBots', 'markActionTimeouts', 'syncSeats', 'recordSwap'].includes(
                 args[0].payload?.type,
               ) ||
               typeof args[3] !== 'string' ||
@@ -418,6 +418,92 @@ function clearSeatMetadata(seat) {
   delete cleared.isConnected;
   delete cleared.data;
   return cleared;
+}
+
+async function swapSplendorSeats(ctx, matchID) {
+  const { playerID, credentials } = ctx.request.body ?? {};
+  if (typeof playerID !== 'string' || !/^\d+$/.test(playerID)) {
+    ctx.throw(400, 'playerID is invalid');
+  }
+  const { metadata, state } = await server.db.fetch(matchID, {
+    metadata: true,
+    state: true,
+  });
+  if (metadata?.gameName !== 'splendor' || !state) ctx.throw(404);
+  if (!isWaiting('splendor', state.G) || state.G.bots?.length) {
+    ctx.throw(409, '游戏已经开始，不能交换座位');
+  }
+  const swap = state.G.seatSwap;
+  if (!swap || swap.to !== playerID) {
+    ctx.throw(409, '换座请求已失效');
+  }
+  if (
+    !(await server.auth.authenticateCredentials({
+      playerID,
+      credentials,
+      metadata,
+    }))
+  ) {
+    ctx.throw(403, 'Invalid credentials');
+  }
+
+  const fromSeat = metadata.players[swap.from];
+  const toSeat = metadata.players[swap.to];
+  if (!fromSeat?.credentials || !toSeat?.credentials) {
+    ctx.throw(409, '对方已离开座位');
+  }
+
+  const nextMetadata = {
+    ...metadata,
+    players: {
+      ...metadata.players,
+      [swap.from]: {
+        ...fromSeat,
+        name: toSeat.name,
+        credentials: toSeat.credentials,
+        ...(toSeat.data !== undefined ? { data: toSeat.data } : {}),
+      },
+      [swap.to]: {
+        ...toSeat,
+        name: fromSeat.name,
+        credentials: fromSeat.credentials,
+        ...(fromSeat.data !== undefined ? { data: fromSeat.data } : {}),
+      },
+    },
+  };
+  if (toSeat.data === undefined) delete nextMetadata.players[swap.from].data;
+  if (fromSeat.data === undefined) delete nextMetadata.players[swap.to].data;
+  delete nextMetadata.players[swap.from].isConnected;
+  delete nextMetadata.players[swap.to].isConnected;
+
+  const seq = randomUUID();
+  try {
+    await server.db.setMetadata(matchID, nextMetadata);
+    const moveResult = await runGameMove('splendor', matchID, state, {
+      playerID: '0',
+      name: 'recordSwap',
+      args: [swap.from, swap.to, seq],
+    });
+    if (moveResult?.error) throw new Error(moveResult.error);
+  } catch (error) {
+    await server.db.setMetadata(matchID, metadata);
+    throw error;
+  }
+
+  const { metadata: updatedMetadata, state: updatedState } =
+    await server.db.fetch(matchID, { metadata: true, state: true });
+  server.transport.createTransportAPI(matchID).sendAll({
+    type: 'matchData',
+    args: [
+      matchID,
+      publicMatchData(matchID, updatedMetadata ?? nextMetadata, updatedState)
+        .players,
+    ],
+  });
+  ctx.body = {
+    playerID: swap.from,
+    playerCredentials: toSeat.credentials,
+  };
 }
 
 async function seatMatch(ctx, gameName, matchID) {
@@ -642,6 +728,17 @@ server.app.use(async (ctx, next) => {
         server.transport
           .getMatchQueue(matchID)
           .add(() => seatMatch(ctx, gameName, matchID)),
+      );
+    }
+    if (
+      ctx.method === 'POST' &&
+      gameName === 'splendor' &&
+      action === 'swap-seats'
+    ) {
+      return parseRoomRequest(ctx, () =>
+        server.transport
+          .getMatchQueue(matchID)
+          .add(() => swapSplendorSeats(ctx, matchID)),
       );
     }
     if (

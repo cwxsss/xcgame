@@ -3473,6 +3473,71 @@
   color: #fca5a5;
 }
 
+/* 准备界面：已入座玩家互相换座按钮与确认横幅 */
+.splendor-seat-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.splendor-seat-swap-btn {
+  flex: 0 0 auto;
+  margin-left: 6px;
+  border: 1px solid rgba(228, 184, 91, 0.45);
+  border-radius: 6px;
+  background: rgba(228, 184, 91, 0.16);
+  color: var(--sp-gold-strong);
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.splendor-seat-swap-btn:hover:not(:disabled) {
+  background: rgba(228, 184, 91, 0.28);
+}
+
+.splendor-swap-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: 1px solid #f59e0b;
+  background: rgba(120, 53, 15, 0.42);
+  color: #fef3c7;
+  font-size: 12px;
+}
+
+.splendor-swap-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.splendor-swap-banner button {
+  border: 0;
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.splendor-swap-banner button.is-accept {
+  background: linear-gradient(180deg, #22c55e, #15803d);
+  color: #ffffff;
+}
+
+.splendor-swap-banner button.is-reject {
+  background: rgba(255, 255, 255, 0.16);
+  color: #fde68a;
+}
+
 /* 大厅准备卡片 */
 .splendor-mobile-lobby-card {
   border: 1px solid rgba(228, 184, 91, 0.45);

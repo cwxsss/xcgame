@@ -90,6 +90,8 @@ export function SplendorBoard({
   rematchBusy = false,
   rematchError = '',
   onSelectSeat,
+  onAcceptSwap,
+  onSeatSwapped,
   seatBusy = false,
 }) {
   const [chosen, setChosen] = useState([]);
@@ -166,6 +168,15 @@ export function SplendorBoard({
   useEffect(() => {
     if (ctx.gameover) setShowResults(true);
   }, [ctx.gameover]);
+
+  useEffect(() => {
+    if (started || !G.lastSeatSwap?.seq) return;
+    const { a, b, seq } = G.lastSeatSwap;
+    const currentId = String(playerID);
+    if (currentId !== a && currentId !== b) return;
+    const nextId = currentId === a ? b : a;
+    onSeatSwapped?.(nextId, seq);
+  }, [G.lastSeatSwap, started, playerID, onSeatSwapped]);
 
   useEffect(() => {
     setChosen([]);
@@ -307,6 +318,7 @@ export function SplendorBoard({
         selectionNotice={selectionNotice}
         previousPurchase={previousPurchase}
         onSelectSeat={onSelectSeat}
+        onAcceptSwap={onAcceptSwap}
         seatBusy={seatBusy}
       />
       {ctx.gameover && !showResults && (
@@ -750,8 +762,11 @@ function MobileLobby({
   name,
   occupied,
   onSelectSeat,
+  onAcceptSwap,
   seatBusy,
 }) {
+  const swap = G.seatSwap;
+  const myId = String(playerID);
   return (
     <div className="splendor-mobile-lobby">
       <div className="splendor-mobile-status">
@@ -773,8 +788,17 @@ function MobileLobby({
         <div className="splendor-mobile-lobby-players">
           {players.map((player, index) => {
             const isOccupied = occupied(player.id);
+            const isSelf = String(player.id) === myId;
+            const isBot = G.bots?.includes(player.id);
             const canPickSeat =
               !isOccupied && !G.bots?.length && Boolean(onSelectSeat);
+            const canRequestSwap =
+              isOccupied &&
+              !isSelf &&
+              !isBot &&
+              !G.bots?.length &&
+              !swap &&
+              isActive;
             return canPickSeat ? (
               <button
                 type="button"
@@ -797,16 +821,80 @@ function MobileLobby({
                 <i className="splendor-mobile-seat-icon" aria-hidden="true">
                   {isOccupied ? '♟' : '＋'}
                 </i>
-                <b>{name(player.id)}</b> ·{' '}
-                {G.ready[index]
-                  ? '已准备'
-                  : isOccupied
-                    ? '已入座'
-                    : '空座'}
+                <span className="splendor-seat-copy">
+                  <b>
+                    {name(player.id)}
+                    {isSelf ? '·你' : ''}
+                  </b>{' '}
+                  ·{' '}
+                  {G.ready[index]
+                    ? '已准备'
+                    : isOccupied
+                      ? '已入座'
+                      : '空座'}
+                </span>
+                {canRequestSwap && (
+                  <button
+                    type="button"
+                    className="splendor-seat-swap-btn"
+                    disabled={seatBusy}
+                    onClick={() => moves.requestSwap(player.id)}
+                    title={`向 ${name(player.id)} 发起换座请求`}
+                  >
+                    换座
+                  </button>
+                )}
               </span>
             );
           })}
         </div>
+        {swap && (
+          <div className="splendor-swap-banner" role="status">
+            {swap.to === myId ? (
+              <>
+                <span>
+                  <b>{name(swap.from)}</b> 请求与你交换座位
+                </span>
+                <div className="splendor-swap-actions">
+                  <button
+                    type="button"
+                    className="is-accept"
+                    disabled={seatBusy || !onAcceptSwap}
+                    onClick={onAcceptSwap}
+                  >
+                    同意
+                  </button>
+                  <button
+                    type="button"
+                    className="is-reject"
+                    disabled={seatBusy}
+                    onClick={() => moves.cancelSwap()}
+                  >
+                    拒绝
+                  </button>
+                </div>
+              </>
+            ) : swap.from === myId ? (
+              <>
+                <span>
+                  已向 <b>{name(swap.to)}</b> 发起换座请求，等待对方同意…
+                </span>
+                <button
+                  type="button"
+                  className="is-reject"
+                  disabled={seatBusy}
+                  onClick={() => moves.cancelSwap()}
+                >
+                  取消
+                </button>
+              </>
+            ) : (
+              <span>
+                <b>{name(swap.from)}</b> 正在请求与 <b>{name(swap.to)}</b> 换座
+              </span>
+            )}
+          </div>
+        )}
         <div className="splendor-mobile-actions tabletop-pregame-actions">
           <button
             type="button"
@@ -886,6 +974,7 @@ function SplendorTable({
   selectionNotice,
   previousPurchase,
   onSelectSeat,
+  onAcceptSwap,
   seatBusy,
 }) {
   const [selected, setSelected] = useState(null);
@@ -931,6 +1020,7 @@ function SplendorTable({
         name={name}
         occupied={occupied}
         onSelectSeat={onSelectSeat}
+        onAcceptSwap={onAcceptSwap}
         seatBusy={seatBusy}
       />
     );

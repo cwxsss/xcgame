@@ -353,6 +353,68 @@ const playMoves = {
   },
 };
 
+const requestSwap = {
+  client: false,
+  noLimit: true,
+  ignoreStaleStateID: true,
+  move({ G, playerID }, targetID) {
+    const from = String(playerID);
+    const to = String(targetID ?? '');
+    if (
+      G.started ||
+      G.bots?.length ||
+      from === to ||
+      !/^\d+$/.test(to) ||
+      !G.players[Number(from)] ||
+      !G.players[Number(to)]
+    ) {
+      return INVALID_MOVE;
+    }
+    return {
+      ...G,
+      seatSwap: { from, to },
+    };
+  },
+};
+
+const cancelSwap = {
+  client: false,
+  noLimit: true,
+  ignoreStaleStateID: true,
+  move({ G, playerID }) {
+    const id = String(playerID);
+    if (
+      G.started ||
+      !G.seatSwap ||
+      (G.seatSwap.from !== id && G.seatSwap.to !== id)
+    ) {
+      return INVALID_MOVE;
+    }
+    return {
+      ...G,
+      seatSwap: null,
+    };
+  },
+};
+
+const recordSwap = {
+  client: false,
+  noLimit: true,
+  ignoreStaleStateID: true,
+  move({ G, playerID }, from, to, seq) {
+    if (String(playerID) !== '0' || G.started) return INVALID_MOVE;
+    const ready = [...G.ready];
+    ready[Number(from)] = false;
+    ready[Number(to)] = false;
+    return {
+      ...G,
+      ready,
+      seatSwap: null,
+      lastSeatSwap: { a: String(from), b: String(to), seq },
+    };
+  },
+};
+
 const syncSeats = {
   client: false,
   noLimit: true,
@@ -382,7 +444,15 @@ export const Splendor = {
       start: true,
       next: 'play',
       turn: { activePlayers: ActivePlayers.ALL },
-      moves: { readyUp, startGame, setActionSeconds, syncSeats },
+      moves: {
+        readyUp,
+        startGame,
+        setActionSeconds,
+        syncSeats,
+        requestSwap,
+        cancelSwap,
+        recordSwap,
+      },
     },
     play: {
       turn: {

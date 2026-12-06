@@ -514,6 +514,7 @@ function Room({ room }) {
   const [recoveryCode, setRecoveryCode] = useState('');
   const [issuedRecovery, setIssuedRecovery] = useState(null);
   const [recoverySeconds, setRecoverySeconds] = useState(0);
+  const handledSwapSeqRef = React.useRef(null);
   const game = games[room.game];
   const GameClient = clients[room.game];
   const isAvalon = room.game === 'avalon';
@@ -615,6 +616,37 @@ function Room({ room }) {
       setRetry((value) => value + 1);
       setBusy(false);
     }
+  }
+
+  async function acceptSwap() {
+    if (busy || !seat || room.game !== 'splendor') return;
+    setBusy(true);
+    setError('');
+    try {
+      const result = await request(`${roomPath(room)}/swap-seats`, {
+        playerID: seat.playerID,
+        credentials: seat.credentials,
+      });
+      setSeat(saveSeat(room, result));
+      setRetry((value) => value + 1);
+    } catch (cause) {
+      setError(cause.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function handleSeatSwapped(nextPlayerID, seq) {
+    if (!seat || !nextPlayerID || handledSwapSeqRef.current === seq) return;
+    if (String(seat.playerID) === String(nextPlayerID)) return;
+    handledSwapSeqRef.current = seq;
+    setSeat(
+      saveSeat(room, {
+        playerID: String(nextPlayerID),
+        playerCredentials: seat.credentials,
+      }),
+    );
+    setRetry((value) => value + 1);
   }
 
   async function join(event) {
@@ -902,6 +934,8 @@ function Room({ room }) {
                     rematchBusy,
                     rematchError,
                     onSelectSeat: canChangeSeat ? changeSeat : undefined,
+                    onAcceptSwap: waiting ? acceptSwap : undefined,
+                    onSeatSwapped: handleSeatSwapped,
                     seatBusy: busy,
                   }
                 : {})}
