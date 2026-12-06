@@ -257,9 +257,14 @@ class TabletopTransport extends SocketIO {
           if (
             event === 'update' &&
             (args[0]?.type !== 'MAKE_MOVE' ||
-              ['fillBots', 'markActionTimeouts', 'syncSeats', 'recordSwap'].includes(
-                args[0].payload?.type,
-              ) ||
+              [
+                'fillBots',
+                'markActionTimeouts',
+                'syncSeats',
+                'recordSwap',
+                'setAbandonVotes',
+                'abandonGame',
+              ].includes(args[0].payload?.type) ||
               typeof args[3] !== 'string' ||
               args[0].payload?.playerID !== args[3])
           )
@@ -418,6 +423,63 @@ function clearSeatMetadata(seat) {
   delete cleared.isConnected;
   delete cleared.data;
   return cleared;
+}
+
+async function voteSplendorAbandon(ctx, matchID) {
+  const { playerID, credentials, agree } = ctx.request.body ?? {};
+  if (typeof playerID !== 'string' || !/^\d+$/.test(playerID)) {
+    ctx.throw(400, 'playerID is invalid');
+  }
+  const { metadata, state } = await server.db.fetch(matchID, {
+    metadata: true,
+    state: true,
+  });
+  if (metadata?.gameName !== 'splendor' || !state) ctx.throw(404);
+  if (!state.G.started || state.ctx.gameover) {
+    ctx.throw(409, '当前不在对局中');
+  }
+  if (
+    !(await server.auth.authenticateCredentials({
+      playerID,
+      credentials,
+      metadata,
+    }))
+  ) {
+    ctx.throw(403, 'Invalid credentials');
+  }
+
+  if (!agree) {
+    await runGameMove('splendor', matchID, state, {
+      playerID: '0',
+      name: 'setAbandonVotes',
+      args: [null],
+    });
+    ctx.body = { ok: true, abandoned: false };
+    return;
+  }
+
+  const nextVotes = [
+    ...new Set([...(state.G.abandonVotes ?? []), String(playerID)]),
+  ];
+  const onlineHumans = state.G.players
+    .filter(
+      (player) =>
+        !state.G.bots?.includes(player.id) &&
+        !state.G.afkPlayers?.includes(player.id) &&
+        metadata.players?.[player.id]?.isConnected === true,
+    )
+    .map((player) => String(player.id));
+
+  const allAgreed =
+    onlineHumans.length === 0 ||
+    onlineHumans.every((id) => nextVotes.includes(id));
+
+  await runGameMove('splendor', matchID, state, {
+    playerID: '0',
+    name: allAgreed ? 'abandonGame' : 'setAbandonVotes',
+    args: allAgreed ? [] : [nextVotes],
+  });
+  ctx.body = { ok: true, abandoned: allAgreed };
 }
 
 async function resolveMatchSeat(ctx, gameName, matchID) {
@@ -738,6 +800,17 @@ server.app.use(async (ctx, next) => {
     // Keeping an occupied seat bound to its credentials also enables reconnects.
     if (ctx.method === 'POST' && action === 'join') {
       return server.transport.getMatchQueue(matchID).add(handleRoom);
+    }
+    if (
+      ctx.method === 'POST' &&
+      gameName === 'splendor' &&
+      action === 'vote-abandon'
+    ) {
+      return parseRoomRequest(ctx, () =>
+        server.transport
+          .getMatchQueue(matchID)
+          .add(() => voteSplendorAbandon(ctx, matchID)),
+      );
     }
     if (ctx.method === 'POST' && action === 'resolve-seat') {
       return parseRoomRequest(ctx, () =>

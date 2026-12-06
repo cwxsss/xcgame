@@ -92,6 +92,7 @@ export function SplendorBoard({
   onSelectSeat,
   onAcceptSwap,
   onSeatSwapped,
+  onVoteAbandon,
   seatBusy = false,
 }) {
   const [chosen, setChosen] = useState([]);
@@ -319,7 +320,9 @@ export function SplendorBoard({
         previousPurchase={previousPurchase}
         onSelectSeat={onSelectSeat}
         onAcceptSwap={onAcceptSwap}
+        onVoteAbandon={onVoteAbandon}
         seatBusy={seatBusy}
+        matchData={matchData}
       />
       {ctx.gameover && !showResults && (
         <div className="splendor-result-reopen">
@@ -378,8 +381,14 @@ function ResultDialog({
         <div className="splendor-result-heading">
           <span aria-hidden="true">🏆</span>
           <div>
-            <h2 id="splendor-result-title">对局结算</h2>
-            <p>荣誉属于今天的宝石大师</p>
+            <h2 id="splendor-result-title">
+              {ctx.gameover?.abandoned ? '对局已结束' : '对局结算'}
+            </h2>
+            <p>
+              {ctx.gameover?.abandoned
+                ? '本局已由在线玩家协商放弃'
+                : '荣誉属于今天的宝石大师'}
+            </p>
           </div>
         </div>
         <div className="splendor-result-ranking">
@@ -763,7 +772,9 @@ function MobileLobby({
   occupied,
   onSelectSeat,
   onAcceptSwap,
+  onVoteAbandon,
   seatBusy,
+  matchData,
 }) {
   const swap = G.seatSwap;
   const myId = String(playerID);
@@ -983,7 +994,9 @@ function SplendorTable({
   previousPurchase,
   onSelectSeat,
   onAcceptSwap,
+  onVoteAbandon,
   seatBusy,
+  matchData,
 }) {
   const [selected, setSelected] = useState(null);
   const [expandedPlayer, setExpandedPlayer] = useState(null);
@@ -1029,7 +1042,9 @@ function SplendorTable({
         occupied={occupied}
         onSelectSeat={onSelectSeat}
         onAcceptSwap={onAcceptSwap}
+        onVoteAbandon={onVoteAbandon}
         seatBusy={seatBusy}
+        matchData={matchData}
       />
     );
   }
@@ -1055,6 +1070,16 @@ function SplendorTable({
     ? players.filter((player) => player.points >= 15).map((player) => name(player.id))
     : [];
 
+  const abandonVotes = G.abandonVotes ?? [];
+  const hasMyAbandonVote = abandonVotes.includes(String(playerID));
+  const onlineHumanCount = players.filter(
+    (player) =>
+      !G.bots?.includes(player.id) &&
+      !G.afkPlayers?.includes(player.id) &&
+      matchData?.find(({ id }) => String(id) === String(player.id))
+        ?.isConnected !== false,
+  ).length;
+
   return (
     <div className="splendor-mobile" aria-label="宝石商人棋盘">
       <div className="splendor-mobile-status">
@@ -1066,6 +1091,21 @@ function SplendorTable({
             ? '本局结束'
             : `轮到 ${currentPlayer ? name(currentPlayer.id) : '—'}`}
         </span>
+        {started &&
+          !ctx.gameover &&
+          isConnected &&
+          onVoteAbandon &&
+          !abandonVotes.length && (
+            <button
+              type="button"
+              className="splendor-abandon-btn"
+              disabled={seatBusy}
+              onClick={() => onVoteAbandon(true)}
+              title="发起全员同意放弃对局投票（掉线玩家自动同意）"
+            >
+              结束对局
+            </button>
+          )}
         <span className="splendor-mobile-turn-clock">
           <MobileClock clock={statusClock} actionSeconds={G.actionSeconds} />
         </span>
@@ -1073,6 +1113,50 @@ function SplendorTable({
           <span className="is-warn">最后一轮</span>
         )}
       </div>
+
+      {started && !ctx.gameover && abandonVotes.length > 0 && (
+        <div
+          className="splendor-abandon-banner"
+          role="status"
+          aria-live="polite"
+        >
+          <span>
+            🏳️ 发起结束对局（已同意 {abandonVotes.length}/
+            {Math.max(abandonVotes.length, onlineHumanCount)}，掉线自动同意）
+          </span>
+          <div className="splendor-swap-actions">
+            {!hasMyAbandonVote ? (
+              <>
+                <button
+                  type="button"
+                  className="is-accept"
+                  disabled={seatBusy || !onVoteAbandon || !isConnected}
+                  onClick={() => onVoteAbandon(true)}
+                >
+                  同意结束
+                </button>
+                <button
+                  type="button"
+                  className="is-reject"
+                  disabled={seatBusy || !onVoteAbandon || !isConnected}
+                  onClick={() => onVoteAbandon(false)}
+                >
+                  继续游戏
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                className="is-reject"
+                disabled={seatBusy || !onVoteAbandon || !isConnected}
+                onClick={() => onVoteAbandon(false)}
+              >
+                撤回
+              </button>
+            )}
+          </div>
+        </div>
+      )}
 
       {G.finalRound && !ctx.gameover && (
         <div

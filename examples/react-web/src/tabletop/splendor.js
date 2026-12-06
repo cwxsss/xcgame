@@ -481,6 +481,35 @@ export const Splendor = {
           noLimit: true,
           move: timeoutTurn,
         },
+        setAbandonVotes: {
+          client: false,
+          noLimit: true,
+          ignoreStaleStateID: true,
+          move({ G, playerID }, votes) {
+            if (String(playerID) !== '0' || !G.started || G.finished)
+              return INVALID_MOVE;
+            return {
+              ...G,
+              abandonVotes: Array.isArray(votes) && votes.length ? votes : null,
+            };
+          },
+        },
+        abandonGame: {
+          client: false,
+          noLimit: true,
+          ignoreStaleStateID: true,
+          move({ G, playerID }) {
+            if (String(playerID) !== '0' || !G.started || G.finished)
+              return INVALID_MOVE;
+            return {
+              ...G,
+              pending: null,
+              abandonVotes: null,
+              abandoned: true,
+              finished: true,
+            };
+          },
+        },
       },
     },
   },
@@ -505,7 +534,7 @@ export const Splendor = {
           )
           .map(({ playerID }) => playerID)
       : [];
-    return { winners, scores };
+    return { winners, scores, abandoned: Boolean(G.abandoned) };
   },
   playerView({ G, playerID }) {
     const {

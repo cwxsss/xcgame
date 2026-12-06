@@ -3637,6 +3637,65 @@
   font-size: 12px;
 }
 
+/* 结束对局按钮与投票横幅 */
+.splendor-abandon-btn {
+  flex: 0 0 auto;
+  border: 1px solid rgba(248, 113, 113, 0.45);
+  border-radius: 999px;
+  background: rgba(127, 29, 29, 0.48);
+  color: #fecaca;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+.splendor-abandon-btn:hover:not(:disabled) {
+  background: rgba(153, 27, 27, 0.72);
+}
+
+@media (max-width: 620px) {
+  .splendor-abandon-btn {
+    padding: 1px 6px;
+    font-size: 9.5px;
+  }
+}
+
+.splendor-abandon-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 5px 9px;
+  border-radius: 8px;
+  border: 1px solid rgba(248, 113, 113, 0.55);
+  background: rgba(127, 29, 29, 0.72);
+  color: #fee2e2;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.splendor-abandon-banner button {
+  border: 0;
+  border-radius: 6px;
+  padding: 3px 9px;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.splendor-abandon-banner button.is-accept {
+  background: linear-gradient(180deg, #ef4444, #b91c1c);
+  color: #ffffff;
+}
+
+.splendor-abandon-banner button.is-reject {
+  background: rgba(255, 255, 255, 0.16);
+  color: #fde68a;
+}
+
 /* 大厅准备卡片 */
 .splendor-mobile-lobby-card {
   border: 1px solid rgba(228, 184, 91, 0.45);

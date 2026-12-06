@@ -662,6 +662,23 @@ function Room({ room }) {
     }
   }
 
+  async function voteAbandon(agree) {
+    if (busy || !seat || room.game !== 'splendor') return;
+    setBusy(true);
+    setError('');
+    try {
+      await request(`${roomPath(room)}/vote-abandon`, {
+        playerID: seat.playerID,
+        credentials: seat.credentials,
+        agree: Boolean(agree),
+      });
+    } catch (cause) {
+      setError(cause.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function acceptSwap() {
     if (busy || !seat || room.game !== 'splendor') return;
     setBusy(true);
@@ -1022,6 +1039,7 @@ function Room({ room }) {
                     onSelectSeat: canChangeSeat ? changeSeat : undefined,
                     onAcceptSwap: waiting ? acceptSwap : undefined,
                     onSeatSwapped: handleSeatSwapped,
+                    onVoteAbandon: voteAbandon,
                     seatBusy: busy,
                   }
                 : {})}
