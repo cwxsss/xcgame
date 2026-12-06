@@ -405,7 +405,7 @@ const mobileColorName = {
   gold: '金',
 };
 
-function MobileClock({ clock, actionSeconds }) {
+function MobileClock({ clock, actionSeconds, compact = false }) {
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     if (!clock?.endsAt) return undefined;
@@ -415,17 +415,29 @@ function MobileClock({ clock, actionSeconds }) {
   }, [clock?.endsAt]);
 
   if (!clock?.endsAt)
-    return <span className="splendor-mobile-clock">--:--</span>;
+    return (
+      <span
+        className={`splendor-mobile-clock${compact ? ' is-compact' : ''}`}
+      >
+        <i className="splendor-clock-icon" aria-hidden="true">
+          ⏰
+        </i>
+        --:--
+      </span>
+    );
   const seconds = Math.min(
     actionSeconds ?? 60,
     Math.max(0, Math.ceil((clock.endsAt - now) / 1000)),
   );
   return (
     <span
-      className={`splendor-mobile-clock ${seconds <= 10 ? 'is-danger' : ''}`}
+      className={`splendor-mobile-clock${compact ? ' is-compact' : ''} ${seconds <= 10 ? 'is-danger' : ''}`}
       role="timer"
       aria-label={`${clock.label ?? '操作'}，剩余 ${seconds} 秒`}
     >
+      <i className="splendor-clock-icon" aria-hidden="true">
+        ⏰
+      </i>
       {String(Math.floor(seconds / 60)).padStart(2, '0')}:
       {String(seconds % 60).padStart(2, '0')}
     </span>
@@ -855,6 +867,13 @@ function SplendorTable({
   const currentPlayer = players.find(
     (player) => String(player.id) === String(ctx.currentPlayer),
   );
+  const currentDeadline =
+    !ctx.gameover && currentPlayer
+      ? G.actionDeadlines?.[currentPlayer.id]
+      : null;
+  const statusClock =
+    G.actionClock ??
+    (currentDeadline ? { endsAt: currentDeadline, label: '操作' } : null);
   const winners = ctx.gameover?.winners ?? [];
   const finalRoundTriggers = G.finalRound
     ? players.filter((player) => player.points >= 15).map((player) => name(player.id))
@@ -872,7 +891,7 @@ function SplendorTable({
             : `轮到 ${currentPlayer ? name(currentPlayer.id) : '—'}`}
         </span>
         <span className="splendor-mobile-turn-clock">
-          <MobileClock clock={G.actionClock} actionSeconds={G.actionSeconds} />
+          <MobileClock clock={statusClock} actionSeconds={G.actionSeconds} />
         </span>
         {G.finalRound && !ctx.gameover && (
           <span className="is-warn">最后一轮</span>
@@ -937,8 +956,20 @@ function SplendorTable({
               ◆
             </span>
             <strong>
-              {name(player.id)}
-              {String(player.id) === String(playerID) ? '·你' : ''}
+              <span className="splendor-player-name-text">
+                {name(player.id)}
+                {String(player.id) === String(playerID) ? '·你' : ''}
+              </span>
+              {!ctx.gameover && G.actionDeadlines?.[player.id] && (
+                <MobileClock
+                  clock={{
+                    endsAt: G.actionDeadlines[player.id],
+                    label: '操作',
+                  }}
+                  actionSeconds={G.actionSeconds}
+                  compact
+                />
+              )}
             </strong>
             <span>
               {player.points}分 · {player.cards.length}卡

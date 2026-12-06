@@ -49,6 +49,11 @@
     font-size: 14px;
   }
 
+  .splendor-mobile-clock.is-compact {
+    padding: 1px 6px;
+    font-size: 11px;
+  }
+
   .splendor-mobile-players span {
     font-size: 12px;
   }

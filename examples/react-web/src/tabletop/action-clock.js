@@ -35,9 +35,11 @@ export function updateClocks(G, { label, seats, key }) {
 }
 
 export function actionClockView(G, playerID) {
-  const endsAt = G.actionClocks?.deadlines[playerID];
+  const deadlines = G.actionClocks?.deadlines ?? {};
+  const endsAt = deadlines[playerID];
   return {
     actionSeconds: secondsFor(G),
+    actionDeadlines: deadlines,
     actionClock: endsAt ? { label: G.actionClocks.label, endsAt } : null,
   };
 }

@@ -3404,6 +3404,53 @@
   font-weight: 700;
 }
 
+/* 闹钟图标与玩家名称后方的紧凑倒计时 */
+.splendor-mobile-clock {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.splendor-clock-icon {
+  font-style: normal;
+  font-size: 0.9em;
+  line-height: 1;
+}
+
+.splendor-mobile-players strong {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3px;
+  min-width: 0;
+}
+
+.splendor-player-name-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.splendor-mobile-clock.is-compact {
+  flex: 0 0 auto;
+  min-width: 0;
+  padding: 1px 4px;
+  border-radius: 999px;
+  background: rgba(246, 207, 115, 0.16);
+  color: var(--sp-gold-strong);
+  font-size: 8.5px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.splendor-mobile-clock.is-compact.is-danger {
+  background: rgba(239, 68, 68, 0.24);
+  color: #fca5a5;
+}
+
 /* 大厅准备卡片 */
 .splendor-mobile-lobby-card {
   border: 1px solid rgba(228, 184, 91, 0.45);
