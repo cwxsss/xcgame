@@ -1184,11 +1184,52 @@ a {
   color: #fef08a;
 }
 
-body.tt-in-game .tt-site-header,
-body.tt-in-game .tt-room-header.is-compact {
+.tt-floating-menu-btn {
   display: none;
 }
 
-body.tt-in-game .tt-main {
-  padding-top: 6px;
+.tt-room-menu-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.tt-room-menu-actions .tt-button {
+  width: 100%;
+  justify-content: center;
+  text-align: center;
+  text-decoration: none;
+}
+
+@media (max-width: 760px) {
+  body.tt-in-game .tt-site-header,
+  body.tt-in-game .tt-room-header.is-compact {
+    display: none;
+  }
+
+  body.tt-in-game .tt-main {
+    padding-top: 6px;
+  }
+
+  body.tt-in-game .tt-floating-menu-btn {
+    position: fixed;
+    right: max(16px, env(safe-area-inset-right, 0px));
+    bottom: calc(max(16px, env(safe-area-inset-bottom, 0px)) + 56px);
+    z-index: 40;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    border: 1px solid rgba(20, 60, 53, 0.18);
+    background: rgba(255, 253, 248, 0.94);
+    color: #173a35;
+    font-size: 1.05rem;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 8px 20px rgba(20, 50, 44, 0.18);
+    cursor: pointer;
+    backdrop-filter: blur(6px);
+  }
 }

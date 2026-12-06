@@ -799,6 +799,7 @@ function Room({ room }) {
   const [retry, setRetry] = useState(0);
   const [showInvite, setShowInvite] = useState(false);
   const [showRecovery, setShowRecovery] = useState(false);
+  const [showRoomMenu, setShowRoomMenu] = useState(false);
   const [waiting, setWaiting] = useState(false);
   const [startingWithAI, setStartingWithAI] = useState(false);
   const [rematchBusy, setRematchBusy] = useState(false);
@@ -1220,6 +1221,79 @@ function Room({ room }) {
           )}
         </div>
       </section>
+      {seat && !waiting && (
+        <button
+          type="button"
+          className="tt-floating-menu-btn"
+          onClick={() => setShowRoomMenu(true)}
+          title="房间功能菜单（返回大厅 / 回座密码）"
+          aria-label="打开房间功能菜单"
+        >
+          ☰
+        </button>
+      )}
+      {showRoomMenu && (
+        <div
+          className="splendor-mobile-overlay"
+          role="presentation"
+          onClick={() => setShowRoomMenu(false)}
+        >
+          <section
+            className="splendor-mobile-dialog tt-room-menu-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-label="房间功能菜单"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="splendor-mobile-dialog-heading">
+              <strong>{game.title} · 房间菜单</strong>
+              <button
+                type="button"
+                onClick={() => setShowRoomMenu(false)}
+                aria-label="关闭菜单"
+              >
+                ×
+              </button>
+            </div>
+            <p className="tt-recovery-desc">
+              房间号：<code>{room.matchID}</code>
+            </p>
+            <div className="tt-room-menu-actions">
+              {info && seat && (room.game === 'splendor' || room.game === 'rummikub') && (
+                <button
+                  type="button"
+                  className="tt-button tt-secondary"
+                  onClick={() => {
+                    setShowRoomMenu(false);
+                    setShowRecovery(true);
+                    setRecoveryError('');
+                    setRecoveryStatus('');
+                  }}
+                >
+                  🔑 生成回座密码
+                </button>
+              )}
+              <button
+                type="button"
+                className="tt-button tt-secondary"
+                onClick={() => {
+                  setShowRoomMenu(false);
+                  setRetry((value) => value + 1);
+                }}
+              >
+                🔄 刷新同步房间
+              </button>
+              <a
+                href="#/"
+                className="tt-button tt-primary"
+                onClick={() => setShowRoomMenu(false)}
+              >
+                ← 返回游戏大厅
+              </a>
+            </div>
+          </section>
+        </div>
+      )}
       {showRecovery && info && seat && (room.game === 'splendor' || room.game === 'rummikub') && (
         <div
           className="splendor-mobile-overlay"
