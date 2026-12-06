@@ -489,7 +489,7 @@ a {
     position: relative;
   }
 
-  .tt-site:has(.splendor-mobile, .splendor-mobile-lobby, .avalon-mobile)
+  .tt-site:has(.splendor-mobile, .splendor-mobile-lobby, .avalon-mobile, .mg-board-wrap)
     .tt-room-header {
     flex-wrap: nowrap;
     min-height: 2.5rem;
@@ -499,7 +499,7 @@ a {
     padding-top: env(safe-area-inset-top, 0px);
   }
 
-  .tt-site:has(.splendor-mobile, .splendor-mobile-lobby, .avalon-mobile)
+  .tt-site:has(.splendor-mobile, .splendor-mobile-lobby, .avalon-mobile, .mg-board-wrap)
     .tt-room-header
     > div {
     display: flex;
@@ -509,26 +509,26 @@ a {
     min-width: 0;
   }
 
-  .tt-site:has(.splendor-mobile, .splendor-mobile-lobby, .avalon-mobile)
+  .tt-site:has(.splendor-mobile, .splendor-mobile-lobby, .avalon-mobile, .mg-board-wrap)
     .tt-room-header
     h1 {
     margin: 0;
     font-size: 1rem;
   }
 
-  .tt-site:has(.splendor-mobile, .splendor-mobile-lobby, .avalon-mobile)
+  .tt-site:has(.splendor-mobile, .splendor-mobile-lobby, .avalon-mobile, .mg-board-wrap)
     .tt-room-header
     p {
     display: none;
   }
 
-  .tt-site:has(.splendor-mobile, .splendor-mobile-lobby, .avalon-mobile)
+  .tt-site:has(.splendor-mobile, .splendor-mobile-lobby, .avalon-mobile, .mg-board-wrap)
     .tt-back {
     font-size: 0.75rem;
     white-space: nowrap;
   }
 
-  .tt-site:has(.splendor-mobile, .splendor-mobile-lobby, .avalon-mobile)
+  .tt-site:has(.splendor-mobile, .splendor-mobile-lobby, .avalon-mobile, .mg-board-wrap)
     .tt-room-header
     .tt-button {
     min-height: 2.15rem;
@@ -537,7 +537,7 @@ a {
     white-space: nowrap;
   }
 
-  .tt-site:has(.splendor-mobile, .splendor-mobile-lobby, .avalon-mobile)
+  .tt-site:has(.splendor-mobile, .splendor-mobile-lobby, .avalon-mobile, .mg-board-wrap)
     .tt-invite-popover {
     position: absolute;
     z-index: 45;

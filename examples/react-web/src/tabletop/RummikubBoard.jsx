@@ -631,9 +631,9 @@ export function RummikubBoard({
           )}
         </div>
 
-        {(arrangeMode || !isMyTurn) && (
+        {arrangeMode && (
           <div className="rk-arrange-hint">
-            提示：可直接拖拽或点击两张牌/空槽自由调整摆放位置（非自己回合也能提前理牌）
+            点击两张牌/空槽或直接拖拽即可调整位置
           </div>
         )}
 
