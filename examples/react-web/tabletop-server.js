@@ -431,6 +431,9 @@ async function shuffleSplendorSeats(ctx, matchID) {
   if (typeof playerID !== 'string' || !/^\d+$/.test(playerID)) {
     ctx.throw(400, 'playerID is invalid');
   }
+  if (playerID !== '0') {
+    ctx.throw(403, '仅 1 号位房主可随机座位');
+  }
   const { metadata, state } = await server.db.fetch(matchID, {
     metadata: true,
     state: true,

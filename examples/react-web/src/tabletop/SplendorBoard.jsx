@@ -1048,17 +1048,20 @@ function MobileLobby({
           {isConnected ? '在线' : '重连中'}
         </span>
         <span>等待准备</span>
-        {!G.bots?.length && occupiedCount >= 2 && onShuffleSeats && (
-          <button
-            type="button"
-            className="splendor-shuffle-seats-btn"
-            disabled={seatBusy}
-            onClick={onShuffleSeats}
-            title="随机打乱已入座玩家的顺序并重置准备"
-          >
-            🎲 随机座位
-          </button>
-        )}
+        {playerID === '0' &&
+          !G.bots?.length &&
+          occupiedCount >= 2 &&
+          onShuffleSeats && (
+            <button
+              type="button"
+              className="splendor-shuffle-seats-btn"
+              disabled={seatBusy}
+              onClick={onShuffleSeats}
+              title="随机打乱已入座玩家的顺序并重置准备"
+            >
+              🎲 随机座位
+            </button>
+          )}
       </div>
       <section className="splendor-mobile-lobby-card">
         <div className="splendor-mobile-lobby-heading">
