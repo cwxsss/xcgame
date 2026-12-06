@@ -1065,6 +1065,15 @@ function Room({ room }) {
     setRetry((value) => value + 1);
   }
 
+  async function reclaimByNickname(trimmedName) {
+    const result = await request(`${roomPath(room)}/reclaim-seat`, {
+      playerName: trimmedName,
+    });
+    setSeat(saveSeat(room, result));
+    setSelectedSeat(null);
+    setError('');
+  }
+
   async function join(event) {
     event.preventDefault();
     const trimmed = name.trim();
@@ -1085,6 +1094,18 @@ function Room({ room }) {
       setSeat(saveSeat(room, result));
       setSelectedSeat(null);
     } catch (cause) {
+      const hasSameName = info?.players?.some(
+        (p) => String(p?.name ?? '').trim() === trimmed,
+      );
+      if (hasSameName) {
+        try {
+          await reclaimByNickname(trimmed);
+          return;
+        } catch (reclaimErr) {
+          setError(reclaimErr.message);
+          return;
+        }
+      }
       setError(cause.message);
     } finally {
       setBusy(false);
@@ -1548,6 +1569,30 @@ function Room({ room }) {
               >
                 {busy ? '正在加入…' : '加入房间'}
               </button>
+              {info?.players?.some(
+                (p) => String(p?.name ?? '').trim() === name.trim() && name.trim(),
+              ) && (
+                <button
+                  type="button"
+                  className="tt-button tt-secondary"
+                  disabled={busy}
+                  onClick={async () => {
+                    const trimmed = name.trim();
+                    if (!trimmed || busy) return;
+                    setBusy(true);
+                    setError('');
+                    try {
+                      await reclaimByNickname(trimmed);
+                    } catch (cause) {
+                      setError(cause.message);
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                >
+                  🪑 直接回到「{name.trim()}」的座位
+                </button>
+              )}
             </form>
             {(room.game === 'splendor' || room.game === 'rummikub') && (
               <form className="tt-panel tt-seat-recovery tt-join-recovery" onSubmit={recoverSeat}>

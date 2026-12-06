@@ -972,6 +972,67 @@ async function recoverSplendorSeat(ctx, matchID) {
   };
 }
 
+async function reclaimSeatByName(ctx, gameName, matchID) {
+  const { playerName } = ctx.request.body ?? {};
+  const trimmed = typeof playerName === 'string' ? playerName.trim() : '';
+  if (!trimmed || trimmed.length > 20) {
+    ctx.throw(400, '请输入有效昵称');
+  }
+  const { metadata, state } = await server.db.fetch(matchID, {
+    metadata: true,
+    state: true,
+  });
+  if (!metadata || metadata.gameName !== gameName || !state) {
+    ctx.throw(404);
+  }
+  const bots = new Set((state.G?.bots ?? []).map(String));
+  const targetEntry = Object.entries(metadata.players ?? {}).find(
+    ([id, p]) =>
+      !bots.has(String(id)) &&
+      String(p?.name ?? '').trim() === trimmed,
+  );
+  if (!targetEntry) {
+    ctx.throw(404, `未在房间中找到昵称为「${trimmed}」的座位`);
+  }
+  const [targetID, targetPlayer] = targetEntry;
+  const previousCredentials = targetPlayer?.credentials;
+  const playerCredentials = await server.auth.generateCredentials(ctx);
+  const nextPlayers = {
+    ...metadata.players,
+    [targetID]: {
+      ...targetPlayer,
+      credentials: playerCredentials,
+    },
+  };
+  const nextMetadata = { ...metadata, players: nextPlayers };
+  await server.db.setMetadata(matchID, nextMetadata);
+  if (typeof previousCredentials === 'string') {
+    server.transport.revokePlayer(matchID, targetID, previousCredentials);
+    tabletopVoiceService.disconnectPlayer(
+      gameName,
+      matchID,
+      targetID,
+      previousCredentials,
+    );
+  }
+  const updated = await server.db.fetch(matchID, {
+    metadata: true,
+    state: true,
+  });
+  server.transport.createTransportAPI(matchID).sendAll({
+    type: 'matchData',
+    args: [
+      matchID,
+      publicMatchData(matchID, updated.metadata ?? nextMetadata, updated.state)
+        .players,
+    ],
+  });
+  ctx.body = {
+    playerID: String(targetID),
+    playerCredentials,
+  };
+}
+
 server.app.use(async (ctx, next) => {
   let pathname;
   try {
@@ -1084,6 +1145,13 @@ server.app.use(async (ctx, next) => {
         server.transport
           .getMatchQueue(matchID)
           .add(() => recoverSplendorSeat(ctx, matchID)),
+      );
+    }
+    if (ctx.method === 'POST' && action === 'reclaim-seat') {
+      return parseRoomRequest(ctx, () =>
+        server.transport
+          .getMatchQueue(matchID)
+          .add(() => reclaimSeatByName(ctx, gameName, matchID)),
       );
     }
     if (
