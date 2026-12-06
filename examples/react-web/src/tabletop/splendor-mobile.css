@@ -3288,6 +3288,35 @@
   color: var(--sp-gold-strong);
 }
 
+/* 最后一轮醒目横幅提醒 */
+.splendor-final-round-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  border: 1px solid #f59e0b;
+  background: linear-gradient(
+    90deg var(--sp-in-oklab),
+    rgba(146, 64, 14, 0.9),
+    rgba(180, 83, 9, 0.92),
+    rgba(146, 64, 14, 0.9)
+  );
+  color: #fef3c7;
+  font-size: 12px;
+  font-weight: 800;
+  text-align: center;
+  box-shadow: 0 2px 10px rgba(245, 158, 11, 0.28);
+}
+
+@media (max-width: 620px) {
+  .splendor-final-round-banner {
+    padding: 3px 8px;
+    font-size: 10.5px;
+  }
+}
+
 /* 大厅准备卡片 */
 .splendor-mobile-lobby-card {
   border: 1px solid rgba(228, 184, 91, 0.45);

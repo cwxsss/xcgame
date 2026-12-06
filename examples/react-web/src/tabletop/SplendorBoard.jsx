@@ -813,6 +813,9 @@ function SplendorTable({
     (player) => String(player.id) === String(ctx.currentPlayer),
   );
   const winners = ctx.gameover?.winners ?? [];
+  const finalRoundTriggers = G.finalRound
+    ? players.filter((player) => player.points >= 15).map((player) => name(player.id))
+    : [];
 
   return (
     <div className="splendor-mobile" aria-label="宝石商人棋盘">
@@ -832,6 +835,21 @@ function SplendorTable({
           <span className="is-warn">最后一轮</span>
         )}
       </div>
+
+      {G.finalRound && !ctx.gameover && (
+        <div
+          className="splendor-final-round-banner"
+          role="status"
+          aria-live="polite"
+        >
+          <span aria-hidden="true">🔥</span>
+          <span>
+            {finalRoundTriggers.length > 0
+              ? `最后一轮！${finalRoundTriggers.join('、')} 已达 15 分，本轮结束后将结算`
+              : '最后一轮！本轮结束后将立即结算'}
+          </span>
+        </div>
+      )}
 
       {winners.length > 0 && (
         <section
