@@ -3374,6 +3374,33 @@
   }
 }
 
+/* 原位置新补卡牌入场动画与售罄占位槽 */
+.splendor-mobile-market-card.is-newly-dealt {
+  animation: splendor-card-deal 1.2s ease-out;
+}
+
+@keyframes splendor-card-deal {
+  0% {
+    transform: scale(0.92);
+    box-shadow: 0 0 0 2px #fde047, 0 0 18px rgba(253, 224, 71, 0.7);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.splendor-mobile-market-empty {
+  display: grid;
+  place-items: center;
+  min-height: 54px;
+  border-radius: 7px;
+  border: 1px dashed rgba(228, 184, 91, 0.28);
+  background: rgba(8, 22, 19, 0.45);
+  color: rgba(228, 184, 91, 0.55);
+  font-size: 10px;
+  font-weight: 700;
+}
+
 /* 大厅准备卡片 */
 .splendor-mobile-lobby-card {
   border: 1px solid rgba(228, 184, 91, 0.45);

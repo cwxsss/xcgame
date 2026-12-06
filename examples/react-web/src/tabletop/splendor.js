@@ -112,9 +112,9 @@ function returnTokensToBank(G, player, count = totalTokens(player.tokens)) {
 }
 
 function removeMarketCard(G, tier, index) {
-  const [card] = G.tiers[tier - 1].splice(index, 1);
-  const replacement = G.decks[tier - 1].pop();
-  if (replacement) G.tiers[tier - 1].splice(index, 0, replacement);
+  const card = G.tiers[tier - 1][index];
+  const replacement = G.decks[tier - 1].pop() ?? null;
+  G.tiers[tier - 1][index] = replacement;
   return card;
 }
 
@@ -343,8 +343,8 @@ const playMoves = {
       COLORS.some((color) => G.tokens[color] > 0) ||
       (player.reserved.length < 3 &&
         (G.decks.some((deck) => deck.length) ||
-          G.tiers.some((tier) => tier.length))) ||
-      [...G.tiers.flat(), ...player.reserved].some((card) =>
+          G.tiers.some((tier) => tier.some(Boolean)))) ||
+      [...G.tiers.flat().filter(Boolean), ...player.reserved].some((card) =>
         paymentFor(player, card),
       )
     )

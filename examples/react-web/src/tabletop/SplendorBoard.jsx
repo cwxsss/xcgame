@@ -134,10 +134,13 @@ export function SplendorBoard({
   const canReserve = canChooseAction && me.reserved.length < 3;
   const affordableMarketCards = new Map(
     started && !ctx.gameover
-      ? G.tiers.flat().flatMap((card) => {
-          const payment = paymentFor(me, card);
-          return payment ? [[card.id, payment]] : [];
-        })
+      ? G.tiers
+          .flat()
+          .filter(Boolean)
+          .flatMap((card) => {
+            const payment = paymentFor(me, card);
+            return payment ? [[card.id, payment]] : [];
+          })
       : [],
   );
   const affordableReservedCards = new Map(
@@ -153,7 +156,7 @@ export function SplendorBoard({
     available === 0 &&
     (me.reserved.length === 3 ||
       (!G.decks.some(({ count }) => count) &&
-        !G.tiers.some((tier) => tier.length))) &&
+        !G.tiers.some((tier) => tier.some(Boolean)))) &&
     affordableMarketCards.size === 0 &&
     !me.reserved.some((card) => paymentFor(me, card));
 
@@ -461,14 +464,21 @@ function paymentTotal(payment) {
   return RESOURCES.reduce((sum, color) => sum + (payment[color] ?? 0), 0);
 }
 
-function MobileMarketCard({ card, onSelect, selected, affordable, payment }) {
+function MobileMarketCard({
+  card,
+  onSelect,
+  selected,
+  affordable,
+  payment,
+  newlyDealt = false,
+}) {
   const payCount = paymentTotal(payment);
   return (
     <button
       type="button"
       className={`splendor-mobile-market-card is-level-${card.tier} is-bonus-${card.color} ${
         selected ? 'is-selected' : ''
-      }${affordable ? ' is-affordable' : ''}`}
+      }${affordable ? ' is-affordable' : ''}${newlyDealt ? ' is-newly-dealt' : ''}`}
       onClick={onSelect}
       aria-label={`${card.tier}级，${card.points}分，${colorName[card.color]}折扣，费用 ${Object.entries(
         card.requirements,
@@ -792,8 +802,31 @@ function SplendorTable({
 }) {
   const [selected, setSelected] = useState(null);
   const [expandedPlayer, setExpandedPlayer] = useState(null);
+  const [newlyDealtIds, setNewlyDealtIds] = useState(() => new Set());
+  const prevMarketIdsRef = useRef(null);
 
-  useEffect(() => setSelected(null), [ctx.turn, pending, started]);
+  useEffect(() => {
+    setSelected(null);
+  }, [ctx.turn, pending, started]);
+
+  useEffect(() => {
+    if (!started) {
+      prevMarketIdsRef.current = null;
+      setNewlyDealtIds(new Set());
+      return;
+    }
+    const currentIds = new Set(
+      (G.tiers ?? []).flat().filter(Boolean).map((card) => card.id),
+    );
+    const prevIds = prevMarketIdsRef.current;
+    prevMarketIdsRef.current = currentIds;
+    if (!prevIds) return;
+    const added = [...currentIds].filter((id) => !prevIds.has(id));
+    if (!added.length) return;
+    setNewlyDealtIds(new Set(added));
+    const timer = window.setTimeout(() => setNewlyDealtIds(new Set()), 1400);
+    return () => window.clearTimeout(timer);
+  }, [G.tiers, started]);
 
   if (!started) {
     return (
@@ -1042,23 +1075,34 @@ function SplendorTable({
                   盲抽
                 </button>
               </div>
-              {cards.map((card, cardIndex) => (
-                <MobileMarketCard
-                  key={card.id}
-                  card={card}
-                  affordable={affordableMarketCards.has(card.id)}
-                  payment={affordableMarketCards.get(card.id)}
-                  selected={selected?.card.id === card.id}
-                  onSelect={() =>
-                    setSelected({
-                      card,
-                      source: 'market',
-                      tier: tierIndex + 1,
-                      index: cardIndex,
-                    })
-                  }
-                />
-              ))}
+              {cards.map((card, cardIndex) =>
+                card ? (
+                  <MobileMarketCard
+                    key={card.id}
+                    card={card}
+                    affordable={affordableMarketCards.has(card.id)}
+                    payment={affordableMarketCards.get(card.id)}
+                    newlyDealt={newlyDealtIds.has(card.id)}
+                    selected={selected?.card.id === card.id}
+                    onSelect={() =>
+                      setSelected({
+                        card,
+                        source: 'market',
+                        tier: tierIndex + 1,
+                        index: cardIndex,
+                      })
+                    }
+                  />
+                ) : (
+                  <div
+                    key={`empty-${tierIndex}-${cardIndex}`}
+                    className={`splendor-mobile-market-empty is-level-${tierIndex + 1}`}
+                    aria-label="该位置卡牌已售罄"
+                  >
+                    已售罄
+                  </div>
+                ),
+              )}
             </div>
           ))}
       </section>
