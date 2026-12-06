@@ -1185,22 +1185,31 @@ function SplendorTable({
         <div className="splendor-mobile-reserved-row" aria-label="预留牌">
           {[0, 1, 2].map((index) => {
             const card = me.reserved[index];
+            const affordableReserved = card ? Boolean(paymentFor(me, card)) : false;
             return card ? (
               <button
                 type="button"
-                className={`splendor-mobile-reserved is-level-${card.tier} ${selected?.card.id === card.id ? 'is-selected' : ''}`}
+                className={`splendor-mobile-reserved is-level-${card.tier} is-bonus-${card.color}${affordableReserved ? ' is-affordable' : ''}${selected?.card.id === card.id ? ' is-selected' : ''}`}
                 key={card.id}
                 onClick={() =>
                   setSelected({ card, source: 'reserved', tier: 0, index })
                 }
-                aria-label={`预留牌 ${card.points}分`}
+                aria-label={`预留牌 ${card.points}分，${colorName[card.color]}折扣`}
               >
                 <span
                   className="splendor-card-portrait splendor-mobile-reserved-art"
                   style={artPosition(card.id)}
                   aria-hidden="true"
                 />
-                <b>{card.points}分</b>
+                <span className="splendor-mobile-reserved-head">
+                  <b>{card.points}分</b>
+                  <span
+                    className={`splendor-mobile-bonus is-${card.color}`}
+                    title={`${colorName[card.color]}折扣`}
+                  >
+                    {mobileColorName[card.color]}
+                  </span>
+                </span>
                 <MobileCost requirements={card.requirements} />
               </button>
             ) : (

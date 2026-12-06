@@ -3133,9 +3133,62 @@
 }
 
 .splendor-mobile-reserved:not(.is-empty) {
-  border-color: #d7ab59;
-  background: #fff9ec;
+  position: relative;
+  overflow: hidden;
+  border-color: #cca059;
+  background: linear-gradient(180deg, #fffcf4, #f6ebd4);
   color: #4f340c;
+  padding-top: 5px;
+}
+
+.splendor-mobile-reserved:not(.is-empty).is-level-2 {
+  border-color: #5b8ec9;
+  background: linear-gradient(180deg, #f6faff, #e1ecfc);
+  color: #1c4474;
+}
+
+.splendor-mobile-reserved:not(.is-empty).is-level-3 {
+  border-color: #936fd1;
+  background: linear-gradient(180deg, #fbf8ff, #ebe1fb);
+  color: #4b287c;
+}
+
+.splendor-mobile-reserved:not(.is-empty)::before {
+  content: '';
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  height: 3px;
+  background: #c79a52;
+}
+
+.splendor-mobile-reserved.is-bonus-black::before {
+  background: linear-gradient(90deg, #272d38, #4b5563);
+}
+.splendor-mobile-reserved.is-bonus-red::before {
+  background: linear-gradient(90deg, #b91c1c, #ef4444);
+}
+.splendor-mobile-reserved.is-bonus-green::before {
+  background: linear-gradient(90deg, #15803d, #22c55e);
+}
+.splendor-mobile-reserved.is-bonus-blue::before {
+  background: linear-gradient(90deg, #1d4ed8, #3b82f6);
+}
+.splendor-mobile-reserved.is-bonus-white::before {
+  background: linear-gradient(90deg, #94a3b8, #e2e8f0);
+}
+
+.splendor-mobile-reserved.is-affordable {
+  border-color: #16a34a;
+  box-shadow: 0 0 0 1.5px rgba(34, 197, 94, 0.5);
+}
+
+.splendor-mobile-reserved-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3px;
+  min-width: 0;
 }
 
 /* 大厅准备卡片 */
