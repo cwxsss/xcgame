@@ -1714,9 +1714,6 @@ function SplendorTable({
               结束对局
             </button>
           )}
-        <span className="splendor-mobile-turn-clock">
-          <MobileClock clock={statusClock} actionSeconds={G.actionSeconds} />
-        </span>
         <button
           type="button"
           className={`splendor-sound-toggle${soundEnabled ? ' is-on' : ' is-off'}`}
@@ -2052,6 +2049,7 @@ function SplendorTable({
       <section
         className={`splendor-mobile-action-panel ${showReturn || showNoble ? 'is-pending' : ''}`}
       >
+        <div className="splendor-mobile-action-main">
         {showReturn ? (
           <>
             <div className="splendor-mobile-action-heading">
@@ -2258,6 +2256,10 @@ function SplendorTable({
             )}
           </div>
         )}
+        </div>
+        <span className="splendor-mobile-turn-clock splendor-action-clock">
+          <MobileClock clock={statusClock} actionSeconds={G.actionSeconds} />
+        </span>
       </section>
 
       <section className="splendor-mobile-self" aria-label="我的资源">

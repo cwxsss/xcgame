@@ -763,11 +763,26 @@
 }
 
 .splendor-mobile-action-panel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 48px;
+  border: 1px solid #dfe6ef;
+}
+
+.splendor-mobile-action-main {
+  flex: 1 1 auto;
+  min-width: 0;
   display: grid;
   align-content: center;
   gap: 3px;
-  min-height: 48px;
-  border: 1px solid #dfe6ef;
+}
+
+.splendor-action-clock {
+  flex: 0 0 auto;
+  margin-inline-start: auto;
+  font-size: 13px;
 }
 
 .splendor-mobile-action-panel.is-pending {
@@ -4046,6 +4061,7 @@
 /* 音效开关、动作记录抽屉、贵族进度与房间规则设置 */
 .splendor-sound-toggle {
   flex: 0 0 auto;
+  margin-inline-start: auto;
   border: 1px solid rgba(228, 184, 91, 0.35);
   border-radius: 999px;
   background: rgba(16, 46, 40, 0.72);
