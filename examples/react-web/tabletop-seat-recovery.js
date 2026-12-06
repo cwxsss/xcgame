@@ -1,10 +1,9 @@
-import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHash, randomInt, timingSafeEqual } from 'node:crypto';
 
-// The code is deliberately short enough to type on a phone, but never stored
-// in room metadata. Only its SHA-256 digest is kept server-side.
+// 使用 4 位数字密码方便手机输入，服务端仅保存其 SHA-256 摘要
 export const SEAT_RECOVERY_TTL_MS = 10 * 60 * 1000;
 
-const recoveryCodePattern = /^[A-F0-9]{10}$/;
+const recoveryCodePattern = /^\d{4}$/;
 
 function digest(value) {
   return createHash('sha256').update(value).digest();
@@ -37,7 +36,7 @@ function hashCredentials(credentials) {
 }
 
 export function createSeatRecoveryCode() {
-  return randomBytes(5).toString('hex').toUpperCase();
+  return String(randomInt(0, 10000)).padStart(4, '0');
 }
 
 export function issueSeatRecovery(

@@ -538,8 +538,8 @@ function Room({ room }) {
       setRecoverySeconds(0);
       setRecoveryStatus('');
       setError(detail.replaced
-        ? '这个座位已在另一台设备恢复，当前设备已退出座位。'
-        : '当前设备的座位凭证已失效。可以用新的回座码恢复座位。');
+        ? '这个座位已在另一台设备恢复，当前设备已退出座位。如需回到该座位，请让当前持有该座位的设备点击右上角「生成回座密码」再在此输入。'
+        : '当前设备的座位凭证已失效。请让当前持有该座位的设备生成 4 位回座密码并在此输入。');
     };
     window.addEventListener('tabletop-seat-revoked', handleSeatRevoked);
     return () => window.removeEventListener('tabletop-seat-revoked', handleSeatRevoked);
@@ -1042,12 +1042,14 @@ function Room({ room }) {
                   一次性回座码
                   <input
                     value={recoveryCode}
-                    onChange={(event) => setRecoveryCode(event.target.value.toUpperCase())}
-                    placeholder="输入 10 位回座码"
-                    inputMode="text"
+                    onChange={(event) =>
+                      setRecoveryCode(event.target.value.replace(/\D/g, '').slice(0, 4))
+                    }
+                    placeholder="输入 4 位数字回座密码"
+                    inputMode="numeric"
                     autoComplete="one-time-code"
-                    maxLength={10}
-                    pattern="[A-Fa-f0-9]{10}"
+                    maxLength={4}
+                    pattern="[0-9]{4}"
                     required
                   />
                 </label>
@@ -1058,9 +1060,11 @@ function Room({ room }) {
                   onClick={async () => {
                     try {
                       const pasted = await navigator.clipboard.readText();
-                      if (pasted) setRecoveryCode(pasted.trim().toUpperCase().slice(0, 10));
+                      if (pasted) {
+                        setRecoveryCode(pasted.replace(/\D/g, '').slice(0, 4));
+                      }
                     } catch {
-                      setRecoveryError('无法读取剪贴板，请手动输入回座码。');
+                      setRecoveryError('无法读取剪贴板，请手动输入回座密码。');
                     }
                   }}
                 >
@@ -1069,7 +1073,7 @@ function Room({ room }) {
                 <button
                   type="submit"
                   className="tt-button tt-secondary"
-                  disabled={recoveryBusy || recoveryCode.trim().length !== 10}
+                  disabled={recoveryBusy || recoveryCode.trim().length !== 4}
                 >
                   {recoveryBusy ? '正在恢复…' : '恢复我的座位'}
                 </button>
