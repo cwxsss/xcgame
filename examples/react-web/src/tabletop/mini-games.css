@@ -3644,3 +3644,148 @@
   width: auto;
   display: block;
 }
+
+
+/* ==========================================================================
+   一体化沉浸式官方全牌桌布局（消除割裂黑块，还原原版统一牌桌场景）
+   ========================================================================== */
+.ddz-arena {
+  background:
+    linear-gradient(180deg, rgba(6, 22, 18, 0.25) 0%, rgba(6, 22, 18, 0.42) 100%),
+    url('./assets/niuma/ddz_bg.jpg') center / cover no-repeat;
+  border-radius: 18px;
+  border: 2.5px solid #8a5a2b;
+  padding: 10px 12px 12px;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.36);
+}
+
+.ddz-arena .mg-status-bar {
+  background: rgba(6, 20, 26, 0.56);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(6px);
+  padding: 5px 10px;
+}
+
+.ddz-arena .ddz-counter-bar {
+  background: rgba(8, 22, 30, 0.74);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(6px);
+}
+
+.ddz-arena .ddz-felt-table {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 4px 2px;
+  min-height: 170px;
+}
+
+.ddz-arena .ddz-side-seat {
+  flex: 0 0 auto;
+  max-width: 170px;
+  align-items: flex-start;
+}
+
+.ddz-arena .ddz-side-seat.is-right {
+  align-items: flex-end;
+}
+
+.ddz-arena .ddz-avatar-card {
+  background: rgba(7, 20, 26, 0.74);
+  border: 1.5px solid rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(6px);
+  min-width: 118px;
+}
+
+.ddz-arena .ddz-hand-area {
+  background: transparent;
+  border: 0;
+  padding: 2px 0 0;
+}
+
+.ddz-arena .ddz-my-bar {
+  background: rgba(7, 20, 26, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  padding: 3px 12px;
+  margin-bottom: 6px;
+}
+
+/* 掼蛋一体化牌桌 */
+.gd-arena {
+  background: url('./assets/niuma/gd_bg.png') center / cover no-repeat;
+  border-radius: 18px;
+  border: 2.5px solid #8a5a2b;
+  padding: 10px 12px 12px;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.36);
+}
+
+.gd-arena .gd-top-bar {
+  background: rgba(12, 24, 18, 0.62);
+  backdrop-filter: blur(6px);
+}
+
+.gd-arena .gd-felt-table {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 6px 2px;
+}
+
+.gd-arena .gd-hand-dock {
+  background:
+    linear-gradient(180deg, rgba(24, 15, 8, 0.62), rgba(14, 9, 5, 0.86)),
+    url('./assets/niuma/gd_bottom_bar.png') center / cover no-repeat;
+  border: 1px solid rgba(251, 191, 36, 0.35);
+}
+
+/* 抢庄牛牛一体化牌桌 */
+.nn-arena {
+  background: url('./assets/niuma/nn_bg.jpg') center / cover no-repeat;
+  border-radius: 18px;
+  border: 2.5px solid #8a5a2b;
+  padding: 10px 12px 12px;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.36);
+}
+
+.nn-arena .gd-top-bar {
+  background: rgba(12, 16, 28, 0.62);
+  backdrop-filter: blur(6px);
+}
+
+.nn-arena .nn-table-felt,
+.nn-arena .nn-my-dock {
+  background: rgba(6, 16, 22, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: none;
+  backdrop-filter: blur(4px);
+}
+
+/* 经典麻将一体化牌桌 */
+.mj-arena {
+  background:
+    radial-gradient(ellipse at 50% 45%, rgba(16, 88, 68, 0.78) 0%, rgba(7, 45, 36, 0.88) 85%),
+    url('./assets/niuma/mj_bg.png') repeat;
+  border-radius: 18px;
+  border: 2.5px solid #8a5a2b;
+  padding: 10px 12px 12px;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.36);
+}
+
+.mj-arena .gd-top-bar {
+  background: rgba(6, 24, 19, 0.62);
+  backdrop-filter: blur(6px);
+}
+
+.mj-arena .mj-felt-table {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 4px 2px;
+}
+
+.mj-arena .mj-my-dock {
+  background: rgba(6, 24, 19, 0.56);
+  border: 1px solid rgba(251, 191, 36, 0.28);
+  backdrop-filter: blur(4px);
+}
