@@ -6,6 +6,14 @@ import {
 } from './SharedGameLobby';
 import { evaluateMahjongWin, getWaitingTiles } from './mahjong';
 
+const mjBtnUrls = {
+  chi: new URL('./assets/niuma/mj_btn_chi.png', import.meta.url).href,
+  peng: new URL('./assets/niuma/mj_btn_peng.png', import.meta.url).href,
+  gang: new URL('./assets/niuma/mj_btn_gang.png', import.meta.url).href,
+  hu: new URL('./assets/niuma/mj_btn_hu.png', import.meta.url).href,
+  guo: new URL('./assets/niuma/mj_btn_guo.png', import.meta.url).href,
+};
+
 function playMjSound(kind) {
   const AudioCtx = window.AudioContext || window.webkitAudioContext;
   if (!AudioCtx) return;
@@ -375,46 +383,51 @@ export function MahjongBoard({
           {myClaims?.includes('hu') && (
             <button
               type="button"
-              className="mj-act-btn is-hu"
+              className="mj-img-btn"
               onClick={() => moves.respondClaim('hu')}
+              aria-label="胡"
             >
-              胡！
+              <img src={mjBtnUrls.hu} alt="胡" />
             </button>
           )}
           {myClaims?.includes('gang') && (
             <button
               type="button"
-              className="mj-act-btn is-gang"
+              className="mj-img-btn"
               onClick={() => moves.respondClaim('gang')}
+              aria-label="明杠"
             >
-              明杠
+              <img src={mjBtnUrls.gang} alt="杠" />
             </button>
           )}
           {myClaims?.includes('peng') && (
             <button
               type="button"
-              className="mj-act-btn is-peng"
+              className="mj-img-btn"
               onClick={() => moves.respondClaim('peng')}
+              aria-label="碰"
             >
-              碰
+              <img src={mjBtnUrls.peng} alt="碰" />
             </button>
           )}
           {myClaims?.includes('chi') && (
             <button
               type="button"
-              className="mj-act-btn is-chi"
+              className="mj-img-btn"
               onClick={() => moves.respondClaim('chi')}
+              aria-label="吃"
             >
-              吃
+              <img src={mjBtnUrls.chi} alt="吃" />
             </button>
           )}
           {myClaims && (
             <button
               type="button"
-              className="mj-act-btn is-pass"
+              className="mj-img-btn"
               onClick={() => moves.respondClaim('pass')}
+              aria-label="过"
             >
-              过
+              <img src={mjBtnUrls.guo} alt="过" />
             </button>
           )}
         </div>

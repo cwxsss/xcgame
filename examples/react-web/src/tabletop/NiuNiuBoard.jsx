@@ -6,6 +6,8 @@ import {
 } from './SharedGameLobby';
 import { evaluateNiuNiu } from './niuniu';
 
+const nnBankerUrl = new URL('./assets/niuma/nn_banker.png', import.meta.url).href;
+
 function playNiuSound(kind) {
   const AudioCtx = window.AudioContext || window.webkitAudioContext;
   if (!AudioCtx) return;
@@ -265,7 +267,9 @@ export function NiuNiuBoard({
                 >
                   <div className="nn-seat-top">
                     <strong>
-                      {isBanker ? '👑 ' : ''}
+                      {isBanker && (
+                        <img src={nnBankerUrl} alt="庄" className="nn-banker-img" />
+                      )}
                       {displayName(p.id)}
                     </strong>
                     <span className="nn-score-pill">总分 {p.score}</span>

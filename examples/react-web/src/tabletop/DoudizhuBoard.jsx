@@ -12,6 +12,9 @@ import {
   findAllDdzHints,
 } from './doudizhu';
 
+const dizhuFlagUrl = new URL('./assets/niuma/ddz_flag_dizhu.png', import.meta.url).href;
+const farmerFlagUrl = new URL('./assets/niuma/ddz_flag_farmer.png', import.meta.url).href;
+
 function playDdzSound(kind) {
   const AudioCtx = window.AudioContext || window.webkitAudioContext;
   if (!AudioCtx) return;
@@ -282,9 +285,15 @@ export function DoudizhuBoard({
       <div className={`ddz-side-seat is-${side}${isTurn ? ' is-turn' : ''}`}>
         <div className={`ddz-avatar-card${isLandlord ? ' is-landlord' : ''}`}>
           <div className="ddz-avatar-top">
-            <span className="ddz-role-icon" aria-hidden="true">
-              {isLandlord ? '👑' : G.landlord ? '🌾' : '👤'}
-            </span>
+            {G.landlord ? (
+              <img
+                src={isLandlord ? dizhuFlagUrl : farmerFlagUrl}
+                alt={isLandlord ? '地主' : '农民'}
+                className="ddz-role-flag-img"
+              />
+            ) : (
+              <span className="ddz-role-icon" aria-hidden="true">👤</span>
+            )}
             <strong>{displayName(player.id)}</strong>
           </div>
           <div className="ddz-avatar-stats">
