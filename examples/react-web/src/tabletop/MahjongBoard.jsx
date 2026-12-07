@@ -5,19 +5,6 @@ import {
   playerNameFromMatch,
 } from './SharedGameLobby';
 import { evaluateMahjongWin, getWaitingTiles } from './mahjong';
-import mjChiUrl from './assets/niuma/mj_btn_chi.png';
-import mjPengUrl from './assets/niuma/mj_btn_peng.png';
-import mjGangUrl from './assets/niuma/mj_btn_gang.png';
-import mjHuUrl from './assets/niuma/mj_btn_hu.png';
-import mjGuoUrl from './assets/niuma/mj_btn_guo.png';
-
-const mjBtnUrls = {
-  chi: mjChiUrl,
-  peng: mjPengUrl,
-  gang: mjGangUrl,
-  hu: mjHuUrl,
-  guo: mjGuoUrl,
-};
 
 function playMjSound(kind) {
   const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -364,90 +351,82 @@ export function MahjongBoard({
         </div>
       </section>
 
-      {(myClaims || selfWinInfo || selfGangCodes.length > 0) && (
-        <div className="mj-claim-bar">
-          {selfWinInfo && (
-            <button
-              type="button"
-              className="mj-act-btn is-hu"
-              onClick={() => moves.declareSelfWin()}
-            >
-              胡！（自摸 · {selfWinInfo.labels.join('/')}）
-            </button>
-          )}
-          {selfGangCodes.map((code) => (
-            <button
-              key={code}
-              type="button"
-              className="mj-act-btn is-gang"
-              onClick={() => moves.declareSelfGang(code)}
-            >
-              杠
-            </button>
-          ))}
-          {myClaims?.includes('hu') && (
-            <button
-              type="button"
-              className="mj-img-btn"
-              onClick={() => moves.respondClaim('hu')}
-              aria-label="胡"
-            >
-              <img src={mjBtnUrls.hu} alt="胡" />
-            </button>
-          )}
-          {myClaims?.includes('gang') && (
-            <button
-              type="button"
-              className="mj-img-btn"
-              onClick={() => moves.respondClaim('gang')}
-              aria-label="明杠"
-            >
-              <img src={mjBtnUrls.gang} alt="杠" />
-            </button>
-          )}
-          {myClaims?.includes('peng') && (
-            <button
-              type="button"
-              className="mj-img-btn"
-              onClick={() => moves.respondClaim('peng')}
-              aria-label="碰"
-            >
-              <img src={mjBtnUrls.peng} alt="碰" />
-            </button>
-          )}
-          {myClaims?.includes('chi') && (
-            <button
-              type="button"
-              className="mj-img-btn"
-              onClick={() => moves.respondClaim('chi')}
-              aria-label="吃"
-            >
-              <img src={mjBtnUrls.chi} alt="吃" />
-            </button>
-          )}
-          {myClaims && (
-            <button
-              type="button"
-              className="mj-img-btn"
-              onClick={() => moves.respondClaim('pass')}
-              aria-label="过"
-            >
-              <img src={mjBtnUrls.guo} alt="过" />
-            </button>
-          )}
-        </div>
-      )}
+      <div className="mj-claim-bar">
+        {selfWinInfo && (
+          <button
+            type="button"
+            className="mj-act-btn is-hu"
+            onClick={() => moves.declareSelfWin()}
+          >
+            胡！（自摸 · {selfWinInfo.labels.join('/')}）
+          </button>
+        )}
+        {selfGangCodes.map((code) => (
+          <button
+            key={code}
+            type="button"
+            className="mj-act-btn is-gang"
+            onClick={() => moves.declareSelfGang(code)}
+          >
+            杠
+          </button>
+        ))}
+        {myClaims?.includes('hu') && (
+          <button
+            type="button"
+            className="mj-img-btn is-hu"
+            onClick={() => moves.respondClaim('hu')}
+            aria-label="胡"
+          />
+        )}
+        {myClaims?.includes('gang') && (
+          <button
+            type="button"
+            className="mj-img-btn is-gang"
+            onClick={() => moves.respondClaim('gang')}
+            aria-label="明杠"
+          />
+        )}
+        {myClaims?.includes('peng') && (
+          <button
+            type="button"
+            className="mj-img-btn is-peng"
+            onClick={() => moves.respondClaim('peng')}
+            aria-label="碰"
+          />
+        )}
+        {myClaims?.includes('chi') && (
+          <button
+            type="button"
+            className="mj-img-btn is-chi"
+            onClick={() => moves.respondClaim('chi')}
+            aria-label="吃"
+          />
+        )}
+        {myClaims && (
+          <button
+            type="button"
+            className="mj-img-btn is-guo"
+            onClick={() => moves.respondClaim('pass')}
+            aria-label="过"
+          />
+        )}
+      </div>
 
-      {tingPreview.length > 0 && (
-        <div className="mj-ting-strip">
-          <span>听牌提示：</span>
-          {tingPreview.map((w) => (
-            <em key={w.code} className="mj-ting-chip">
-              {w.shortLabel}
-            </em>
-          ))}
-        </div>
-      )}
+      <div className={`mj-ting-strip${tingPreview.length === 0 ? ' is-empty' : ''}`}>
+        {tingPreview.length > 0 ? (
+          <>
+            <span>听牌提示：</span>
+            {tingPreview.map((w) => (
+              <em key={w.code} className="mj-ting-chip">
+                {w.shortLabel}
+              </em>
+            ))}
+          </>
+        ) : (
+          <span>\u00A0</span>
+        )}
+      </div>
 
       <section className="mj-my-dock" aria-label="我的麻将手牌">
         {me.melds?.length > 0 && (
@@ -485,20 +464,20 @@ export function MahjongBoard({
             );
           })}
         </div>
-        {isMyPlayTurn && selectedTileId && (
-          <div className="mj-discard-hint">
-            <button
-              type="button"
-              className="mg-btn is-gold"
-              onClick={() => {
-                moves.discardTile(selectedTileId);
-                setSelectedTileId(null);
-              }}
-            >
-              打出选中的牌
-            </button>
-          </div>
-        )}
+        <div className="mj-discard-hint">
+          <button
+            type="button"
+            className="mg-btn is-gold"
+            disabled={!isMyPlayTurn || !selectedTileId}
+            onClick={() => {
+              if (!isMyPlayTurn || !selectedTileId) return;
+              moves.discardTile(selectedTileId);
+              setSelectedTileId(null);
+            }}
+          >
+            {isMyPlayTurn && selectedTileId ? '打出选中的牌' : '点击手牌选中出牌'}
+          </button>
+        </div>
       </section>
     </div>
   );

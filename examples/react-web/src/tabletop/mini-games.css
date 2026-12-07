@@ -3789,3 +3789,118 @@
   border: 1px solid rgba(251, 191, 36, 0.28);
   backdrop-filter: blur(4px);
 }
+
+
+/* ==========================================================================
+   固定四款游戏操作槽位高度防止牌桌忽高忽低，并用 CSS 背景修复图标裂图
+   ========================================================================== */
+.ddz-role-flag {
+  display: inline-block;
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  background-position: center;
+  background-size: contain;
+  background-repeat: no-repeat;
+}
+
+.ddz-role-flag.is-dizhu {
+  background-image: url('./assets/niuma/ddz_flag_dizhu.png');
+}
+
+.ddz-role-flag.is-farmer {
+  background-image: url('./assets/niuma/ddz_flag_farmer.png');
+}
+
+.nn-banker-flag {
+  display: inline-block;
+  width: 20px;
+  height: 20px;
+  vertical-align: middle;
+  margin-right: 4px;
+  background: url('./assets/niuma/nn_banker.png') center / contain no-repeat;
+}
+
+.mj-img-btn {
+  width: 78px;
+  height: 44px;
+  background-position: center;
+  background-size: contain;
+  background-repeat: no-repeat;
+}
+
+.mj-img-btn.is-chi { background-image: url('./assets/niuma/mj_btn_chi.png'); }
+.mj-img-btn.is-peng { background-image: url('./assets/niuma/mj_btn_peng.png'); }
+.mj-img-btn.is-gang { background-image: url('./assets/niuma/mj_btn_gang.png'); }
+.mj-img-btn.is-hu { background-image: url('./assets/niuma/mj_btn_hu.png'); }
+.mj-img-btn.is-guo { background-image: url('./assets/niuma/mj_btn_guo.png'); }
+
+/* 固定整体牌桌高度与操作栏占位，防止点击/切换回合时牌桌跳动 */
+.ddz-arena,
+.gd-arena,
+.nn-arena,
+.mj-arena {
+  min-height: 520px;
+  display: flex;
+  flex-direction: column;
+}
+
+.ddz-arena .ddz-felt-table,
+.gd-arena .gd-felt-table,
+.nn-arena .nn-table-felt,
+.mj-arena .mj-felt-table {
+  flex: 1 1 auto;
+}
+
+.ddz-action-slot {
+  min-height: 62px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.ddz-sel-preview.is-hidden {
+  visibility: hidden;
+}
+
+.gd-action-capsule {
+  min-height: 42px;
+}
+
+.gd-wait-hint {
+  font-size: 12px;
+  color: rgba(226, 232, 240, 0.72);
+}
+
+.nn-actions-row {
+  min-height: 40px;
+  align-items: center;
+}
+
+.mj-claim-bar {
+  min-height: 46px;
+  align-items: center;
+}
+
+.mj-ting-strip.is-empty {
+  visibility: hidden;
+}
+
+@media (max-width: 680px), (max-height: 540px) {
+  .ddz-arena,
+  .gd-arena,
+  .nn-arena,
+  .mj-arena {
+    min-height: 410px;
+  }
+
+  .ddz-action-slot {
+    min-height: 54px;
+  }
+
+  .mj-img-btn {
+    width: 64px;
+    height: 36px;
+  }
+}

@@ -11,8 +11,6 @@ import {
   classifyDdzHand,
   findAllDdzHints,
 } from './doudizhu';
-import dizhuFlagUrl from './assets/niuma/ddz_flag_dizhu.png';
-import farmerFlagUrl from './assets/niuma/ddz_flag_farmer.png';
 
 function playDdzSound(kind) {
   const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -289,10 +287,9 @@ export function DoudizhuBoard({
         <div className={`ddz-avatar-card${isLandlord ? ' is-landlord' : ''}`}>
           <div className="ddz-avatar-top">
             {G.landlord ? (
-              <img
-                src={isLandlord ? dizhuFlagUrl : farmerFlagUrl}
-                alt={isLandlord ? '地主' : '农民'}
-                className="ddz-role-flag-img"
+              <span
+                className={`ddz-role-flag ${isLandlord ? 'is-dizhu' : 'is-farmer'}`}
+                aria-label={isLandlord ? '地主' : '农民'}
               />
             ) : (
               <span className="ddz-role-icon" aria-hidden="true">👤</span>
@@ -446,6 +443,7 @@ export function DoudizhuBoard({
         </div>
       </section>
 
+      <div className="ddz-action-slot">
       {isMyTurn && G.stage === 'bid' && (
         <div className="ddz-action-row">
           {[1, 2, 3].map((s) => (
@@ -497,13 +495,13 @@ export function DoudizhuBoard({
 
       {isMyTurn && G.stage === 'play' && (
         <div className="ddz-action-wrap">
-          {selectedCards.length > 0 && (
-            <div className="ddz-sel-preview">
-              {selectedPattern
+          <div className={`ddz-sel-preview${selectedCards.length === 0 ? ' is-hidden' : ''}`}>
+            {selectedCards.length > 0
+              ? selectedPattern
                 ? `已选：${DDZ_TYPE_LABEL[selectedPattern.type] ?? '合法牌型'} (${selectedCards.length}张)`
-                : `已选 ${selectedCards.length} 张（暂不成合法牌型）`}
-            </div>
-          )}
+                : `已选 ${selectedCards.length} 张（暂不成合法牌型）`
+              : '\u00A0'}
+          </div>
           <div className="ddz-action-row">
             <button
               type="button"
@@ -542,6 +540,7 @@ export function DoudizhuBoard({
           </div>
         </div>
       )}
+      </div>
 
       <section className="ddz-hand-area" aria-label="我的手牌">
         <div className="ddz-my-bar">

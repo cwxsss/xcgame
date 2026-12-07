@@ -544,43 +544,47 @@ export function GuandanBoard({
         </div>
       </section>
 
-      {isMyTurn && (
-        <div className="gd-action-capsule">
-          <button
-            type="button"
-            className="gd-act-btn is-pass"
-            disabled={!canPass}
-            onClick={() => moves.passTurn()}
-          >
-            不要
-          </button>
-          {secLeft != null && (
-            <span className={`gd-clock-pill${secLeft <= 5 ? ' is-danger' : ''}`}>
-              ⏰ {secLeft}
-            </span>
-          )}
-          <button
-            type="button"
-            className="gd-act-btn is-hint"
-            onClick={handleHint}
-          >
-            提示
-          </button>
-          <button
-            type="button"
-            className="gd-act-btn is-play"
-            disabled={!canPlaySelected}
-            onClick={() => {
-              moves.playCards([...selectedIds]);
-              setSelectedIds(new Set());
-            }}
-          >
-            {selectedKind && canPlaySelected
-              ? `出 ${GD_TYPE_LABEL[selectedKind.type] ?? ''}`
-              : `出牌 (${selectedCards.length})`}
-          </button>
-        </div>
-      )}
+      <div className="gd-action-capsule">
+        {isMyTurn ? (
+          <>
+            <button
+              type="button"
+              className="gd-act-btn is-pass"
+              disabled={!canPass}
+              onClick={() => moves.passTurn()}
+            >
+              不要
+            </button>
+            {secLeft != null && (
+              <span className={`gd-clock-pill${secLeft <= 5 ? ' is-danger' : ''}`}>
+                ⏰ {secLeft}
+              </span>
+            )}
+            <button
+              type="button"
+              className="gd-act-btn is-hint"
+              onClick={handleHint}
+            >
+              提示
+            </button>
+            <button
+              type="button"
+              className="gd-act-btn is-play"
+              disabled={!canPlaySelected}
+              onClick={() => {
+                moves.playCards([...selectedIds]);
+                setSelectedIds(new Set());
+              }}
+            >
+              {selectedKind && canPlaySelected
+                ? `出 ${GD_TYPE_LABEL[selectedKind.type] ?? ''}`
+                : `出牌 (${selectedCards.length})`}
+            </button>
+          </>
+        ) : (
+          <span className="gd-wait-hint">等待其他玩家出牌…</span>
+        )}
+      </div>
 
       <section
         className="gd-hand-dock"
