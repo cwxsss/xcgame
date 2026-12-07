@@ -5,6 +5,7 @@ import {
   playerNameFromMatch,
 } from './SharedGameLobby';
 import { evaluateNiuNiu } from './niuniu';
+import { playAudioFile, playNiuVoice, useGameBgm } from './gameAudio';
 
 function playNiuSound(kind) {
   const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -96,13 +97,35 @@ export function NiuNiuBoard({
   const prevSeqRef = useRef(G.actionSeq ?? 0);
   const lastTickRef = useRef(null);
 
+  useGameBgm('/audio/niuniu/bg.mp3', soundOn && G.started && !ctx.gameover);
+
   useEffect(() => {
     const seq = G.actionSeq ?? 0;
     if (seq > prevSeqRef.current && soundOn && G.lastSoundKind) {
-      playNiuSound(G.lastSoundKind);
+      if (G.lastSoundKind === 'win' && G.winners) {
+        const iWon = Array.isArray(G.winners) && G.winners.includes(myId);
+        playAudioFile(iWon ? '/audio/niuniu/win.mp3' : '/audio/niuniu/lose.mp3', {
+          volume: 0.85,
+          onFallback: () => playNiuSound('win'),
+        });
+      } else if (G.lastSoundKind === 'niuniu' || G.lastSoundKind === 'show') {
+        const shownPower =
+          me?.niuResult?.power ??
+          G.players?.find((p) => p?.shown && p?.niuResult)?.niuResult?.power;
+        playNiuVoice({
+          kind: G.lastSoundKind,
+          power: shownPower,
+          onFallback: () => playNiuSound(G.lastSoundKind),
+        });
+      } else {
+        playNiuVoice({
+          kind: G.lastSoundKind,
+          onFallback: () => playNiuSound(G.lastSoundKind),
+        });
+      }
     }
     prevSeqRef.current = seq;
-  }, [G.actionSeq, G.lastSoundKind, soundOn]);
+  }, [G.actionSeq, G.lastSoundKind, G.winners, G.players, me?.niuResult?.power, soundOn, myId]);
 
   const endsAt = G.actionClock?.endsAt ?? null;
   useEffect(() => {

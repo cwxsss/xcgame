@@ -13,6 +13,7 @@ import {
   findStraightFlushes,
   isWildCard,
 } from './guandan';
+import { playAudioFile, playPokerVoice, useGameBgm } from './gameAudio';
 
 const LEVEL_NAMES = {
   2: '2', 3: '3', 4: '4', 5: '5', 6: '6', 7: '7', 8: '8',
@@ -132,6 +133,8 @@ export function GuandanBoard({
   const prevRoundRef = useRef(G.round ?? 1);
   const lastTickRef = useRef(null);
 
+  useGameBgm('/audio/poker/bg_gd.mp3', soundOn && G.started && !ctx.gameover);
+
   // 回合/新局清空选择、记牌历史与提示游标
   useEffect(() => {
     setSelectedIds(new Set());
@@ -154,11 +157,35 @@ export function GuandanBoard({
         setPlayedHistory((prev) => [...prev, ...G.lastPlayCards]);
       }
       if (soundOn) {
-        playGuandanSound(G.winners ? 'win' : G.lastPlayKind || 'play');
+        if (G.winners) {
+          const iWon = Array.isArray(G.winners) && G.winners.includes(myId);
+          playAudioFile(iWon ? '/audio/poker/win.mp3' : '/audio/poker/lose.mp3', {
+            volume: 0.85,
+            onFallback: () => playGuandanSound('win'),
+          });
+        } else if (G.lastPlayKind === 'pass') {
+          playPokerVoice({
+            game: 'guandan',
+            isPass: true,
+            onFallback: () => playGuandanSound('pass'),
+          });
+        } else if (G.lastPlay?.type) {
+          playPokerVoice({
+            game: 'guandan',
+            type: G.lastPlay.type,
+            rank: G.lastPlay.rank,
+            onFallback: () => playGuandanSound(G.lastPlayKind || 'play'),
+          });
+        } else {
+          playAudioFile('/audio/poker/deal.ogg', {
+            volume: 0.72,
+            onFallback: () => playGuandanSound('play'),
+          });
+        }
       }
     }
     prevSeqRef.current = seq;
-  }, [G.actionSeq, G.lastPlayCards, G.lastPlayKind, G.winners, soundOn]);
+  }, [G.actionSeq, G.lastPlayCards, G.lastPlay, G.lastPlayKind, G.winners, soundOn, myId]);
 
   // 清理不在当前手牌里的自定义列
   useEffect(() => {

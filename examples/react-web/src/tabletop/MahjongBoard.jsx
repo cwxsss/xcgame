@@ -5,6 +5,7 @@ import {
   playerNameFromMatch,
 } from './SharedGameLobby';
 import { evaluateMahjongWin, getWaitingTiles } from './mahjong';
+import { playMahjongVoice, useGameBgm } from './gameAudio';
 
 function playMjSound(kind) {
   const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -114,6 +115,8 @@ export function MahjongBoard({
   const prevSeqRef = useRef(G.actionSeq ?? 0);
   const lastTickRef = useRef(null);
 
+  useGameBgm('/audio/mahjong/bg.mp3', soundOn && G.started && !ctx.gameover);
+
   useEffect(() => {
     setSelectedTileId(null);
   }, [ctx.turn, G.stage, G.started]);
@@ -121,10 +124,14 @@ export function MahjongBoard({
   useEffect(() => {
     const seq = G.actionSeq ?? 0;
     if (seq > prevSeqRef.current && soundOn && G.lastSoundKind) {
-      playMjSound(G.lastSoundKind);
+      playMahjongVoice({
+        kind: G.lastSoundKind,
+        tile: G.lastDiscard?.tile,
+        onFallback: () => playMjSound(G.lastSoundKind),
+      });
     }
     prevSeqRef.current = seq;
-  }, [G.actionSeq, G.lastSoundKind, soundOn]);
+  }, [G.actionSeq, G.lastSoundKind, G.lastDiscard?.tile, soundOn]);
 
   const endsAt = G.actionClock?.endsAt ?? null;
   useEffect(() => {

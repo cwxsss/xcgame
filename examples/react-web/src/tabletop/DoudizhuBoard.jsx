@@ -11,6 +11,7 @@ import {
   classifyDdzHand,
   findAllDdzHints,
 } from './doudizhu';
+import { playAudioFile, playPokerVoice, useGameBgm } from './gameAudio';
 
 function playDdzSound(kind) {
   const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -115,6 +116,8 @@ export function DoudizhuBoard({
   const lastTickSecRef = useRef(null);
   const prevSeqRef = useRef(G.actionSeq ?? 0);
 
+  useGameBgm('/audio/poker/bg_ddz.mp3', soundOn && G.started && !ctx.gameover);
+
   useEffect(() => {
     setSelectedIds(new Set());
     hintIdxRef.current = 0;
@@ -144,20 +147,37 @@ export function DoudizhuBoard({
   useEffect(() => {
     const seq = G.actionSeq ?? 0;
     if (seq > prevSeqRef.current && soundOn) {
-      if (G.winners) playDdzSound('win');
-      else if (
-        G.lastPlay?.type === 'bomb' ||
-        G.lastPlay?.type === 'rocket'
-      ) {
-        playDdzSound('bomb');
+      if (G.winners) {
+        const iWon = Array.isArray(G.winners) && G.winners.includes(myId);
+        playAudioFile(iWon ? '/audio/poker/win.mp3' : '/audio/poker/lose.mp3', {
+          volume: 0.85,
+          onFallback: () => playDdzSound('win'),
+        });
       } else if (G.lastAction?.includes('不出')) {
-        playDdzSound('pass');
+        playPokerVoice({
+          game: 'doudizhu',
+          isPass: true,
+          onFallback: () => playDdzSound('pass'),
+        });
+      } else if (G.lastPlay?.type) {
+        playPokerVoice({
+          game: 'doudizhu',
+          type: G.lastPlay.type,
+          rank: G.lastPlay.rank,
+          onFallback: () =>
+            playDdzSound(
+              G.lastPlay.type === 'bomb' || G.lastPlay.type === 'rocket' ? 'bomb' : 'play',
+            ),
+        });
       } else {
-        playDdzSound('play');
+        playAudioFile('/audio/poker/deal.ogg', {
+          volume: 0.72,
+          onFallback: () => playDdzSound('play'),
+        });
       }
     }
     prevSeqRef.current = seq;
-  }, [G.actionSeq, G.winners, G.lastPlay, G.lastAction, soundOn]);
+  }, [G.actionSeq, G.winners, G.lastPlay, G.lastAction, soundOn, myId]);
 
   const counterData = useMemo(() => {
     const myCounts = new Map();
@@ -341,7 +361,14 @@ export function DoudizhuBoard({
     }
     if (mySec >= 1 && mySec <= 5 && lastTickSecRef.current !== mySec) {
       lastTickSecRef.current = mySec;
-      playDdzSound(mySec === 1 ? 'tickFinal' : 'tick');
+      if (mySec === 1) {
+        playAudioFile('/audio/poker/warning.mp3', {
+          volume: 0.72,
+          onFallback: () => playDdzSound('tickFinal'),
+        });
+      } else {
+        playDdzSound('tick');
+      }
     }
   }, [soundOn, isMyTurn, mySec]);
 
