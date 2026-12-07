@@ -5,8 +5,7 @@ import {
   playerNameFromMatch,
 } from './SharedGameLobby';
 import { evaluateNiuNiu } from './niuniu';
-
-const nnBankerUrl = new URL('./assets/niuma/nn_banker.png', import.meta.url).href;
+import nnBankerUrl from './assets/niuma/nn_banker.png';
 
 function playNiuSound(kind) {
   const AudioCtx = window.AudioContext || window.webkitAudioContext;

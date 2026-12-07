@@ -5,13 +5,18 @@ import {
   playerNameFromMatch,
 } from './SharedGameLobby';
 import { evaluateMahjongWin, getWaitingTiles } from './mahjong';
+import mjChiUrl from './assets/niuma/mj_btn_chi.png';
+import mjPengUrl from './assets/niuma/mj_btn_peng.png';
+import mjGangUrl from './assets/niuma/mj_btn_gang.png';
+import mjHuUrl from './assets/niuma/mj_btn_hu.png';
+import mjGuoUrl from './assets/niuma/mj_btn_guo.png';
 
 const mjBtnUrls = {
-  chi: new URL('./assets/niuma/mj_btn_chi.png', import.meta.url).href,
-  peng: new URL('./assets/niuma/mj_btn_peng.png', import.meta.url).href,
-  gang: new URL('./assets/niuma/mj_btn_gang.png', import.meta.url).href,
-  hu: new URL('./assets/niuma/mj_btn_hu.png', import.meta.url).href,
-  guo: new URL('./assets/niuma/mj_btn_guo.png', import.meta.url).href,
+  chi: mjChiUrl,
+  peng: mjPengUrl,
+  gang: mjGangUrl,
+  hu: mjHuUrl,
+  guo: mjGuoUrl,
 };
 
 function playMjSound(kind) {

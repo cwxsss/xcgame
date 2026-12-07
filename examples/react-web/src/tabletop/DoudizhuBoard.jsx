@@ -11,9 +11,8 @@ import {
   classifyDdzHand,
   findAllDdzHints,
 } from './doudizhu';
-
-const dizhuFlagUrl = new URL('./assets/niuma/ddz_flag_dizhu.png', import.meta.url).href;
-const farmerFlagUrl = new URL('./assets/niuma/ddz_flag_farmer.png', import.meta.url).href;
+import dizhuFlagUrl from './assets/niuma/ddz_flag_dizhu.png';
+import farmerFlagUrl from './assets/niuma/ddz_flag_farmer.png';
 
 function playDdzSound(kind) {
   const AudioCtx = window.AudioContext || window.webkitAudioContext;
