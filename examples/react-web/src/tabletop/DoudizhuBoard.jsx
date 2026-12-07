@@ -100,6 +100,8 @@ export function DoudizhuBoard({
   matchData,
   isActive,
   isConnected,
+  onStartWithAI,
+  startingWithAI,
   onRematch,
   rematchBusy,
   rematchError,
@@ -193,6 +195,8 @@ export function DoudizhuBoard({
         matchData={matchData}
         isActive={isActive}
         isConnected={isConnected}
+        onStartWithAI={onStartWithAI}
+        startingWithAI={startingWithAI}
       >
         <div className="xq-lobby-time-box">
           <div className="xq-lobby-time-row">
