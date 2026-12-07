@@ -20,6 +20,8 @@ import { ImTheBoss } from './src/tabletop/im-the-boss';
 import { Lifeboat } from './src/tabletop/lifeboat';
 import { Doudizhu } from './src/tabletop/doudizhu';
 import { Guandan } from './src/tabletop/guandan';
+import { NiuNiu } from './src/tabletop/niuniu';
+import { Mahjong } from './src/tabletop/mahjong';
 import { chooseMiniGameBotMove } from './src/tabletop/mini-games-bots';
 import { registerTabletopVoice } from './tabletop-voice';
 import { registerTabletopAccess } from './tabletop-access';
@@ -124,6 +126,8 @@ const games = [
   withLobbyBots(Lifeboat),
   withLobbyBots(Doudizhu),
   withLobbyBots(Guandan),
+  withLobbyBots(NiuNiu),
+  withLobbyBots(Mahjong),
 ];
 
 const roomCode = /^[A-Za-z0-9_-]{1,80}$/;

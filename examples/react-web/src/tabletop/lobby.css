@@ -1184,6 +1184,16 @@ a {
   color: #fef08a;
 }
 
+.tt-game--niuniu .tt-game-art {
+  background: radial-gradient(circle at 50% 35%, #b45309, #451a03 82%);
+  color: #fde047;
+}
+
+.tt-game--mahjong .tt-game-art {
+  background: radial-gradient(circle at 50% 35%, #047857, #022c22 82%);
+  color: #ecfdf5;
+}
+
 .tt-floating-menu-btn {
   display: none;
 }

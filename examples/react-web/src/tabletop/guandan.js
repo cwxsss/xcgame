@@ -1,11 +1,43 @@
 import { ActivePlayers, INVALID_MOVE, TurnOrder } from 'boardgame.io/core';
 import { buildLobbyMoves } from './lobby-moves';
+import { actionClockView, updateClocks } from './action-clock';
 
 const SUITS = ['♠', '♥', '♣', '♦'];
 const LEVEL_LABELS = {
   2: '2', 3: '3', 4: '4', 5: '5', 6: '6', 7: '7', 8: '8',
   9: '9', 10: '10', 11: 'J', 12: 'Q', 13: 'K', 14: 'A',
 };
+
+export const GD_TYPE_LABEL = {
+  single: '单张',
+  pair: '对子',
+  triple: '三同张',
+  full_house: '三带二',
+  straight: '顺子',
+  double_straight: '连对',
+  steel_plate: '钢板',
+  bomb: '炸弹',
+  straight_flush: '同花顺',
+  king_bomb: '天王炸',
+};
+
+export const GD_COUNTER_RANKS = [
+  { rank: 17, label: '大王', total: 2 },
+  { rank: 16, label: '小王', total: 2 },
+  { rank: 14, label: 'A', total: 8 },
+  { rank: 13, label: 'K', total: 8 },
+  { rank: 12, label: 'Q', total: 8 },
+  { rank: 11, label: 'J', total: 8 },
+  { rank: 10, label: '10', total: 8 },
+  { rank: 9, label: '9', total: 8 },
+  { rank: 8, label: '8', total: 8 },
+  { rank: 7, label: '7', total: 8 },
+  { rank: 6, label: '6', total: 8 },
+  { rank: 5, label: '5', total: 8 },
+  { rank: 4, label: '4', total: 8 },
+  { rank: 3, label: '3', total: 8 },
+  { rank: 2, label: '2', total: 8 },
+];
 
 function createGuandanDeck(random) {
   const deck = [];
@@ -264,6 +296,173 @@ export function findGuandanHint(hand, prevPlay, levelRank) {
   return null;
 }
 
+/** 查找手中所有 5 张同花顺（支持红心逢人配） */
+export function findStraightFlushes(hand, levelRank) {
+  const wilds = hand.filter((c) => isWildCard(c, levelRank));
+  const normals = hand.filter((c) => !isWildCard(c, levelRank) && c.rank <= 14);
+  const results = [];
+  const seen = new Set();
+
+  for (const suit of SUITS) {
+    const suitCards = normals.filter((c) => c.suit === suit);
+    const byRank = new Map();
+    for (const c of suitCards) {
+      if (!byRank.has(c.rank)) byRank.set(c.rank, c);
+    }
+    for (let start = 1; start <= 10; start++) {
+      const picked = [];
+      let missing = 0;
+      for (let i = 0; i < 5; i++) {
+        const r = start + i === 1 ? 14 : start + i;
+        if (byRank.has(r)) {
+          picked.push(byRank.get(r));
+        } else {
+          missing++;
+        }
+      }
+      if (missing <= wilds.length && picked.length >= 3) {
+        const full = [...picked, ...wilds.slice(0, missing)];
+        const ids = full.map((c) => c.id).sort((a, b) => a - b);
+        const key = ids.join(',');
+        if (!seen.has(key)) {
+          seen.add(key);
+          results.push(ids);
+        }
+      }
+    }
+  }
+  return results;
+}
+
+/** 找出所有能压过 prevPlay 的合法出牌提示列表，支持循环点击切换 */
+export function findAllGuandanHints(hand, prevPlay, levelRank) {
+  const asc = [...hand].sort(
+    (a, b) => cardWeight(a, levelRank) - cardWeight(b, levelRank) || a.id - b.id,
+  );
+  if (asc.length === 0) return [];
+  const hints = [];
+  const seen = new Set();
+  const pushHint = (cards) => {
+    if (!cards || !cards.length) return;
+    const ids = cards.map((c) => c.id);
+    const key = [...ids].sort((a, b) => a - b).join(',');
+    if (!seen.has(key)) {
+      seen.add(key);
+      hints.push(ids);
+    }
+  };
+
+  if (!prevPlay) {
+    // 领出时优先推荐单张、对子、三同张、三带二、同花顺
+    const first = findGuandanHint(hand, null, levelRank);
+    if (first) pushHint(hand.filter((c) => first.includes(c.id)));
+  }
+
+  const byWeight = new Map();
+  for (const c of asc) {
+    const w = cardWeight(c, levelRank);
+    if (!byWeight.has(w)) byWeight.set(w, []);
+    byWeight.get(w).push(c);
+  }
+  const weightsAsc = [...byWeight.keys()].sort((a, b) => a - b);
+
+  const targetType = prevPlay?.type;
+  if (!prevPlay || targetType === 'single') {
+    for (const c of asc) {
+      if (canBeatGuandan([c], prevPlay, levelRank)) pushHint([c]);
+    }
+  }
+  if (!prevPlay || targetType === 'pair') {
+    for (const w of weightsAsc) {
+      const group = byWeight.get(w);
+      if (group.length >= 2) {
+        const cand = group.slice(0, 2);
+        if (canBeatGuandan(cand, prevPlay, levelRank)) pushHint(cand);
+      }
+    }
+  }
+  if (!prevPlay || targetType === 'triple') {
+    for (const w of weightsAsc) {
+      const group = byWeight.get(w);
+      if (group.length >= 3) {
+        const cand = group.slice(0, 3);
+        if (canBeatGuandan(cand, prevPlay, levelRank)) pushHint(cand);
+      }
+    }
+  }
+  if (!prevPlay || targetType === 'full_house') {
+    for (const w of weightsAsc) {
+      if (w >= 16) continue;
+      const g3 = byWeight.get(w);
+      if (g3.length >= 3) {
+        for (const pw of weightsAsc) {
+          if (pw === w || pw >= 16) continue;
+          const g2 = byWeight.get(pw);
+          if (g2.length >= 2) {
+            const cand = [...g3.slice(0, 3), ...g2.slice(0, 2)];
+            if (canBeatGuandan(cand, prevPlay, levelRank)) {
+              pushHint(cand);
+              break;
+            }
+          }
+        }
+      }
+    }
+  }
+  if (!prevPlay || targetType === 'straight') {
+    const normals = asc.filter((c) => c.rank <= 14);
+    const byRank = new Map();
+    for (const c of normals) {
+      if (!byRank.has(c.rank)) byRank.set(c.rank, c);
+    }
+    for (let s = 1; s <= 10; s++) {
+      const cand = [];
+      let ok = true;
+      for (let i = 0; i < 5; i++) {
+        const r = s + i === 1 ? 14 : s + i;
+        if (!byRank.has(r)) {
+          ok = false;
+          break;
+        }
+        cand.push(byRank.get(r));
+      }
+      if (ok && canBeatGuandan(cand, prevPlay, levelRank)) pushHint(cand);
+    }
+  }
+  // 同花顺候选
+  for (const sfIds of findStraightFlushes(hand, levelRank)) {
+    const cand = hand.filter((c) => sfIds.includes(c.id));
+    if (canBeatGuandan(cand, prevPlay, levelRank)) pushHint(cand);
+  }
+  // 炸弹候选（按张数和大小递增）
+  for (let bombLen = 4; bombLen <= 8; bombLen++) {
+    for (const w of weightsAsc) {
+      if (w >= 16) continue;
+      const g = byWeight.get(w);
+      if (g.length === bombLen) {
+        if (canBeatGuandan(g, prevPlay, levelRank)) pushHint(g);
+      }
+    }
+  }
+  // 天王炸
+  const kings = asc.filter((c) => c.rank >= 16);
+  if (kings.length === 4 && canBeatGuandan(kings, prevPlay, levelRank)) {
+    pushHint(kings);
+  }
+  return hints;
+}
+
+function updateGuandanClocks({ G, ctx }) {
+  const finished = Boolean(G.winners) || Boolean(G.roundWinners);
+  const unlimited = (G.actionSeconds ?? 30) === 0;
+  const pid = ctx.currentPlayer;
+  return updateClocks(G, {
+    label: finished || unlimited ? null : '出牌',
+    seats: finished || unlimited || pid == null ? [] : [pid],
+    key: [G.round, ctx.turn, pid, finished].join(':'),
+  });
+}
+
 function dealGuandanRound(G, random) {
   const deck = createGuandanDeck(random);
   const lvl = G.levels[G.bankerTeam] ?? 2;
@@ -300,6 +499,9 @@ export const Guandan = {
       started: false,
       ready: [false, false, false, false],
       mode: 'quick', // 'quick' 单局快打 | 'upgrade' 打过A升级
+      actionSeconds: 30,
+      actionSeq: 0,
+      lastPlayKind: null,
       round: 1,
       levels: { red: 2, blue: 2 }, // 0&2=red, 1&3=blue
       bankerTeam: 'red',
@@ -352,7 +554,11 @@ export const Guandan = {
       },
     },
     play: {
-      turn: { order: TurnOrder.RESET },
+      turn: {
+        order: TurnOrder.RESET,
+        onBegin: updateGuandanClocks,
+        onMove: updateGuandanClocks,
+      },
       moves: {
         playCards: {
           client: false,
@@ -376,6 +582,8 @@ export const Guandan = {
             G.lastPlay = classifyGuandanHand(selected, G.levelRank);
             G.lastPlayCards = sortGuandanHand(selected, G.levelRank);
             G.lastPlayer = pid;
+            G.lastPlayKind = G.lastPlay?.type ?? 'play';
+            G.actionSeq = (G.actionSeq ?? 0) + 1;
             G.lastAction = `座位${Number(pid) + 1} 出牌`;
 
             if (player.hand.length === 0) {
@@ -427,6 +635,8 @@ export const Guandan = {
             const pid = String(playerID);
             if (!G.lastPlay || G.lastPlayer === pid) return INVALID_MOVE;
             G.players[Number(pid)].passed = true;
+            G.lastPlayKind = 'pass';
+            G.actionSeq = (G.actionSeq ?? 0) + 1;
             G.lastAction = `座位${Number(pid) + 1} 不要`;
 
             const nextId = nextActiveSeat(G, pid);
@@ -495,13 +705,19 @@ export const Guandan = {
   },
   playerView({ G, playerID }) {
     const id = String(playerID);
+    const {
+      actionClocks: _actionClocks,
+      resetActionClocks: _resetActionClocks,
+      ...publicState
+    } = G;
     return {
-      ...G,
+      ...publicState,
       players: G.players.map((p) => ({
         ...p,
         hand: p.id === id || G.winners || G.roundWinners ? p.hand : [],
         handCount: p.hand.length,
       })),
+      ...(G.winners || G.roundWinners ? { actionClock: null } : actionClockView(G, playerID)),
     };
   },
 };

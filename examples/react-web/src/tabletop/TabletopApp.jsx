@@ -28,6 +28,10 @@ import { Doudizhu } from './doudizhu';
 import { DoudizhuBoard } from './DoudizhuBoard';
 import { Guandan } from './guandan';
 import { GuandanBoard } from './GuandanBoard';
+import { NiuNiu } from './niuniu';
+import { NiuNiuBoard } from './NiuNiuBoard';
+import { Mahjong } from './mahjong';
+import { MahjongBoard } from './MahjongBoard';
 import { VoicePanel } from './VoicePanel';
 import { EntryAccessContext } from './EntryGate';
 import './lobby.css';
@@ -152,6 +156,28 @@ const games = {
     description: '4 人 2v2 对家配合，含级牌、红心逢人配百搭、同花顺、接风与升级赛制。',
     game: Guandan,
     board: GuandanBoard,
+    isWaiting: (G) => !G.started,
+  },
+  niuniu: {
+    title: '抢庄牛牛',
+    kind: '扑克竞技',
+    category: 'board',
+    symbol: '🐂',
+    counts: [2, 3, 4, 5, 6],
+    description: '2–6 人经典抢庄牛牛，看前4张抢庄、闲家下注、第5张亮牌自动算牛比大小。',
+    game: NiuNiu,
+    board: NiuNiuBoard,
+    isWaiting: (G) => !G.started,
+  },
+  mahjong: {
+    title: '经典麻将',
+    kind: '麻将棋牌',
+    category: 'board',
+    symbol: '🀅',
+    counts: [4],
+    description: '136 张经典四人麻将，支持吃/碰/明暗杠/抢杠胡与实时听牌提示。',
+    game: Mahjong,
+    board: MahjongBoard,
     isWaiting: (G) => !G.started,
   },
 };

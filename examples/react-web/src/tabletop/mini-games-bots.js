@@ -2,6 +2,8 @@ import { Xiangqi as XiangqiEngine } from './xiangqi-engine';
 import { evaluateMeld } from './rummikub';
 import { findDdzHint } from './doudizhu';
 import { findGuandanHint } from './guandan';
+import { evaluateNiuNiu } from './niuniu';
+import { evaluateMahjongWin } from './mahjong';
 
 function chooseGomokuMove(G, pid) {
   const board = G.board;
@@ -287,6 +289,68 @@ function chooseGuandanMove(G, pid) {
   return { playerID: pid, name: 'passTurn', args: [] };
 }
 
+function chooseNiuNiuMove(G) {
+  const bots = G.bots ?? [];
+  if (G.stage === 'rob') {
+    for (const pid of bots) {
+      const p = G.players[Number(pid)];
+      if (p && p.robMult == null) {
+        const high = p.hand.slice(0, 4).filter((c) => c.rank >= 10).length;
+        const mult = high >= 3 ? 2 : high >= 2 ? 1 : 0;
+        return { playerID: pid, name: 'chooseRob', args: [mult] };
+      }
+    }
+  } else if (G.stage === 'bet') {
+    for (const pid of bots) {
+      if (pid === G.banker) continue;
+      const p = G.players[Number(pid)];
+      if (p && p.betMult == null) {
+        const high = p.hand.slice(0, 4).filter((c) => c.rank >= 10).length;
+        return { playerID: pid, name: 'chooseBet', args: [high >= 2 ? 2 : 1] };
+      }
+    }
+  } else if (G.stage === 'show') {
+    for (const pid of bots) {
+      const p = G.players[Number(pid)];
+      if (p && !p.shown) {
+        return { playerID: pid, name: 'showCards', args: [] };
+      }
+    }
+  }
+  return null;
+}
+
+function chooseMahjongMove(G, ctx) {
+  const bots = G.bots ?? [];
+  if (G.draw || G.winners) return null;
+  if (G.stage === 'claim') {
+    for (const pid of bots) {
+      const opts = G.claimOptions?.[pid];
+      if (!opts || opts.length === 0) continue;
+      if (opts.includes('hu')) return { playerID: pid, name: 'respondClaim', args: ['hu'] };
+      if (opts.includes('gang')) return { playerID: pid, name: 'respondClaim', args: ['gang'] };
+      if (opts.includes('peng')) return { playerID: pid, name: 'respondClaim', args: ['peng'] };
+      return { playerID: pid, name: 'respondClaim', args: ['pass'] };
+    }
+    return null;
+  }
+  const pid = String(ctx.currentPlayer);
+  if (!bots.includes(pid)) return null;
+  const p = G.players[Number(pid)];
+  if (!p || !p.hand.length) return null;
+  if (evaluateMahjongWin(p.hand, null, p.melds, true)) {
+    return { playerID: pid, name: 'declareSelfWin', args: [] };
+  }
+  // 优先打出孤张字牌或边张
+  const counts = new Map();
+  for (const t of p.hand) counts.set(t.code, (counts.get(t.code) ?? 0) + 1);
+  const isolated =
+    p.hand.find((t) => t.suit === 'z' && counts.get(t.code) === 1) ??
+    p.hand.find((t) => counts.get(t.code) === 1) ??
+    p.hand[p.hand.length - 1];
+  return { playerID: pid, name: 'discardTile', args: [isolated.id] };
+}
+
 export function chooseMiniGameBotMove(gameName, state) {
   const { G, ctx } = state;
   const bots = G.bots ?? [];
@@ -294,6 +358,8 @@ export function chooseMiniGameBotMove(gameName, state) {
 
   if (gameName === 'codenames') return chooseCodenamesMove(G);
   if (gameName === 'im-the-boss') return chooseImTheBossMove(G);
+  if (gameName === 'niuniu') return chooseNiuNiuMove(G);
+  if (gameName === 'mahjong') return chooseMahjongMove(G, ctx);
 
   const pid = String(ctx.currentPlayer);
   if (!bots.includes(pid)) return null;

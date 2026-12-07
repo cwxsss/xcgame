@@ -9,7 +9,7 @@ import {
   DDZ_TYPE_LABEL,
   canBeatDdz,
   classifyDdzHand,
-  findDdzHint,
+  findAllDdzHints,
 } from './doudizhu';
 
 function playDdzSound(kind) {
@@ -18,6 +18,21 @@ function playDdzSound(kind) {
   try {
     const ctx = new AudioCtx();
     const now = ctx.currentTime;
+    if (kind === 'tick' || kind === 'tickFinal') {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(kind === 'tickFinal' ? 1046.5 : 880, now);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(0.075, now + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.12);
+      window.setTimeout(() => ctx.close().catch(() => {}), 250);
+      return;
+    }
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = kind === 'bomb' ? 'sawtooth' : 'triangle';
@@ -57,6 +72,7 @@ function RealisticPokerCard({
   return (
     <button
       type="button"
+      data-ddz-card-id={card.id}
       className={`ddz-card${card.red ? ' is-red' : ' is-black'}${isJoker ? ' is-joker' : ''}${selected ? ' is-selected' : ''}${overlap ? ' is-overlap' : ''}${mini ? ' is-mini' : ''}`}
       disabled={disabled}
       onClick={onClick}
@@ -93,10 +109,13 @@ export function DoudizhuBoard({
   const [soundOn, setSoundOn] = useState(true);
   const [now, setNow] = useState(Date.now);
   const dragSelectModeRef = useRef(null); // 'add' | 'remove' | null
+  const hintIdxRef = useRef(0);
+  const lastTickSecRef = useRef(null);
   const prevSeqRef = useRef(G.actionSeq ?? 0);
 
   useEffect(() => {
     setSelectedIds(new Set());
+    hintIdxRef.current = 0;
   }, [ctx.turn, G.stage, G.started]);
 
   useEffect(() => {
@@ -236,9 +255,11 @@ export function DoudizhuBoard({
   }
 
   function handleHint() {
-    const hint = findDdzHint(me.hand, activePrevPlay);
-    if (hint) {
-      setSelectedIds(new Set(hint));
+    const all = findAllDdzHints(me.hand, activePrevPlay);
+    if (all.length > 0) {
+      const pick = all[hintIdxRef.current % all.length];
+      hintIdxRef.current += 1;
+      setSelectedIds(new Set(pick));
     } else if (canPass) {
       moves.passTurn();
     }
@@ -303,6 +324,17 @@ export function DoudizhuBoard({
           Math.max(0, Math.ceil((G.actionDeadlines[myId] - now) / 1000)),
         )
       : null;
+
+  useEffect(() => {
+    if (!soundOn || !isMyTurn || mySec == null || mySec <= 0) {
+      lastTickSecRef.current = null;
+      return;
+    }
+    if (mySec >= 1 && mySec <= 5 && lastTickSecRef.current !== mySec) {
+      lastTickSecRef.current = mySec;
+      playDdzSound(mySec === 1 ? 'tickFinal' : 'tick');
+    }
+  }, [soundOn, isMyTurn, mySec]);
 
   return (
     <div className="mg-board-wrap ddz-arena">
@@ -516,7 +548,20 @@ export function DoudizhuBoard({
             )}
           </span>
         </div>
-        <div className="ddz-hand-fan">
+        <div
+          className="ddz-hand-fan"
+          onTouchMove={(e) => {
+            if (!dragSelectModeRef.current || !isMyTurn || G.stage !== 'play') return;
+            const touch = e.touches[0];
+            if (!touch) return;
+            const el = document.elementFromPoint(touch.clientX, touch.clientY);
+            const cardBtn = el?.closest?.('[data-ddz-card-id]');
+            if (cardBtn) {
+              const cid = Number(cardBtn.dataset.ddzCardId);
+              if (cid) toggleCard(cid, dragSelectModeRef.current);
+            }
+          }}
+        >
           {me.hand.map((c, idx) => (
             <RealisticPokerCard
               key={c.id}

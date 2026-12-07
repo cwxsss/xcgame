@@ -274,6 +274,103 @@ export function findDdzHint(hand, prevPlay) {
   return null;
 }
 
+/** 找出斗地主所有可出的合法提示方案，支持连续点击切换 */
+export function findAllDdzHints(hand, prevPlay) {
+  const asc = [...hand].sort((a, b) => a.rank - b.rank || a.id - b.id);
+  const byRank = new Map();
+  for (const c of asc) {
+    if (!byRank.has(c.rank)) byRank.set(c.rank, []);
+    byRank.get(c.rank).push(c);
+  }
+  const ranksAsc = [...byRank.keys()].sort((a, b) => a - b);
+  const hints = [];
+  const seen = new Set();
+  const pushIds = (ids) => {
+    if (!ids || !ids.length) return;
+    const key = [...ids].sort((a, b) => a - b).join(',');
+    if (!seen.has(key)) {
+      seen.add(key);
+      hints.push(ids);
+    }
+  };
+
+  if (!prevPlay) {
+    const first = findDdzHint(hand, null);
+    if (first) pushIds(first);
+  }
+  const type = prevPlay?.type;
+
+  if (!prevPlay || type === 'single') {
+    for (const r of ranksAsc) {
+      if (!prevPlay || r > prevPlay.rank) pushIds([byRank.get(r)[0].id]);
+    }
+  }
+  if (!prevPlay || type === 'pair') {
+    for (const r of ranksAsc) {
+      if (byRank.get(r).length >= 2 && (!prevPlay || r > prevPlay.rank)) {
+        pushIds([byRank.get(r)[0].id, byRank.get(r)[1].id]);
+      }
+    }
+  }
+  if (!prevPlay || type === 'triple' || type === 'triple_1' || type === 'triple_2') {
+    for (const r of ranksAsc) {
+      if (byRank.get(r).length >= 3 && (!prevPlay || r > prevPlay.rank)) {
+        const tri = byRank.get(r).slice(0, 3).map((c) => c.id);
+        if (type === 'triple' || !prevPlay) pushIds(tri);
+        if (type === 'triple_1' || !prevPlay) {
+          const single = asc.find((c) => c.rank !== r && c.rank < 16);
+          if (single) pushIds([...tri, single.id]);
+        }
+        if (type === 'triple_2' || !prevPlay) {
+          const pairRank = ranksAsc.find((pr) => pr !== r && byRank.get(pr).length >= 2);
+          if (pairRank != null) {
+            pushIds([...tri, byRank.get(pairRank)[0].id, byRank.get(pairRank)[1].id]);
+          }
+        }
+      }
+    }
+  }
+  if (type === 'straight') {
+    const len = prevPlay.len;
+    for (let start = prevPlay.rank + 1; start + len - 1 <= 14; start++) {
+      const ids = [];
+      let ok = true;
+      for (let r = start; r < start + len; r++) {
+        if (!byRank.has(r)) {
+          ok = false;
+          break;
+        }
+        ids.push(byRank.get(r)[0].id);
+      }
+      if (ok) pushIds(ids);
+    }
+  }
+  if (type === 'double_straight') {
+    const pairLen = prevPlay.len / 2;
+    for (let start = prevPlay.rank + 1; start + pairLen - 1 <= 14; start++) {
+      const ids = [];
+      let ok = true;
+      for (let r = start; r < start + pairLen; r++) {
+        if ((byRank.get(r)?.length ?? 0) < 2) {
+          ok = false;
+          break;
+        }
+        ids.push(byRank.get(r)[0].id, byRank.get(r)[1].id);
+      }
+      if (ok) pushIds(ids);
+    }
+  }
+  for (const r of ranksAsc) {
+    if (byRank.get(r).length === 4 && (!prevPlay || prevPlay.type !== 'bomb' || r > prevPlay.rank)) {
+      pushIds(byRank.get(r).map((c) => c.id));
+    }
+  }
+  if (byRank.has(16) && byRank.has(17)) {
+    pushIds([byRank.get(16)[0].id, byRank.get(17)[0].id]);
+  }
+  return hints;
+}
+
 function dealRound(G, random) {
   const deck = createDeck(random);
   for (let i = 0; i < 3; i++) {
