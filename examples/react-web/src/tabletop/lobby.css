@@ -408,15 +408,11 @@ a {
 }
 
 @media (min-width: 621px) {
-  .tt-site:has(.splendor-mobile) .tt-site-header {
-    display: none;
-  }
-
   .tt-site:has(.splendor-mobile) .tt-main {
     display: flex;
     flex-direction: column;
     width: min(1280px, calc(100% - 24px));
-    min-height: 100dvh;
+    min-height: calc(100dvh - 3.6rem);
     padding-bottom: 10px;
   }
 
@@ -475,16 +471,11 @@ a {
   }
 
   .tt-site:has(.splendor-mobile, .splendor-mobile-lobby, .avalon-mobile)
-    .tt-site-header {
-    display: none;
-  }
-
-  .tt-site:has(.splendor-mobile, .splendor-mobile-lobby, .avalon-mobile)
     .tt-main {
     display: flex;
     flex-direction: column;
     width: calc(100% - 0.75rem);
-    min-height: 100dvh;
+    min-height: calc(100dvh - 3.6rem);
     padding-bottom: max(12px, env(safe-area-inset-bottom, 0px));
     position: relative;
   }

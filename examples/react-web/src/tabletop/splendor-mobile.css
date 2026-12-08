@@ -2848,11 +2848,6 @@
    手机端一屏适配优化 (max-width: 620px)：去除/折叠非必要占高元素
    ========================================================================== */
 @media (max-width: 620px) {
-  /* 对局开始后隐藏外层网站导航条，保留房间头返回大厅即可 */
-  .tt-site:has(.splendor-board .splendor-mobile) .tt-site-header {
-    display: none;
-  }
-
   .tt-site:has(.splendor-board .splendor-mobile) .tt-main {
     padding: 4px 6px 8px;
     gap: 4px;
