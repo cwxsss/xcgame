@@ -1501,3 +1501,138 @@ a {
     font-size: 0.72rem !important;
   }
 }
+
+/* ============================================================================
+ * 手机端全分辨率自适应全局增强 (360px ~ 430px 竖屏 & 矮屏横屏)
+ * ============================================================================ */
+html,
+body {
+  overflow-x: clip;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+a,
+[role='button'] {
+  touch-action: manipulation;
+}
+
+@media (max-width: 620px) {
+  .tt-site-header {
+    grid-template-columns: 1fr auto;
+    grid-template-rows: auto auto;
+    row-gap: 0.35rem;
+    column-gap: 0.5rem;
+    min-height: auto;
+    padding: 0.45rem max(0.65rem, env(safe-area-inset-left, 0px)) 0.45rem
+      max(0.65rem, env(safe-area-inset-right, 0px));
+  }
+
+  .tt-header-left {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .tt-header-right {
+    grid-column: 2;
+    grid-row: 1;
+    display: flex;
+  }
+
+  .tt-header-center {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-content: center;
+  }
+
+  .tt-header-center:empty {
+    display: none;
+  }
+
+  .tt-brand {
+    gap: 0.45rem;
+    padding: 0.15rem 0.4rem 0.15rem 0.15rem;
+  }
+
+  .tt-brand-logo {
+    width: 24px;
+    height: 24px;
+  }
+
+  .tt-brand-name {
+    font-size: 0.95rem;
+  }
+
+  .tt-brand-back-hint {
+    display: inline-flex;
+    font-size: 0.65rem;
+    padding: 0.1rem 0.4rem;
+  }
+
+  .tt-header-room-pill {
+    width: 100%;
+    justify-content: center;
+    padding: 0.24rem 0.65rem;
+    gap: 0.45rem;
+  }
+
+  .tt-header-game-title {
+    font-size: 0.85rem;
+  }
+
+  .tt-header-room-code {
+    font-size: 0.74rem;
+  }
+
+  .tt-header-copy-tip {
+    display: inline;
+    font-size: 0.65rem;
+  }
+
+  .tt-main {
+    width: calc(100% - 12px);
+    padding-bottom: max(1.5rem, env(safe-area-inset-bottom, 0px));
+  }
+
+  .tt-site:has(.tt-site-header.is-in-room) .tt-main {
+    padding-top: 0.5rem;
+  }
+
+  .tt-catalog-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .tt-filter-pills {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+
+  .tt-filter-pills::-webkit-scrollbar {
+    display: none;
+  }
+
+  .tt-filter-pill {
+    flex-shrink: 0;
+  }
+
+  .tt-search-input {
+    width: 100%;
+  }
+}
+
+@media (max-width: 380px) {
+  .tt-brand-name {
+    font-size: 0.88rem;
+  }
+  .tt-brand-back-hint {
+    display: none;
+  }
+  .tt-topbar-action-btn {
+    padding: 0.22rem 0.48rem !important;
+    font-size: 0.68rem !important;
+  }
+}

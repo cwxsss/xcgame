@@ -271,7 +271,7 @@
 
 /* 五子棋 */
 .gomoku-board {
-  width: min(92vw, 540px);
+  width: min(100%, 540px);
   aspect-ratio: 1;
   margin: 0 auto;
   display: grid;
@@ -6971,4 +6971,383 @@
 .xq-footer-idle {
   font-size: 12px;
   color: #9ca3af;
+}
+
+/* ============================================================================
+ * 全游戏手机端自适应专项优化 (<= 620px / <= 400px 竖屏 & 矮屏横屏)
+ * ============================================================================ */
+@media (max-width: 620px) {
+  .mg-board-wrap {
+    padding: 10px;
+    border-radius: 14px;
+    gap: 8px;
+  }
+
+  .mg-lobby {
+    padding: 0 2px;
+  }
+
+  .mg-lobby-card {
+    padding: 12px;
+    border-radius: 14px;
+  }
+
+  .mg-seat-list {
+    grid-template-columns: 1fr;
+  }
+
+  .mg-btn {
+    min-height: 38px;
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+
+  /* 行动代号：5x5 矩阵与出题表单超窄屏适配 */
+  .mg-board-wrap.cn-arena {
+    padding: 10px 8px;
+    gap: 8px;
+  }
+
+  .cn-top-bar {
+    padding: 7px 9px;
+    gap: 6px;
+  }
+
+  .cn-score-rack {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .cn-score-chip {
+    flex: 1;
+    justify-content: space-between;
+    padding: 4px 10px;
+  }
+
+  .cn-arena .cn-command-slot {
+    height: auto;
+    min-height: 56px;
+    max-height: none;
+    padding: 8px 10px;
+  }
+
+  .cn-arena .cn-clue-form {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .cn-arena .cn-clue-form .cn-stage-tag {
+    display: none;
+  }
+
+  .cn-arena .cn-clue-form input {
+    flex: 1 1 100%;
+    min-width: 0;
+    height: 36px;
+    font-size: 13px;
+  }
+
+  .cn-arena .cn-clue-form select {
+    flex: 1;
+    height: 36px;
+  }
+
+  .cn-arena .cn-clue-form button {
+    flex: 1.4;
+    height: 36px;
+  }
+
+  .cn-arena .cn-turn-banner {
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 12.5px;
+  }
+
+  .cn-arena .cn-end-guess-btn {
+    width: 100%;
+  }
+
+  .cn-arena .cn-grid {
+    gap: 4px;
+  }
+
+  .cn-arena .cn-card {
+    height: clamp(54px, 15vw, 68px);
+    padding: 5px 3px;
+    border-radius: 8px;
+    justify-content: center;
+    gap: 2px;
+  }
+
+  .cn-arena .cn-card-idx,
+  .cn-arena .cn-card-code {
+    display: none;
+  }
+
+  .cn-arena .cn-card-word {
+    font-size: clamp(11px, 3.2vw, 14px);
+    word-break: break-all;
+  }
+
+  .cn-arena .cn-card-foot {
+    justify-content: center;
+  }
+
+  .cn-arena .cn-card-role {
+    font-size: 9px;
+    padding: 1px 4px;
+  }
+
+  /* 我是大老板：双列席位、2列手牌与全宽谈判操作 */
+  .mg-board-wrap.boss-arena {
+    padding: 10px;
+    gap: 8px;
+  }
+
+  .boss-top-bar {
+    padding: 7px 10px;
+    gap: 6px;
+  }
+
+  .boss-arena .boss-deal-card {
+    padding: 10px 12px;
+    min-height: 78px;
+  }
+
+  .boss-deal-title {
+    font-size: 14px;
+  }
+
+  .boss-arena .boss-players-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+
+  .boss-arena .boss-player-card {
+    padding: 9px 8px 8px;
+    gap: 6px;
+  }
+
+  .boss-player-name {
+    font-size: 12.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .boss-arena .boss-money {
+    font-size: 13px;
+  }
+
+  .boss-share-slot {
+    height: 30px;
+    min-height: 30px;
+    padding: 0 5px;
+  }
+
+  .boss-arena .boss-share-ctrl {
+    font-size: 11px;
+  }
+
+  .boss-action-slot {
+    padding: 8px 10px;
+    min-height: 58px;
+  }
+
+  .boss-proposal-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .boss-proposal-btns,
+  .boss-deal-actions {
+    width: 100%;
+  }
+
+  .boss-proposal-btns .mg-btn,
+  .boss-deal-actions .mg-btn {
+    flex: 1;
+  }
+
+  .boss-arena .boss-hand-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+
+  .boss-arena .boss-hand-card {
+    min-width: 0;
+    width: 100%;
+    height: 54px;
+    padding: 6px 9px;
+    font-size: 12.5px;
+  }
+
+  .boss-hand-empty {
+    grid-column: 1 / -1;
+  }
+
+  /* 海浪求生：紧凑航程与2列补给背包 */
+  .mg-board-wrap.lb-arena {
+    padding: 10px;
+    gap: 8px;
+  }
+
+  .lb-top-bar {
+    padding: 7px 10px;
+    gap: 6px;
+  }
+
+  .lb-voyage-gauge {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .lb-arena .lb-players-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+
+  .lb-arena .lb-player-card {
+    padding: 9px 8px;
+    gap: 6px;
+  }
+
+  .lb-player-title {
+    font-size: 12.5px;
+  }
+
+  .lb-action-slot {
+    height: auto;
+    min-height: 50px;
+    padding: 7px 10px;
+  }
+
+  .lb-action-btns {
+    width: 100%;
+    gap: 8px;
+  }
+
+  .lb-action-btns .mg-btn {
+    flex: 1;
+  }
+
+  .lb-arena .lb-supply-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+
+  .lb-arena .lb-supply-item {
+    min-width: 0;
+    width: 100%;
+    padding: 7px 9px;
+  }
+
+  .lb-supply-empty {
+    grid-column: 1 / -1;
+  }
+
+  /* 情书：超窄屏手牌双卡并排与席位双列 */
+  .mg-board-wrap.ll-arena {
+    padding: 10px;
+    gap: 8px;
+  }
+
+  .ll-arena .ll-players-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+
+  .ll-arena .ll-hand-cards {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+  }
+
+  .ll-arena .ll-hand-card {
+    min-width: 0;
+    width: 100%;
+    min-height: 124px;
+    padding: 10px 8px;
+  }
+
+  /* 五子棋与象棋：棋盘宽度100%贴合，槽位自适应折行 */
+  .mg-board-wrap.gm-arena,
+  .mg-board-wrap.xq-arena {
+    padding: 10px 8px;
+    gap: 8px;
+  }
+
+  .gm-top-bar {
+    padding: 6px 8px;
+    gap: 6px;
+  }
+
+  .gm-duel-bar {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .gm-banner-slot,
+  .xq-banner-slot {
+    height: auto;
+    min-height: 44px;
+    padding: 6px 10px;
+  }
+
+  .gm-undo-banner,
+  .xq-inline-banner {
+    flex-wrap: wrap;
+    font-size: 12.5px;
+  }
+
+  .gm-footer-slot .mg-footer-actions,
+  .xq-footer-slot .xq-footer-actions {
+    width: 100%;
+    display: flex;
+    gap: 8px;
+  }
+
+  .gm-footer-slot .mg-btn,
+  .xq-footer-slot .mg-btn {
+    flex: 1;
+  }
+
+  /* 扑克与麻将底部安全区兜底 */
+  .gd-table,
+  .ddz-table,
+  .nn-table,
+  .mj-table {
+    padding-bottom: max(10px, env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (max-width: 380px) {
+  .boss-arena .boss-players-grid,
+  .lb-arena .lb-players-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .cn-arena .cn-card {
+    height: 52px;
+  }
+
+  .cn-arena .cn-card-word {
+    font-size: 11px;
+  }
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+  .gomoku-board {
+    width: min(100%, 66dvh);
+  }
+
+  .xq-board-svg {
+    max-height: 68dvh;
+    width: auto;
+    margin: 0 auto;
+  }
 }
