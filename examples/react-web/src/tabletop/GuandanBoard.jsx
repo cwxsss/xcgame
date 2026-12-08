@@ -428,8 +428,32 @@ export function GuandanBoard({
   }
 
   function handleUndoCustomCols() {
-    setCustomCols([]);
+    if (selectedIds.size > 0) {
+      let matched = false;
+      setCustomCols((prev) => {
+        const next = prev
+          .map((col) => {
+            const filtered = col.filter((id) => !selectedIds.has(id));
+            if (filtered.length !== col.length) matched = true;
+            return filtered;
+          })
+          .filter((col) => col.length > 0);
+        return matched ? next : prev.slice(1);
+      });
+      setSelectedIds(new Set());
+      return;
+    }
+    setCustomCols((prev) => prev.slice(1));
     setSelectedIds(new Set());
+  }
+
+  function handleRemoveCustomCol(colIds) {
+    const rmSet = new Set(colIds);
+    setCustomCols((prev) =>
+      prev
+        .map((col) => col.filter((id) => !rmSet.has(id)))
+        .filter((col) => col.length > 0),
+    );
   }
 
   function renderSeatBadge(p, posLabel) {
@@ -643,7 +667,7 @@ export function GuandanBoard({
               type="button"
               disabled={customCols.length === 0}
               onClick={handleUndoCustomCols}
-              title="恢复默认分组排序"
+              title="撤销最近一列（或撤销选中的牌）"
             >
               撤销理牌
             </button>
@@ -664,6 +688,17 @@ export function GuandanBoard({
                 key={col.key}
                 className={`gd-stack-col${col.isCustom ? ' is-custom-col' : ''}`}
               >
+                {col.isCustom && (
+                  <button
+                    type="button"
+                    className="gd-col-undo"
+                    onClick={() => handleRemoveCustomCol(col.cards.map((c) => c.id))}
+                    title="单独撤销此列理牌"
+                    aria-label="单独撤销此列理牌"
+                  >
+                    ×
+                  </button>
+                )}
                 {col.cards.length > 1 && (
                   <span className="gd-col-count">×{col.cards.length}</span>
                 )}

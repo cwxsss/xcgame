@@ -4994,3 +4994,34 @@
     height: 42px;
   }
 }
+
+.gd-stacked-hand {
+  justify-content: center;
+  gap: 7px;
+  padding: 14px 6px 4px;
+}
+
+.gd-col-undo {
+  position: absolute;
+  top: -11px;
+  left: -5px;
+  z-index: 7;
+  width: 17px;
+  height: 17px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(251, 191, 36, 0.7);
+  background: rgba(127, 29, 29, 0.92);
+  color: #fef2f2;
+  font-size: 12px;
+  line-height: 1;
+  font-weight: 800;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.gd-col-undo:hover {
+  background: #dc2626;
+  transform: scale(1.1);
+}
