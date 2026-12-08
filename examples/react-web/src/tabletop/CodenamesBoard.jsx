@@ -116,16 +116,27 @@ export function CodenamesBoard({
   }
 
   return (
-    <div className="mg-board-wrap">
-      <div className="mg-status-bar">
-        <span className={`mg-pill ${isConnected ? 'is-live' : 'is-warn'}`}>
-          {isConnected ? '在线' : '重连中'}
-        </span>
-        <span className={`mg-pill ${myTeam === 'red' ? 'is-red' : 'is-blue'}`}>
-          你是{myTeam === 'red' ? '红队' : '蓝队'}·{amSpymaster ? '队长' : '队员'}
-        </span>
-        <span className="mg-pill is-red">红余 {redTotalLeft}</span>
-        <span className="mg-pill is-blue">蓝余 {blueTotalLeft}</span>
+    <div className="mg-board-wrap cn-arena">
+      <div className="cn-top-bar">
+        <div className="cn-top-left">
+          <span className={`mg-pill ${isConnected ? 'is-live' : 'is-warn'}`}>
+            {isConnected ? '在线' : '重连中'}
+          </span>
+          <span className={`cn-role-badge ${myTeam === 'red' ? 'is-red' : 'is-blue'}`}>
+            <span className="cn-role-dot" aria-hidden="true" />
+            {myTeam === 'red' ? '红队' : '蓝队'} · {amSpymaster ? '情报队长' : '外勤特工'}
+          </span>
+        </div>
+        <div className="cn-score-rack">
+          <div className={`cn-score-chip is-red${G.turnTeam === 'red' && !ctx.gameover ? ' is-active' : ''}`}>
+            <span className="cn-score-label">红方待破译</span>
+            <strong className="cn-score-num">{redTotalLeft}</strong>
+          </div>
+          <div className={`cn-score-chip is-blue${G.turnTeam === 'blue' && !ctx.gameover ? ' is-active' : ''}`}>
+            <span className="cn-score-label">蓝方待破译</span>
+            <strong className="cn-score-num">{blueTotalLeft}</strong>
+          </div>
+        </div>
       </div>
 
       <SharedResultBanner
@@ -135,54 +146,78 @@ export function CodenamesBoard({
         onRestart={() => moves.restartMatch?.()}
       />
 
-      {!ctx.gameover && (
-        <div className="cn-turn-banner">
-          {G.stage === 'clue' ? (
-            <span>
-              等待{' '}
-              <b>
-                {G.turnTeam === 'red' ? '红队' : '蓝队'}队长（
-                {playerNameFromMatch(matchData, G.spymasters?.[G.turnTeam])}）
-              </b>{' '}
-              给出提示词…
-            </span>
+      {/* 固定高度指令中枢，避免出题/猜词/等待状态切换导致牌桌高度跳动 */}
+      <div className="cn-command-slot">
+        {ctx.gameover ? (
+          <div className="cn-command-idle">本局行动已归档，请查看上方结算报告</div>
+        ) : G.stage === 'clue' ? (
+          canGiveClue ? (
+            <form className="cn-clue-form" onSubmit={submitClue}>
+              <span className={`cn-stage-tag ${G.turnTeam === 'red' ? 'is-red' : 'is-blue'}`}>
+                发布密令
+              </span>
+              <input
+                value={clueWord}
+                onChange={(e) => setClueWord(e.target.value)}
+                placeholder="输入关联提示词（1个词）"
+                maxLength={20}
+                required
+              />
+              <select
+                value={clueCount}
+                onChange={(e) => setClueCount(e.target.value)}
+                aria-label="关联词数量"
+              >
+                {[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((n) => (
+                  <option key={n} value={String(n)}>
+                    {n === 0 ? '无限 (0)' : `${n} 个词`}
+                  </option>
+                ))}
+              </select>
+              <button type="submit" className="mg-btn is-gold">
+                下达密令
+              </button>
+            </form>
           ) : (
-            <span>
-              <b>{G.turnTeam === 'red' ? '红队' : '蓝队'}</b> 猜词阶段 · 提示：
+            <div className="cn-turn-banner">
+              <span className={`cn-stage-tag ${G.turnTeam === 'red' ? 'is-red' : 'is-blue'}`}>
+                加密等待
+              </span>
+              <span>
+                等待{' '}
+                <b>
+                  {G.turnTeam === 'red' ? '红队' : '蓝队'}队长（
+                  {playerNameFromMatch(matchData, G.spymasters?.[G.turnTeam])}）
+                </b>{' '}
+                发送接头暗号…
+              </span>
+            </div>
+          )
+        ) : (
+          <div className="cn-turn-banner is-guess">
+            <div className="cn-guess-info">
+              <span className={`cn-stage-tag ${G.turnTeam === 'red' ? 'is-red' : 'is-blue'}`}>
+                {G.turnTeam === 'red' ? '红队破译' : '蓝队破译'}
+              </span>
               <strong className="cn-clue-badge">
                 {G.clue?.word} × {G.clue?.count === 0 ? '∞' : G.clue?.count}
-              </strong>{' '}
-              （剩余可猜 {G.guessesLeft > 9 ? '不限' : G.guessesLeft} 次）
-            </span>
-          )}
-        </div>
-      )}
-
-      {canGiveClue && (
-        <form className="cn-clue-form" onSubmit={submitClue}>
-          <input
-            value={clueWord}
-            onChange={(e) => setClueWord(e.target.value)}
-            placeholder="输入提示词（1个词）"
-            maxLength={20}
-            required
-          />
-          <select
-            value={clueCount}
-            onChange={(e) => setClueCount(e.target.value)}
-            aria-label="关联词数量"
-          >
-            {[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((n) => (
-              <option key={n} value={String(n)}>
-                {n === 0 ? '无限(0)' : `${n} 个`}
-              </option>
-            ))}
-          </select>
-          <button type="submit" className="mg-btn is-gold">
-            发布提示
-          </button>
-        </form>
-      )}
+              </strong>
+              <span className="cn-guess-left">
+                剩余机会：{G.guessesLeft > 9 ? '不限' : `${G.guessesLeft} 次`}
+              </span>
+            </div>
+            {canGuess && (
+              <button
+                type="button"
+                className="mg-btn is-primary cn-end-guess-btn"
+                onClick={() => moves.endGuess()}
+              >
+                结束本轮猜词
+              </button>
+            )}
+          </div>
+        )}
+      </div>
 
       <div className="cn-grid" role="grid" aria-label="行动代号词卡矩阵">
         {G.cards.map((card, idx) => {
@@ -191,40 +226,35 @@ export function CodenamesBoard({
             <button
               key={card.id}
               type="button"
-              className={`cn-card ${roleClass}${card.revealed ? ' is-revealed' : ''}${amSpymaster && !card.revealed ? ' is-spy-peek' : ''}`}
+              className={`cn-card ${roleClass}${card.revealed ? ' is-revealed' : ''}${amSpymaster && !card.revealed ? ' is-spy-peek' : ''}${canGuess && !card.revealed ? ' is-clickable' : ''}`}
               disabled={!canGuess || card.revealed}
               onClick={() => moves.guessCard(idx)}
             >
+              <span className="cn-card-idx">#{String(idx + 1).padStart(2, '0')}</span>
               <span className="cn-card-word">{card.word}</span>
-              {(card.revealed || amSpymaster) && card.role && (
-                <small className="cn-card-role">{ROLE_TEXT[card.role]}</small>
-              )}
+              <span className="cn-card-foot">
+                {(card.revealed || amSpymaster) && card.role ? (
+                  <small className="cn-card-role">{ROLE_TEXT[card.role]}</small>
+                ) : (
+                  <small className="cn-card-code">CLASSIFIED</small>
+                )}
+              </span>
             </button>
           );
         })}
       </div>
 
-      {canGuess && (
-        <div className="mg-footer-actions">
-          <button
-            type="button"
-            className="mg-btn is-primary"
-            onClick={() => moves.endGuess()}
-          >
-            结束本轮猜词
-          </button>
-        </div>
-      )}
-
-      {G.log?.length > 0 && (
-        <div className="mg-log-box">
-          {G.log.slice(0, 5).map((item, idx) => (
+      <div className="mg-log-box cn-log-box">
+        {G.log?.length > 0 ? (
+          G.log.slice(0, 8).map((item, idx) => (
             <div key={idx} className="mg-log-line">
               {item}
             </div>
-          ))}
-        </div>
-      )}
+          ))
+        ) : (
+          <div className="mg-log-line is-muted">行动记录将在此显示…</div>
+        )}
+      </div>
     </div>
   );
 }
