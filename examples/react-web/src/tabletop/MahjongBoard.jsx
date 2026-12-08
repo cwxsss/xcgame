@@ -53,42 +53,70 @@ function playMjSound(kind) {
   }
 }
 
+function getTileFaceSrc(tile) {
+  if (!tile) return null;
+  const suitMap = { m: 'wan', s: 'tiao', p: 'tong', z: 'zi' };
+  const prefix = suitMap[tile.suit];
+  if (!prefix || !tile.rank) return null;
+  return `/images/mahjong/tiles/${prefix}${tile.rank}.png`;
+}
+
 function MjTile({
   tile,
+  variant = 'hand', // 'hand' | 'river-bt' | 'river-lr' | 'meld'
   selected = false,
   isNew = false,
-  mini = false,
   onClick,
   disabled = false,
 }) {
-  const colorClass =
-    tile.suit === 'm'
-      ? 'is-wan'
-      : tile.suit === 's'
-        ? 'is-tiao'
-        : tile.suit === 'p'
-          ? 'is-tong'
-          : 'is-zi';
-  const topText = tile.suit === 'z' ? tile.label : String(tile.rank);
-  const subText =
-    tile.suit === 'm'
-      ? '万'
-      : tile.suit === 's'
-        ? '条'
-        : tile.suit === 'p'
-          ? '筒'
-          : '';
+  const faceSrc = getTileFaceSrc(tile);
+  const bodySrc =
+    variant === 'hand'
+      ? '/images/mahjong/tiles/hand_bottom.png'
+      : variant === 'river-lr'
+        ? '/images/mahjong/tiles/down_show_lr.png'
+        : '/images/mahjong/tiles/down_show_bt.png';
+
+  const Tag = onClick ? 'button' : 'span';
   return (
-    <button
-      type="button"
-      className={`mj-tile ${colorClass}${selected ? ' is-selected' : ''}${isNew ? ' is-new' : ''}${mini ? ' is-mini' : ''}`}
-      disabled={disabled}
+    <Tag
+      type={onClick ? 'button' : undefined}
+      className={`mj-sprite-tile is-${variant}${selected ? ' is-selected' : ''}${isNew ? ' is-new' : ''}`}
+      disabled={onClick ? disabled : undefined}
       onClick={onClick}
-      aria-label={tile.label}
+      aria-label={tile?.label || ''}
+      title={tile?.label || ''}
     >
-      <span className="mj-tile-top">{topText}</span>
-      {subText && <span className="mj-tile-sub">{subText}</span>}
-    </button>
+      <img className="mj-tile-body" src={bodySrc} alt="" draggable={false} />
+      {faceSrc && (
+        <img className="mj-tile-face" src={faceSrc} alt={tile.label} draggable={false} />
+      )}
+      {isNew && variant !== 'hand' && (
+        <img
+          className="mj-tile-pointer"
+          src="/images/mahjong/pointer_1.png"
+          alt=""
+          draggable={false}
+        />
+      )}
+    </Tag>
+  );
+}
+
+function MjHiddenRack({ count, side }) {
+  const shown = Math.min(14, Math.max(0, Number(count) || 0));
+  const src =
+    side === 'top'
+      ? '/images/mahjong/tiles/hand_top.png'
+      : side === 'left'
+        ? '/images/mahjong/tiles/hand_left.png'
+        : '/images/mahjong/tiles/hand_right.png';
+  return (
+    <div className={`mj-hidden-rack is-${side}`} aria-label={`余 ${count} 张`}>
+      {Array.from({ length: shown }, (_, i) => (
+        <img key={i} className="mj-hidden-tile" src={src} alt="" draggable={false} />
+      ))}
+    </div>
   );
 }
 
@@ -262,55 +290,84 @@ export function MahjongBoard({
   const oppLeft = G.players[(myNum + 3) % 4];
   const oppRight = G.players[(myNum + 1) % 4];
 
-  function renderSeatInfo(p) {
+  const activeSeatNum =
+    !ctx.gameover && ctx.currentPlayer != null ? Number(ctx.currentPlayer) : null;
+  const relTurnIdx = activeSeatNum != null ? (activeSeatNum - myNum + 4) % 4 : null;
+  const compassArrowSrc =
+    relTurnIdx != null ? `/images/mahjong/timer_arrow${relTurnIdx + 1}.png` : null;
+
+  function renderSeatBadge(p, extraClass = '') {
     const isTurn = !ctx.gameover && G.stage === 'play' && String(ctx.currentPlayer) === p.id;
+    const isBanker = p.id === '0';
     return (
-      <div className={`mj-seat-box${isTurn ? ' is-current' : ''}`}>
-        <div className="mj-seat-head">
-          <strong>
-            {p.id === '0' ? '庄 · ' : ''}
-            {displayName(p.id)}
-          </strong>
-          <span>余 {p.handCount} 张</span>
+      <div className={`mj-player-card ${extraClass}${isTurn ? ' is-current' : ''}`}>
+        <div className="mj-avatar-box">
+          <span className="mj-avatar-emoji" aria-hidden="true">
+            {G.bots?.includes(p.id) ? '🤖' : '🀄'}
+          </span>
+          {isBanker && (
+            <img
+              className="mj-banker-badge"
+              src="/images/mahjong/banker.png"
+              alt="庄"
+              draggable={false}
+            />
+          )}
         </div>
-        {p.melds?.length > 0 && (
-          <div className="mj-seat-melds">
-            {p.melds.map((m, idx) => (
-              <span key={idx} className="mj-meld-chip">
-                {m.tiles.map((t, i) => (
-                  <MjTile key={i} tile={t} mini disabled />
-                ))}
-              </span>
+        <div className="mj-player-meta">
+          <strong className="mj-player-name">{displayName(p.id)}</strong>
+          <span className="mj-player-score">
+            {p.score ?? 0}分 · 余{p.handCount}张
+          </span>
+        </div>
+      </div>
+    );
+  }
+
+  function renderMelds(p, variant = 'meld') {
+    if (!p?.melds?.length) return null;
+    return (
+      <div className={`mj-melds-row is-${variant}`}>
+        {p.melds.map((m, idx) => (
+          <span key={idx} className="mj-meld-group">
+            {m.tiles.map((t, i) => (
+              <MjTile key={i} tile={t} variant={variant} />
             ))}
-          </div>
-        )}
-        <div className="mj-river">
-          {p.discards?.map((t, idx) => {
-            const isLatest =
-              G.pendingDiscard?.playerID === p.id && idx === p.discards.length - 1;
-            return (
-              <MjTile
-                key={`${t.id}-${idx}`}
-                tile={t}
-                mini
-                isNew={isLatest}
-                disabled
-              />
-            );
-          })}
-        </div>
+          </span>
+        ))}
+      </div>
+    );
+  }
+
+  function renderRiver(p, variant = 'river-bt', extraClass = '') {
+    const discards = p?.discards ?? [];
+    return (
+      <div className={`mj-river-zone ${extraClass}`}>
+        {discards.map((t, idx) => {
+          const isLatest =
+            G.pendingDiscard?.playerID === p.id && idx === discards.length - 1;
+          return (
+            <MjTile
+              key={`${t.id}-${idx}`}
+              tile={t}
+              variant={variant}
+              isNew={isLatest}
+            />
+          );
+        })}
       </div>
     );
   }
 
   return (
     <div className="mg-board-wrap mj-arena">
-      <div className="gd-top-bar">
+      <div className="gd-top-bar mj-top-hud">
         <div className="gd-level-pills">
           <span className="gd-round-badge">
             经典麻将 · 余牌山 <b>{G.wallCount}</b> 张
           </span>
           <span className="mg-pill">我的积分 {me.score}</span>
+          {G.lastAction && <span className="mj-hud-notice">{G.lastAction}</span>}
         </div>
         <div className="gd-top-actions">
           {secLeft != null && (
@@ -322,6 +379,7 @@ export function MahjongBoard({
             type="button"
             className="gd-mini-btn"
             onClick={() => setSoundOn((v) => !v)}
+            title={soundOn ? '静音' : '开启音效'}
           >
             {soundOn ? '🔊' : '🔇'}
           </button>
@@ -338,23 +396,54 @@ export function MahjongBoard({
       />
 
       <section className="mj-felt-table">
-        <div className="mj-notice-pill">{G.lastAction}</div>
-        <div className="mj-top-seat">{renderSeatInfo(oppTop)}</div>
-        <div className="mj-mid-seats">
-          {renderSeatInfo(oppLeft)}
-          <div className="mj-center-discard">
-            {G.pendingDiscard?.tile ? (
-              <div className="mj-focus-tile">
-                <small>{displayName(G.pendingDiscard.playerID)} 打出</small>
-                <MjTile tile={G.pendingDiscard.tile} isNew disabled />
-              </div>
-            ) : (
-              <span className="mj-center-hint">
-                {isMyPlayTurn ? '请出牌（点击选牌，再点一次打出）' : '等待出牌…'}
-              </span>
-            )}
+        <div className="mj-seat-top">
+          {renderSeatBadge(oppTop, 'is-top')}
+          <div className="mj-top-tiles-wrap">
+            {renderMelds(oppTop, 'river-bt')}
+            <MjHiddenRack count={oppTop.handCount} side="top" />
           </div>
-          {renderSeatInfo(oppRight)}
+        </div>
+
+        <div className="mj-middle-row">
+          <div className="mj-seat-side is-left">
+            {renderSeatBadge(oppLeft, 'is-side')}
+            <MjHiddenRack count={oppLeft.handCount} side="left" />
+            {renderMelds(oppLeft, 'river-lr')}
+          </div>
+
+          <div className="mj-center-pit">
+            {renderRiver(oppTop, 'river-bt', 'is-top-river')}
+            <div className="mj-pit-mid">
+              {renderRiver(oppLeft, 'river-lr', 'is-left-river')}
+              <div className="mj-compass" aria-label="出牌方位与倒计时">
+                <img
+                  className="mj-compass-bg"
+                  src="/images/mahjong/timer_bg.png"
+                  alt=""
+                  draggable={false}
+                />
+                {compassArrowSrc && (
+                  <img
+                    className="mj-compass-arrow"
+                    src={compassArrowSrc}
+                    alt=""
+                    draggable={false}
+                  />
+                )}
+                <span className={`mj-compass-sec${secLeft != null && secLeft <= 5 ? ' is-danger' : ''}`}>
+                  {secLeft != null ? String(secLeft).padStart(2, '0') : '--'}
+                </span>
+              </div>
+              {renderRiver(oppRight, 'river-lr', 'is-right-river')}
+            </div>
+            {renderRiver(me, 'river-bt', 'is-bottom-river')}
+          </div>
+
+          <div className="mj-seat-side is-right">
+            {renderSeatBadge(oppRight, 'is-side')}
+            <MjHiddenRack count={oppRight.handCount} side="right" />
+            {renderMelds(oppRight, 'river-lr')}
+          </div>
         </div>
       </section>
 
@@ -423,7 +512,7 @@ export function MahjongBoard({
       <div className={`mj-ting-strip${tingPreview.length === 0 ? ' is-empty' : ''}`}>
         {tingPreview.length > 0 ? (
           <>
-            <span>听牌提示：</span>
+            <span>听：</span>
             {tingPreview.map((w) => (
               <em key={w.code} className="mj-ting-chip">
                 {w.shortLabel}
@@ -431,59 +520,55 @@ export function MahjongBoard({
             ))}
           </>
         ) : (
-          <span>\u00A0</span>
+          <span>{'\u00A0'}</span>
         )}
       </div>
 
       <section className="mj-my-dock" aria-label="我的麻将手牌">
-        {me.melds?.length > 0 && (
-          <div className="mj-my-melds">
-            {me.melds.map((m, idx) => (
-              <span key={idx} className="mj-meld-chip">
-                {m.tiles.map((t, i) => (
-                  <MjTile key={i} tile={t} mini disabled />
-                ))}
-              </span>
-            ))}
+        <div className="mj-my-top-row">
+          {renderSeatBadge(me, 'is-me')}
+          <div className="mj-my-hand-wrap">
+            {renderMelds(me, 'meld')}
+            <div className="mj-my-hand">
+              {me.hand.map((t) => {
+                const isSelected = selectedTileId === t.id;
+                const isNew = me.lastDrawnId === t.id;
+                return (
+                  <MjTile
+                    key={t.id}
+                    tile={t}
+                    variant="hand"
+                    selected={isSelected}
+                    isNew={isNew}
+                    disabled={!isMyPlayTurn}
+                    onClick={() => {
+                      if (!isMyPlayTurn) return;
+                      if (isSelected) {
+                        moves.discardTile(t.id);
+                        setSelectedTileId(null);
+                      } else {
+                        setSelectedTileId(t.id);
+                      }
+                    }}
+                  />
+                );
+              })}
+            </div>
           </div>
-        )}
-        <div className="mj-my-hand">
-          {me.hand.map((t) => {
-            const isSelected = selectedTileId === t.id;
-            const isNew = me.lastDrawnId === t.id;
-            return (
-              <MjTile
-                key={t.id}
-                tile={t}
-                selected={isSelected}
-                isNew={isNew}
-                disabled={!isMyPlayTurn}
-                onClick={() => {
-                  if (!isMyPlayTurn) return;
-                  if (isSelected) {
-                    moves.discardTile(t.id);
-                    setSelectedTileId(null);
-                  } else {
-                    setSelectedTileId(t.id);
-                  }
-                }}
-              />
-            );
-          })}
-        </div>
-        <div className="mj-discard-hint">
-          <button
-            type="button"
-            className="mg-btn is-gold"
-            disabled={!isMyPlayTurn || !selectedTileId}
-            onClick={() => {
-              if (!isMyPlayTurn || !selectedTileId) return;
-              moves.discardTile(selectedTileId);
-              setSelectedTileId(null);
-            }}
-          >
-            {isMyPlayTurn && selectedTileId ? '打出选中的牌' : '点击手牌选中出牌'}
-          </button>
+          <div className="mj-discard-hint">
+            <button
+              type="button"
+              className="mg-btn is-gold"
+              disabled={!isMyPlayTurn || !selectedTileId}
+              onClick={() => {
+                if (!isMyPlayTurn || !selectedTileId) return;
+                moves.discardTile(selectedTileId);
+                setSelectedTileId(null);
+              }}
+            >
+              {isMyPlayTurn ? (selectedTileId ? '打出此牌' : '点击选牌') : '等待回合'}
+            </button>
+          </div>
         </div>
       </section>
     </div>
