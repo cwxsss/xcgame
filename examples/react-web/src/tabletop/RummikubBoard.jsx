@@ -299,6 +299,11 @@ export function RummikubBoard({
   const suppressClickRef = useRef(false);
   const dropHandlersRef = useRef(null);
 
+  const serverTableSig = (G.table ?? [])
+    .map((g) => (g ?? []).map((t) => t.id).join(','))
+    .join('|');
+  const serverHandSig = (me?.hand ?? []).map((t) => t.id).join(',');
+
   useEffect(() => {
     const nextTable = G.table ?? [];
     setDraftTable((prevDraft) => mergeTableKeepingOrder(prevDraft, nextTable));
@@ -336,7 +341,7 @@ export function RummikubBoard({
     setSelectedTableItem(null);
     setSmartHint('');
     setHistoryStack([]);
-  }, [G.table, me?.hand, ctx.turn, G.started]);
+  }, [serverTableSig, serverHandSig, ctx.turn, G.started]);
 
   const currentDeadline =
     !ctx.gameover && ctx.currentPlayer != null
@@ -1064,7 +1069,9 @@ export function RummikubBoard({
     setSmartHint(res.message);
     if (res.playedCount > 0) {
       pushUndoSnapshot();
-      setDraftTable(res.nextTable);
+      setDraftTable((prevDraft) =>
+        mergeTableKeepingOrder(prevDraft, res.nextTable),
+      );
       setRackSlots(res.remainingHand);
       setSelectedHandIds(new Set());
       setSelectedTableItem(null);
