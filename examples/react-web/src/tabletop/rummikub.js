@@ -249,6 +249,8 @@ export const Rummikub = {
       started: false,
       ready: Array(ctx.numPlayers).fill(false),
       actionSeconds: 60,
+      smartArrangeLimit: 0,
+      smartArrangeUsed: {},
       timeoutCounts: {},
       totalTimeouts: {},
       afkPlayers: [],
@@ -283,6 +285,16 @@ export const Rummikub = {
             G.resetActionClocks = true;
           },
         },
+        setSmartArrangeLimit: {
+          client: false,
+          noLimit: true,
+          ignoreStaleStateID: true,
+          move({ G, playerID }, limit) {
+            if (String(playerID) !== '0' || G.started) return INVALID_MOVE;
+            if (![0, 3, 5, 10, 20].includes(limit)) return INVALID_MOVE;
+            G.smartArrangeLimit = limit;
+          },
+        },
         startGame: {
           client: false,
           move({ G, playerID, random, events }) {
@@ -300,6 +312,7 @@ export const Rummikub = {
             G.timeoutCounts = {};
             G.totalTimeouts = {};
             G.afkPlayers = [];
+            G.smartArrangeUsed = {};
             G.lastAction = '游戏开始，每人已摸 14 张牌（破冰需 ≥30 分）';
             G.actionSeq = (G.actionSeq ?? 0) + 1;
             events.endPhase();
@@ -334,6 +347,22 @@ export const Rummikub = {
           noLimit: true,
           move: timeoutTurn,
         },
+        useSmartArrange: {
+          client: false,
+          noLimit: true,
+          ignoreStaleStateID: true,
+          move({ G, playerID }) {
+            if (!G.started || G.finished) return INVALID_MOVE;
+            const pid = String(playerID);
+            const limit = G.smartArrangeLimit ?? 0;
+            const used = G.smartArrangeUsed?.[pid] ?? 0;
+            if (limit > 0 && used >= limit) return INVALID_MOVE;
+            G.smartArrangeUsed = {
+              ...(G.smartArrangeUsed ?? {}),
+              [pid]: used + 1,
+            };
+          },
+        },
         restartMatch: {
           client: false,
           noLimit: true,
@@ -351,6 +380,7 @@ export const Rummikub = {
             G.timeoutCounts = {};
             G.totalTimeouts = {};
             G.afkPlayers = [];
+            G.smartArrangeUsed = {};
             G.lastAction = '新一局开始，每人已摸 14 张牌';
             G.actionSeq = (G.actionSeq ?? 0) + 1;
             events.endTurn({ next: '0' });

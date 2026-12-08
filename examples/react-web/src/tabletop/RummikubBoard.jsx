@@ -534,6 +534,28 @@ export function RummikubBoard({
               ))}
             </div>
           </div>
+          <div className="xq-lobby-time-row">
+            <span>智能理牌次数</span>
+            <div className="xq-time-pills">
+              {[
+                { val: 3, label: '3次' },
+                { val: 5, label: '5次' },
+                { val: 10, label: '10次' },
+                { val: 20, label: '20次' },
+                { val: 0, label: '不限次' },
+              ].map((opt) => (
+                <button
+                  key={opt.val}
+                  type="button"
+                  className={(G.smartArrangeLimit ?? 0) === opt.val ? 'is-active' : ''}
+                  disabled={String(playerID) !== '0' || !isConnected}
+                  onClick={() => moves.setSmartArrangeLimit?.(opt.val)}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
       </SharedGameLobby>
     );
@@ -1024,9 +1046,21 @@ export function RummikubBoard({
     setSmartHint('');
   }
 
+  const smartLimit = G.smartArrangeLimit ?? 0;
+  const smartUsed = G.smartArrangeUsed?.[myId] ?? 0;
+  const smartLeft =
+    smartLimit > 0 ? Math.max(0, smartLimit - smartUsed) : null;
+
   function runSmartArrange() {
     if (!isMyTurn) return;
-    const res = smartArrangePlay(rackSlots, draftTable, Boolean(me?.brokenIce));
+    if (smartLeft !== null && smartLeft <= 0) {
+      setSmartHint(`本局智能理牌次数（${smartLimit}次）已用完`);
+      return;
+    }
+    const cleanBase = draftTable
+      .map((g) => realTiles(g))
+      .filter((g) => g.length > 0);
+    const res = smartArrangePlay(rackSlots, cleanBase, Boolean(me?.brokenIce));
     setSmartHint(res.message);
     if (res.playedCount > 0) {
       pushUndoSnapshot();
@@ -1034,6 +1068,7 @@ export function RummikubBoard({
       setRackSlots(res.remainingHand);
       setSelectedHandIds(new Set());
       setSelectedTableItem(null);
+      moves.useSmartArrange?.();
       if (soundOn) playTileSound('place');
     }
   }
@@ -1629,11 +1664,17 @@ export function RummikubBoard({
               <button
                 type="button"
                 className="is-smart"
-                disabled={!isMyTurn}
+                disabled={!isMyTurn || (smartLeft !== null && smartLeft <= 0)}
                 onClick={runSmartArrange}
-                title="自动将手牌中可出的牌型预打出到桌面供确认"
+                title={
+                  smartLeft !== null
+                    ? `自动将手牌中可出的牌型预打出到桌面供确认（本局剩余 ${smartLeft}/${smartLimit} 次）`
+                    : '自动将手牌中可出的牌型预打出到桌面供确认（本局不限次）'
+                }
               >
-                ✨ 智能理牌
+                {smartLeft !== null
+                  ? `✨ 智能理牌 (${smartLeft}/${smartLimit})`
+                  : '✨ 智能理牌'}
               </button>
             </div>
           </div>
