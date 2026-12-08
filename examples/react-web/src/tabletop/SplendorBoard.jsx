@@ -694,14 +694,6 @@ export function SplendorBoard({
           ✨ 轮到你行动了
         </div>
       )}
-      {turnProgress && (
-        <div className="splendor-turn-progress" aria-hidden="true">
-          <div
-            className={`splendor-turn-progress__fill is-${turnProgress.level}`}
-            style={{ width: `${turnProgress.pct}%` }}
-          />
-        </div>
-      )}
       <SplendorTable
         G={G}
         ctx={ctx}
@@ -748,6 +740,16 @@ export function SplendorBoard({
         turnVoice={turnVoice}
         onChangeTurnVoice={changeTurnVoice}
       />
+      {/* 始终在桌面最下方固定占位，避免轮到自己时牌桌高度跳动 */}
+      <div
+        className={`splendor-turn-progress${turnProgress ? ' is-active' : ''}`}
+        aria-hidden="true"
+      >
+        <div
+          className={`splendor-turn-progress__fill is-${turnProgress?.level ?? 'ok'}`}
+          style={{ width: `${turnProgress ? turnProgress.pct : 0}%` }}
+        />
+      </div>
       {ctx.gameover && !showResults && (
         <div className="splendor-result-reopen">
           <button type="button" onClick={() => setShowResults(true)}>

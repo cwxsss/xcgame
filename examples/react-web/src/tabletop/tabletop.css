@@ -631,17 +631,21 @@
 }
 
 .splendor-turn-progress {
-  position: sticky;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 4px;
+  position: relative;
+  height: 5px;
   width: 100%;
-  background: rgba(15, 23, 42, 0.45);
+  background: rgba(15, 23, 42, 0.35);
   border-radius: 999px;
   overflow: hidden;
   z-index: 40;
-  margin-bottom: 4px;
+  margin-top: 6px;
+  margin-bottom: 0;
+  opacity: 0.35;
+  transition: opacity 0.2s ease;
+}
+
+.splendor-turn-progress.is-active {
+  opacity: 1;
 }
 
 .splendor-turn-progress__fill {
