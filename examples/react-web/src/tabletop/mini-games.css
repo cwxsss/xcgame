@@ -7772,3 +7772,61 @@
     height: 38px;
   }
 }
+
+/* 拉密 N×N 方形网格桌面与自由移组虚线方框 */
+.rk-felt-groups.is-grid-layout {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  align-items: stretch;
+  justify-content: stretch;
+  width: 100%;
+}
+
+.rk-felt-groups.is-grid-layout .rk-felt-empty,
+.rk-felt-groups.is-grid-layout .rk-table-drop-pad {
+  grid-column: 1 / -1;
+}
+
+.rk-felt-groups.is-grid-layout .rk-meld-box {
+  width: 100%;
+  min-height: 60px;
+  justify-content: center;
+  align-items: center;
+  box-sizing: border-box;
+}
+
+.rk-felt-groups.is-grid-layout .rk-meld-box.is-grid-cell {
+  border: 1.5px dashed rgba(253, 230, 138, 0.45);
+  background: rgba(15, 23, 42, 0.28);
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.rk-felt-groups.is-grid-layout .rk-meld-box.is-grid-cell.is-drag-over {
+  border-color: #fbbf24;
+  background: rgba(251, 191, 36, 0.16);
+}
+
+.rk-felt-groups.is-grid-layout .rk-meld-box.is-quiet-cell {
+  border: 1px dashed rgba(253, 230, 138, 0.16);
+  background: transparent;
+}
+
+@media (max-width: 960px) {
+  .rk-felt-groups.is-grid-layout {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+}
+
+@media (max-width: 640px) {
+  .rk-felt-groups.is-grid-layout {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .rk-felt-groups.is-grid-layout .rk-meld-box {
+    min-height: 50px;
+    padding: 4px 5px;
+  }
+}

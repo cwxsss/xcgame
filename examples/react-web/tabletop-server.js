@@ -368,8 +368,20 @@ function quarantineCorruptStorageFiles(storageDir) {
 
 quarantineCorruptStorageFiles(process.env.FLATFILE_DIR);
 
+const ROOM_ID_ALPHABET =
+  'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+
+function generateRoomID() {
+  let code = '';
+  for (let i = 0; i < 10; i++) {
+    code += ROOM_ID_ALPHABET[randomInt(ROOM_ID_ALPHABET.length)];
+  }
+  return code;
+}
+
 const server = Server({
   games,
+  uuid: generateRoomID,
   transport: new TabletopTransport({ notifyInvalidSeat: true }),
   origins: process.env.BOARDGAME_ORIGIN
     ? [process.env.BOARDGAME_ORIGIN]
