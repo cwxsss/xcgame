@@ -7734,3 +7734,16 @@
 .rk-group-drag-handle:active {
   cursor: grabbing;
 }
+
+.rk-felt-left-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.rk-layout-toggle.is-active-on {
+  background: rgba(16, 185, 129, 0.25);
+  border-color: rgba(52, 211, 153, 0.65);
+  color: #a7f3d0;
+}

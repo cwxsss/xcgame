@@ -132,7 +132,8 @@ export function RummikubBoard({
   const [historyStack, setHistoryStack] = useState([]);
   const [showBuffer, setShowBuffer] = useState(false);
   const [bufferGroups, setBufferGroups] = useState([]);
-  const [tableLocked, setTableLocked] = useState(false);
+  const [freeGroupMove, setFreeGroupMove] = useState(false);
+  const [tableLocked, setTableLocked] = useState(true);
   const [turnBannerVisible, setTurnBannerVisible] = useState(false);
   const prevMyTurnRef = useRef(false);
   const [layoutMode, setLayoutMode] = useState(() => {
@@ -437,7 +438,38 @@ export function RummikubBoard({
 
   function handleDropToTable(targetGroupIdx, payloadOverride) {
     const activePayload = payloadOverride ?? dragPayload;
-    if (!isMyTurn || !activePayload) return;
+    if (!activePayload) return;
+    if (activePayload.source === 'meld-group') {
+      if (!freeGroupMove) return;
+      const fromIdx = activePayload.groupIdx;
+      const nextTable = draftTable.map((g) => [...g]);
+      if (targetGroupIdx === 'new') {
+        const moved = nextTable[fromIdx];
+        if (!moved || moved.length === 0) return;
+        nextTable[fromIdx] = [];
+        nextTable.push(moved);
+      } else if (
+        Number.isInteger(targetGroupIdx) &&
+        targetGroupIdx !== fromIdx &&
+        targetGroupIdx >= 0 &&
+        targetGroupIdx < nextTable.length
+      ) {
+        const tmp = nextTable[fromIdx];
+        nextTable[fromIdx] = nextTable[targetGroupIdx];
+        nextTable[targetGroupIdx] = tmp;
+      } else {
+        setDragPayload(null);
+        setDragOverTarget(null);
+        return;
+      }
+      if (isMyTurn) pushUndoSnapshot();
+      setDraftTable(tableLocked ? nextTable : nextTable.filter((g) => g.length > 0));
+      if (soundOn) playTileSound('place');
+      setDragPayload(null);
+      setDragOverTarget(null);
+      return;
+    }
+    if (!isMyTurn) return;
     if (activePayload.source === 'rack') {
       const batch =
         selectedHandIds.has(activePayload.tile.id) && selectedHandIds.size > 1
@@ -447,13 +479,24 @@ export function RummikubBoard({
       const nextSlots = rackSlots.filter((t) => t && !batchIdSet.has(t.id));
       const nextTable = draftTable.map((g) => [...g]);
       if (targetGroupIdx === 'new') {
-        nextTable.push(batch);
+        if (tableLocked) {
+          nextTable.push(batch);
+        } else {
+          const res = analyzeMeld(batch);
+          nextTable.push(res ? res.sorted : batch);
+        }
       } else {
         if (!me.brokenIce && targetGroupIdx < G.table.length) return;
-        nextTable[targetGroupIdx] = [...nextTable[targetGroupIdx], ...batch];
+        const merged = [...nextTable[targetGroupIdx], ...batch];
+        if (tableLocked) {
+          nextTable[targetGroupIdx] = merged;
+        } else {
+          const res = analyzeMeld(merged);
+          nextTable[targetGroupIdx] = res ? res.sorted : merged;
+        }
       }
       pushUndoSnapshot();
-      setDraftTable(nextTable);
+      setDraftTable(tableLocked ? nextTable : nextTable.filter((g) => g.length > 0));
       setRackSlots(nextSlots);
       setSelectedHandIds(new Set());
       if (soundOn) playTileSound('place');
@@ -468,15 +511,21 @@ export function RummikubBoard({
       ) {
         return;
       }
-      let nextTable = draftTable.map((g) => [...g]);
+      const nextTable = draftTable.map((g) => [...g]);
       nextTable[groupIdx] = nextTable[groupIdx].filter((t) => t.id !== tile.id);
       if (targetGroupIdx === 'new') {
         nextTable.push([tile]);
       } else {
-        nextTable[targetGroupIdx] = [...nextTable[targetGroupIdx], tile];
+        const merged = [...nextTable[targetGroupIdx], tile];
+        if (tableLocked) {
+          nextTable[targetGroupIdx] = merged;
+        } else {
+          const res = analyzeMeld(merged);
+          nextTable[targetGroupIdx] = res ? res.sorted : merged;
+        }
       }
       pushUndoSnapshot();
-      setDraftTable(nextTable);
+      setDraftTable(tableLocked ? nextTable : nextTable.filter((g) => g.length > 0));
       setSelectedTableItem(null);
       if (soundOn) playTileSound('place');
     } else if (activePayload.source === 'buffer') {
@@ -496,42 +545,25 @@ export function RummikubBoard({
           idx === groupIdx ? g.filter((t) => t.id !== tile.id) : g,
         )
         .filter((g) => g.length > 0);
-      let nextTable = draftTable.map((g) => [...g]);
+      const nextTable = draftTable.map((g) => [...g]);
       if (tile._borrowedFromTable) {
-        nextTable = nextTable.map((g) =>
-          g.filter((t) => t.id !== cleanTile.id),
-        );
+        for (let i = 0; i < nextTable.length; i++) {
+          nextTable[i] = nextTable[i].filter((t) => t.id !== cleanTile.id);
+        }
       }
       if (targetGroupIdx === 'new' || targetGroupIdx >= nextTable.length) {
         nextTable.push([cleanTile]);
       } else {
-        nextTable[targetGroupIdx] = [...nextTable[targetGroupIdx], cleanTile];
+        const merged = [...nextTable[targetGroupIdx], cleanTile];
+        if (tableLocked) {
+          nextTable[targetGroupIdx] = merged;
+        } else {
+          const res = analyzeMeld(merged);
+          nextTable[targetGroupIdx] = res ? res.sorted : merged;
+        }
       }
       setBufferGroups(nextBuf);
-      setDraftTable(nextTable);
-      if (soundOn) playTileSound('place');
-    } else if (activePayload.source === 'meld-group') {
-      const fromIdx = activePayload.groupIdx;
-      const nextTable = draftTable.map((g) => [...g]);
-      if (targetGroupIdx === 'new') {
-        const moved = nextTable[fromIdx];
-        if (!moved || moved.length === 0) return;
-        nextTable[fromIdx] = [];
-        nextTable.push(moved);
-      } else if (
-        Number.isInteger(targetGroupIdx) &&
-        targetGroupIdx !== fromIdx &&
-        targetGroupIdx >= 0 &&
-        targetGroupIdx < nextTable.length
-      ) {
-        const tmp = nextTable[fromIdx];
-        nextTable[fromIdx] = nextTable[targetGroupIdx];
-        nextTable[targetGroupIdx] = tmp;
-      } else {
-        return;
-      }
-      pushUndoSnapshot();
-      setDraftTable(nextTable);
+      setDraftTable(tableLocked ? nextTable : nextTable.filter((g) => g.length > 0));
       if (soundOn) playTileSound('place');
     }
     setDragPayload(null);
@@ -999,9 +1031,23 @@ export function RummikubBoard({
       data-drop-table="new"
     >
       <div className="rk-felt-header">
-        <span className="rk-felt-title">
-          {smartHint || G.lastAction || '可直接拖拽手牌到桌面出牌（支持多选）'}
-        </span>
+        <div className="rk-felt-left-tools">
+          <button
+            type="button"
+            className={`rk-layout-toggle${freeGroupMove ? ' is-active-on' : ''}`}
+            onClick={() => setFreeGroupMove((v) => !v)}
+            title={
+              freeGroupMove
+                ? '已开启自由移组（非你的回合也可按住 ⠿ 拖动牌组换位），点击关闭'
+                : '默认关闭，开启后在非你的回合也可自由移动桌面牌组位置'
+            }
+          >
+            {freeGroupMove ? '✋ 自由移组：开' : '✋ 自由移组：关'}
+          </button>
+          <span className="rk-felt-title">
+            {smartHint || G.lastAction || '可直接拖拽手牌到桌面出牌（支持多选）'}
+          </span>
+        </div>
         <div className="rk-felt-meta">
           <span className="rk-felt-pool">牌库 {G.poolCount}</span>
           <button
@@ -1022,15 +1068,15 @@ export function RummikubBoard({
           </button>
           <button
             type="button"
-            className={`rk-layout-toggle${tableLocked ? ' is-locked-active' : ''}`}
+            className={`rk-layout-toggle${tableLocked ? ' is-active-on' : ''}`}
             onClick={() => setTableLocked((v) => !v)}
             title={
               tableLocked
-                ? '已锁定桌面原有牌组（防误拆），点击解锁'
-                : '锁定桌面已有合法牌组，防止手滑误拆'
+                ? '已开启锁桌面：你的回合可自由移牌组合，其他牌组位置固定不变'
+                : '已关闭锁桌面：拆移牌时自动合并清理空位并排序'
             }
           >
-            {tableLocked ? '🔒 已锁桌面' : '🔓 锁桌面'}
+            {tableLocked ? '🔒 锁桌面：开' : '🔓 锁桌面：关'}
           </button>
           <button
             type="button"
@@ -1101,16 +1147,14 @@ export function RummikubBoard({
           }
           const res = analyzeMeld(group);
           const valid = Boolean(res);
-          const iceLocked = !me.brokenIce && gIdx < G.table.length;
-          const userLocked = tableLocked && gIdx < G.table.length && valid;
-          const locked = iceLocked || userLocked;
+          const locked = !me.brokenIce && gIdx < G.table.length;
           return (
             <div
               key={gIdx}
-              data-drop-meld={iceLocked ? undefined : gIdx}
-              className={`rk-meld-box${valid ? ' is-valid' : ' is-invalid'}${locked ? ' is-locked' : ''}${userLocked ? ' is-user-locked' : ''}${dragOverTarget === gIdx ? ' is-drag-over' : ''}`}
+              data-drop-meld={locked ? undefined : gIdx}
+              className={`rk-meld-box${valid ? ' is-valid' : ' is-invalid'}${locked ? ' is-locked' : ''}${dragOverTarget === gIdx ? ' is-drag-over' : ''}`}
             >
-              {(isMyTurn || showBuffer) && (
+              {freeGroupMove && (
                 <span
                   className="rk-group-drag-handle"
                   onPointerDown={(e) => {
