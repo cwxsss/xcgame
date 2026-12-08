@@ -7681,3 +7681,56 @@
     padding: 6px 10px 8px;
   }
 }
+
+/* 回合内拆空牌组时保留原位空框，避免整桌牌组跳动重排 */
+.rk-meld-box.is-empty-slot {
+  min-width: 72px;
+  min-height: 52px;
+  border: 1.5px dashed rgba(253, 230, 138, 0.28);
+  background: rgba(15, 23, 42, 0.24);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 10px;
+}
+
+.rk-empty-slot-hint {
+  font-size: 11px;
+  color: rgba(253, 230, 138, 0.48);
+  pointer-events: none;
+}
+
+.rk-layout-toggle.is-locked-active {
+  background: rgba(239, 68, 68, 0.25);
+  border-color: rgba(248, 113, 113, 0.65);
+  color: #fecaca;
+}
+
+.rk-meld-box.is-user-locked {
+  border-color: rgba(248, 113, 113, 0.45);
+}
+
+.rk-group-drag-handle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 24px;
+  margin-right: 2px;
+  border-radius: 5px;
+  color: rgba(253, 230, 138, 0.65);
+  font-size: 13px;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+  flex-shrink: 0;
+}
+
+.rk-group-drag-handle:hover {
+  background: rgba(253, 230, 138, 0.16);
+  color: #fde68a;
+}
+
+.rk-group-drag-handle:active {
+  cursor: grabbing;
+}

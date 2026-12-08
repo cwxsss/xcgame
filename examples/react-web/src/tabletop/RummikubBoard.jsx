@@ -132,6 +132,7 @@ export function RummikubBoard({
   const [historyStack, setHistoryStack] = useState([]);
   const [showBuffer, setShowBuffer] = useState(false);
   const [bufferGroups, setBufferGroups] = useState([]);
+  const [tableLocked, setTableLocked] = useState(false);
   const [turnBannerVisible, setTurnBannerVisible] = useState(false);
   const prevMyTurnRef = useRef(false);
   const [layoutMode, setLayoutMode] = useState(() => {
@@ -305,11 +306,12 @@ export function RummikubBoard({
       }
       const handlers = dropHandlersRef.current;
       const count =
-        d.payload.source === 'rack' &&
+        d.payload.count ??
+        (d.payload.source === 'rack' &&
         handlers?.selectedHandIds?.has(d.payload.tile.id) &&
         handlers.selectedHandIds.size > 1
           ? handlers.selectedHandIds.size
-          : 1;
+          : 1);
       setGhostDrag({
         tile: d.payload.tile,
         count,
@@ -445,16 +447,13 @@ export function RummikubBoard({
       const nextSlots = rackSlots.filter((t) => t && !batchIdSet.has(t.id));
       const nextTable = draftTable.map((g) => [...g]);
       if (targetGroupIdx === 'new') {
-        const res = analyzeMeld(batch);
-        nextTable.push(res ? res.sorted : batch);
+        nextTable.push(batch);
       } else {
         if (!me.brokenIce && targetGroupIdx < G.table.length) return;
-        const merged = [...nextTable[targetGroupIdx], ...batch];
-        const res = analyzeMeld(merged);
-        nextTable[targetGroupIdx] = res ? res.sorted : merged;
+        nextTable[targetGroupIdx] = [...nextTable[targetGroupIdx], ...batch];
       }
       pushUndoSnapshot();
-      setDraftTable(nextTable.filter((g) => g.length > 0));
+      setDraftTable(nextTable);
       setRackSlots(nextSlots);
       setSelectedHandIds(new Set());
       if (soundOn) playTileSound('place');
@@ -474,12 +473,10 @@ export function RummikubBoard({
       if (targetGroupIdx === 'new') {
         nextTable.push([tile]);
       } else {
-        const merged = [...nextTable[targetGroupIdx], tile];
-        const res = analyzeMeld(merged);
-        nextTable[targetGroupIdx] = res ? res.sorted : merged;
+        nextTable[targetGroupIdx] = [...nextTable[targetGroupIdx], tile];
       }
       pushUndoSnapshot();
-      setDraftTable(nextTable.filter((g) => g.length > 0));
+      setDraftTable(nextTable);
       setSelectedTableItem(null);
       if (soundOn) playTileSound('place');
     } else if (activePayload.source === 'buffer') {
@@ -501,19 +498,40 @@ export function RummikubBoard({
         .filter((g) => g.length > 0);
       let nextTable = draftTable.map((g) => [...g]);
       if (tile._borrowedFromTable) {
-        nextTable = nextTable
-          .map((g) => g.filter((t) => t.id !== cleanTile.id))
-          .filter((g) => g.length > 0);
+        nextTable = nextTable.map((g) =>
+          g.filter((t) => t.id !== cleanTile.id),
+        );
       }
       if (targetGroupIdx === 'new' || targetGroupIdx >= nextTable.length) {
         nextTable.push([cleanTile]);
       } else {
-        const merged = [...nextTable[targetGroupIdx], cleanTile];
-        const res = analyzeMeld(merged);
-        nextTable[targetGroupIdx] = res ? res.sorted : merged;
+        nextTable[targetGroupIdx] = [...nextTable[targetGroupIdx], cleanTile];
       }
       setBufferGroups(nextBuf);
-      setDraftTable(nextTable.filter((g) => g.length > 0));
+      setDraftTable(nextTable);
+      if (soundOn) playTileSound('place');
+    } else if (activePayload.source === 'meld-group') {
+      const fromIdx = activePayload.groupIdx;
+      const nextTable = draftTable.map((g) => [...g]);
+      if (targetGroupIdx === 'new') {
+        const moved = nextTable[fromIdx];
+        if (!moved || moved.length === 0) return;
+        nextTable[fromIdx] = [];
+        nextTable.push(moved);
+      } else if (
+        Number.isInteger(targetGroupIdx) &&
+        targetGroupIdx !== fromIdx &&
+        targetGroupIdx >= 0 &&
+        targetGroupIdx < nextTable.length
+      ) {
+        const tmp = nextTable[fromIdx];
+        nextTable[fromIdx] = nextTable[targetGroupIdx];
+        nextTable[targetGroupIdx] = tmp;
+      } else {
+        return;
+      }
+      pushUndoSnapshot();
+      setDraftTable(nextTable);
       if (soundOn) playTileSound('place');
     }
     setDragPayload(null);
@@ -569,11 +587,9 @@ export function RummikubBoard({
       if (isMyTurn) {
         pushUndoSnapshot();
         setDraftTable((prev) =>
-          prev
-            .map((g, idx) =>
-              idx === groupIdx ? g.filter((t) => t.id !== tile.id) : g,
-            )
-            .filter((g) => g.length > 0),
+          prev.map((g, idx) =>
+            idx === groupIdx ? g.filter((t) => t.id !== tile.id) : g,
+          ),
         );
         setBufferGroups((prev) => {
           const next = prev.map((g) => [...g]);
@@ -625,11 +641,10 @@ export function RummikubBoard({
       const { _borrowedFromTable, ...rest } = t;
       return rest;
     });
-    const nextTable = draftTable
-      .map((g) => g.filter((t) => !borrowedIds.has(t.id)))
-      .filter((g) => g.length > 0);
-    const res = analyzeMeld(cleanGroup);
-    setDraftTable([...nextTable, res ? res.sorted : cleanGroup]);
+    const nextTable = draftTable.map((g) =>
+      g.filter((t) => !borrowedIds.has(t.id)),
+    );
+    setDraftTable([...nextTable, cleanGroup]);
     setBufferGroups((prev) => prev.filter((_, idx) => idx !== bufIdx));
     if (soundOn) playTileSound('place');
   }
@@ -712,11 +727,9 @@ export function RummikubBoard({
         return;
       }
       pushUndoSnapshot();
-      const nextTable = draftTable
-        .map((g, idx) =>
-          idx === groupIdx ? g.filter((t) => t.id !== tile.id) : g,
-        )
-        .filter((g) => g.length > 0);
+      const nextTable = draftTable.map((g, idx) =>
+        idx === groupIdx ? g.filter((t) => t.id !== tile.id) : g,
+      );
       setDraftTable(nextTable);
       setRackSlots((prev) => {
         const next = [...prev];
@@ -839,14 +852,11 @@ export function RummikubBoard({
       const nextSlots = rackSlots.filter((t) => t && !selectedHandIds.has(t.id));
       const nextTable = draftTable.map((g) => [...g]);
       if (targetGroupIdx === 'new') {
-        const res = analyzeMeld(moving);
-        nextTable.push(res ? res.sorted : moving);
+        nextTable.push(moving);
       } else {
-        const merged = [...nextTable[targetGroupIdx], ...moving];
-        const res = analyzeMeld(merged);
-        nextTable[targetGroupIdx] = res ? res.sorted : merged;
+        nextTable[targetGroupIdx] = [...nextTable[targetGroupIdx], ...moving];
       }
-      setDraftTable(nextTable.filter((g) => g.length > 0));
+      setDraftTable(nextTable);
       setRackSlots(nextSlots);
       setSelectedHandIds(new Set());
       if (soundOn) playTileSound('place');
@@ -856,16 +866,13 @@ export function RummikubBoard({
     if (selectedTableItem) {
       pushUndoSnapshot();
       const { groupIdx, tile } = selectedTableItem;
-      let nextTable = draftTable.map((g) => [...g]);
+      const nextTable = draftTable.map((g) => [...g]);
       nextTable[groupIdx] = nextTable[groupIdx].filter((t) => t.id !== tile.id);
       if (targetGroupIdx === 'new') {
         nextTable.push([tile]);
       } else {
-        const merged = [...nextTable[targetGroupIdx], tile];
-        const res = analyzeMeld(merged);
-        nextTable[targetGroupIdx] = res ? res.sorted : merged;
+        nextTable[targetGroupIdx] = [...nextTable[targetGroupIdx], tile];
       }
-      nextTable = nextTable.filter((g) => g.length > 0);
       setDraftTable(nextTable);
       setSelectedTableItem(null);
       if (soundOn) playTileSound('place');
@@ -877,11 +884,9 @@ export function RummikubBoard({
     const { groupIdx, tile } = selectedTableItem;
     if (!me.hand.some((t) => t.id === tile.id)) return;
     pushUndoSnapshot();
-    const nextTable = draftTable
-      .map((g, idx) =>
-        idx === groupIdx ? g.filter((t) => t.id !== tile.id) : g,
-      )
-      .filter((g) => g.length > 0);
+    const nextTable = draftTable.map((g, idx) =>
+      idx === groupIdx ? g.filter((t) => t.id !== tile.id) : g,
+    );
     setDraftTable(nextTable);
     setRackSlots((prev) => [...prev, tile]);
     setSelectedTableItem(null);
@@ -897,7 +902,8 @@ export function RummikubBoard({
   const draftHandTiles = [...rackSlots.filter(Boolean), ...bufferOwnTiles];
   const hasSelection = selectedHandIds.size > 0 || Boolean(selectedTableItem);
   const playedCount = (me?.hand.length ?? 0) - draftHandTiles.length;
-  const allValid = draftTable.every((g) => evaluateMeld(g) !== null);
+  const activeDraftGroups = draftTable.filter((g) => g.length > 0);
+  const allValid = activeDraftGroups.every((g) => evaluateMeld(g) !== null);
   let newMeldPoints = 0;
   if (!me?.brokenIce) {
     for (let i = G.table.length; i < draftTable.length; i++) {
@@ -1016,6 +1022,18 @@ export function RummikubBoard({
           </button>
           <button
             type="button"
+            className={`rk-layout-toggle${tableLocked ? ' is-locked-active' : ''}`}
+            onClick={() => setTableLocked((v) => !v)}
+            title={
+              tableLocked
+                ? '已锁定桌面原有牌组（防误拆），点击解锁'
+                : '锁定桌面已有合法牌组，防止手滑误拆'
+            }
+          >
+            {tableLocked ? '🔒 已锁桌面' : '🔓 锁桌面'}
+          </button>
+          <button
+            type="button"
             className="rk-sound-mini"
             onClick={() => setSoundOn((v) => !v)}
             title={soundOn ? '静音' : '开启音效'}
@@ -1065,15 +1083,50 @@ export function RummikubBoard({
           </div>
         )}
         {draftTable.map((group, gIdx) => {
+          if (group.length === 0) {
+            return (
+              <div
+                key={gIdx}
+                data-drop-meld={gIdx}
+                className={`rk-meld-box is-empty-slot${dragOverTarget === gIdx ? ' is-drag-over' : ''}`}
+                onClick={() => {
+                  if (isMyTurn && hasSelection) {
+                    placeSelectedInto(gIdx);
+                  }
+                }}
+              >
+                <span className="rk-empty-slot-hint">空牌位</span>
+              </div>
+            );
+          }
           const res = analyzeMeld(group);
           const valid = Boolean(res);
-          const locked = !me.brokenIce && gIdx < G.table.length;
+          const iceLocked = !me.brokenIce && gIdx < G.table.length;
+          const userLocked = tableLocked && gIdx < G.table.length && valid;
+          const locked = iceLocked || userLocked;
           return (
             <div
               key={gIdx}
-              data-drop-meld={locked ? undefined : gIdx}
-              className={`rk-meld-box${valid ? ' is-valid' : ' is-invalid'}${locked ? ' is-locked' : ''}${dragOverTarget === gIdx ? ' is-drag-over' : ''}`}
+              data-drop-meld={iceLocked ? undefined : gIdx}
+              className={`rk-meld-box${valid ? ' is-valid' : ' is-invalid'}${locked ? ' is-locked' : ''}${userLocked ? ' is-user-locked' : ''}${dragOverTarget === gIdx ? ' is-drag-over' : ''}`}
             >
+              {(isMyTurn || showBuffer) && (
+                <span
+                  className="rk-group-drag-handle"
+                  onPointerDown={(e) => {
+                    e.stopPropagation();
+                    startPointerDrag(e, {
+                      source: 'meld-group',
+                      groupIdx: gIdx,
+                      tile: group[0],
+                      count: group.length,
+                    });
+                  }}
+                  title="按住拖动整组牌与其他牌组或空位互换位置"
+                >
+                  ⠿
+                </span>
+              )}
               <div className="rk-meld-tiles">
                 {group.map((tile) => (
                   <TileButton
@@ -1246,7 +1299,9 @@ export function RummikubBoard({
                 disabled={!canCommit}
                 onClick={() =>
                   moves.commitPlay(
-                    draftTable,
+                    draftTable
+                      .filter((g) => g.length > 0)
+                      .map((g) => analyzeMeld(g)?.sorted ?? g),
                     draftHandTiles.map((t) => t.id),
                   )
                 }
