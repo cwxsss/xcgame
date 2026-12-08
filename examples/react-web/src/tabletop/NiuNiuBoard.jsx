@@ -53,23 +53,30 @@ function playNiuSound(kind) {
   }
 }
 
-function NiuCard({ card, hidden = false, highlight = false, mini = false }) {
+function getNiuCowImage(power) {
+  if (power == null) return null;
+  const idx = Math.min(13, Math.max(1, power >= 12 ? power - 1 : power + 1));
+  return `/images/niuniu/cow_${idx}.png`;
+}
+
+function NiuCard({ card, hidden = false, highlight = false, mini = false, overlap = false }) {
   if (hidden || !card) {
     return (
-      <span className={`nn-card is-back${mini ? ' is-mini' : ''}`} aria-label="暗牌">
-        ✦
-      </span>
+      <span
+        className={`nn-poker-card is-back${mini ? ' is-mini' : ''}${overlap ? ' is-overlap' : ''}`}
+        aria-label="暗牌"
+      />
     );
   }
   return (
     <span
-      className={`nn-card${card.red ? ' is-red' : ' is-black'}${highlight ? ' is-highlight' : ''}${mini ? ' is-mini' : ''}`}
+      className={`nn-poker-card${card.red ? ' is-red' : ' is-black'}${highlight ? ' is-highlight' : ''}${mini ? ' is-mini' : ''}${overlap ? ' is-overlap' : ''}`}
     >
-      <span className="nn-card-corner">
+      <span className="nn-poker-corner">
         <b>{card.label}</b>
         <i>{card.suit}</i>
       </span>
-      <span className="nn-card-suit" aria-hidden="true">
+      <span className="nn-poker-pip" aria-hidden="true">
         {card.suit}
       </span>
     </span>
@@ -220,16 +227,33 @@ export function NiuNiuBoard({
       : null;
   const highlightSet = new Set(myPreviewNiu?.groupIds ?? []);
 
+  const totalPlayers = G.players.length;
+  const myIdx = Number(myId);
+  const opponents = [];
+  for (let off = 1; off < totalPlayers; off++) {
+    opponents.push(G.players[(myIdx + off) % totalPlayers]);
+  }
+  const slotNames =
+    opponents.length <= 1
+      ? ['pos-top-center']
+      : opponents.length === 2
+        ? ['pos-top-left', 'pos-top-right']
+        : opponents.length === 3
+          ? ['pos-left', 'pos-top-center', 'pos-right']
+          : opponents.length === 4
+            ? ['pos-left', 'pos-top-left', 'pos-top-right', 'pos-right']
+            : ['pos-right', 'pos-top-right', 'pos-top-center', 'pos-top-left', 'pos-left'];
+
   return (
     <div className="mg-board-wrap nn-arena">
-      <div className="gd-top-bar">
+      <div className="gd-top-bar nn-top-hud">
         <div className="gd-level-pills">
           <span className="gd-round-badge">
             抢庄牛牛 · 第 <b>{G.round}/{G.maxRounds}</b> 局
           </span>
           {G.banker != null && (
             <span className="mg-pill is-gold">
-              👑 庄家：{displayName(G.banker)} (×{G.bankerMult})
+              👑 庄：{displayName(G.banker)} (×{G.bankerMult})
             </span>
           )}
         </div>
@@ -243,6 +267,7 @@ export function NiuNiuBoard({
             type="button"
             className="gd-mini-btn"
             onClick={() => setSoundOn((v) => !v)}
+            title={soundOn ? '静音' : '开启音效'}
           >
             {soundOn ? '🔊' : '🔇'}
           </button>
@@ -258,120 +283,148 @@ export function NiuNiuBoard({
         rematchError={rematchError}
       />
 
-      {G.stage === 'settle' && !ctx.gameover && (
-        <div className="mg-banner" role="status">
-          <span>第 {G.round} 局结算完成</span>
-          {myId === '0' && (
-            <button
-              type="button"
-              className="mg-btn is-gold"
-              onClick={() => moves.nextRound()}
-            >
-              下一局 ({G.round + 1}/{G.maxRounds})
-            </button>
+      <section className="nn-ring-stage">
+        <div className="nn-center-hub">
+          <div className="nn-notice-pill">{G.lastAction || '请抢庄'}</div>
+          {G.stage === 'settle' && !ctx.gameover && (
+            <div className="nn-settle-cta">
+              <span>第 {G.round} 局结算完成</span>
+              {myId === '0' && (
+                <button
+                  type="button"
+                  className="mg-btn is-gold"
+                  onClick={() => moves.nextRound()}
+                >
+                  下一局 ({G.round + 1}/{G.maxRounds})
+                </button>
+              )}
+            </div>
           )}
         </div>
-      )}
 
-      <section className="nn-table-felt">
-        <div className="nn-notice-pill">{G.lastAction}</div>
-        <div className="nn-seats-grid">
-          {G.players
-            .filter((p) => p.id !== myId)
-            .map((p) => {
-              const isBanker = G.banker === p.id;
-              const pHighlight = new Set(p.niuResult?.groupIds ?? []);
-              return (
-                <div
-                  key={p.id}
-                  className={`nn-seat-card${isBanker ? ' is-banker' : ''}`}
-                >
-                  <div className="nn-seat-top">
-                    <strong>
-                      {isBanker && (
-                        <span className="nn-banker-flag" aria-label="庄家" />
-                      )}
-                      {displayName(p.id)}
-                    </strong>
-                    <span className="nn-score-pill">总分 {p.score}</span>
-                  </div>
-                  <div className="nn-seat-cards">
-                    {Array.from({ length: 5 }, (_, idx) => {
-                      const card = p.hand?.[idx];
-                      return (
-                        <NiuCard
-                          key={idx}
-                          card={card}
-                          hidden={!card}
-                          highlight={card && pHighlight.has(card.id)}
-                          mini
-                        />
-                      );
-                    })}
-                  </div>
-                  <div className="nn-seat-status">
-                    {G.stage === 'rob' && (
-                      <span>
-                        {p.robMult == null
-                          ? '思考抢庄…'
-                          : p.robMult === 0
-                            ? '不抢'
-                            : `抢 ×${p.robMult}`}
-                      </span>
-                    )}
-                    {G.stage === 'bet' && !isBanker && (
-                      <span>
-                        {p.betMult == null ? '下注中…' : `下注 ×${p.betMult}`}
-                      </span>
-                    )}
-                    {p.niuResult && (
-                      <em className={`nn-niu-tag${p.niuResult.power >= 10 ? ' is-big' : ''}`}>
-                        {p.niuResult.name}
-                        {p.niuResult.mult > 1 ? ` ×${p.niuResult.mult}` : ''}
-                      </em>
-                    )}
-                    {G.stage === 'settle' && (
-                      <b className={p.roundDelta >= 0 ? 'is-win' : 'is-lose'}>
-                        {p.roundDelta >= 0 ? `+${p.roundDelta}` : p.roundDelta}
-                      </b>
-                    )}
-                  </div>
+        {opponents.map((p, sIdx) => {
+          const isBanker = G.banker === p.id;
+          const pHighlight = new Set(p.niuResult?.groupIds ?? []);
+          const cowImg = p.niuResult ? getNiuCowImage(p.niuResult.power) : null;
+          const posClass = slotNames[sIdx] || 'pos-top-center';
+          return (
+            <div
+              key={p.id}
+              className={`nn-ring-seat ${posClass}${isBanker ? ' is-banker' : ''}`}
+            >
+              <div className="nn-seat-profile">
+                <div className="nn-seat-avatar">
+                  <span>{G.bots?.includes(p.id) ? '🤖' : '👤'}</span>
+                  {isBanker && (
+                    <img
+                      className="nn-banker-icon"
+                      src="/images/niuniu/banker_icon.png"
+                      alt="庄"
+                      draggable={false}
+                    />
+                  )}
                 </div>
-              );
-            })}
-        </div>
+                <div className="nn-seat-info">
+                  <strong>{displayName(p.id)}</strong>
+                  <span className="nn-score-val">{p.score}分</span>
+                </div>
+                {G.stage === 'rob' && p.robMult != null && (
+                  <span className={`nn-chip-tag${p.robMult > 0 ? ' is-gold' : ''}`}>
+                    {p.robMult === 0 ? '不抢' : `抢×${p.robMult}`}
+                  </span>
+                )}
+                {G.stage === 'bet' && !isBanker && p.betMult != null && (
+                  <span className="nn-chip-tag is-gold">
+                    <img src="/images/niuniu/bet_gold.png" alt="" draggable={false} />
+                    ×{p.betMult}
+                  </span>
+                )}
+                {G.stage === 'settle' && (
+                  <span className={`nn-delta-badge ${p.roundDelta >= 0 ? 'is-win' : 'is-lose'}`}>
+                    {p.roundDelta >= 0 ? `+${p.roundDelta}` : p.roundDelta}
+                  </span>
+                )}
+              </div>
+
+              <div className="nn-seat-hand-wrap">
+                <div className="nn-seat-cards-fan">
+                  {Array.from({ length: 5 }, (_, idx) => {
+                    const card = p.hand?.[idx];
+                    return (
+                      <NiuCard
+                        key={idx}
+                        card={card}
+                        hidden={!card}
+                        highlight={card && pHighlight.has(card.id)}
+                        mini
+                        overlap={idx > 0}
+                      />
+                    );
+                  })}
+                </div>
+                {cowImg && (
+                  <img
+                    className="nn-cow-badge is-mini"
+                    src={cowImg}
+                    alt={p.niuResult.name}
+                    draggable={false}
+                  />
+                )}
+              </div>
+            </div>
+          );
+        })}
       </section>
 
       <section className="nn-my-dock">
-        <div className="nn-my-head">
-          <strong>
-            {G.banker === myId ? '👑 庄家 · ' : ''}我（总分 {me.score}）
-          </strong>
-          {myPreviewNiu && (
-            <span className={`nn-niu-tag${myPreviewNiu.power >= 10 ? ' is-big' : ''}`}>
-              自动算牛：{myPreviewNiu.name}
-              {myPreviewNiu.mult > 1 ? ` (×${myPreviewNiu.mult})` : ''}
-            </span>
-          )}
-          {G.stage === 'settle' && (
-            <b className={me.roundDelta >= 0 ? 'is-win' : 'is-lose'}>
-              本局 {me.roundDelta >= 0 ? `+${me.roundDelta}` : me.roundDelta}
-            </b>
-          )}
-        </div>
+        <div className="nn-my-hand-stage">
+          <div className="nn-my-profile">
+            <div className="nn-seat-avatar is-me">
+              <span>🀄</span>
+              {G.banker === myId && (
+                <img
+                  className="nn-banker-icon"
+                  src="/images/niuniu/banker_icon.png"
+                  alt="庄"
+                  draggable={false}
+                />
+              )}
+            </div>
+            <div className="nn-seat-info">
+              <strong>我</strong>
+              <span className="nn-score-val">{me.score}分</span>
+            </div>
+            {G.stage === 'settle' && (
+              <span className={`nn-delta-badge ${me.roundDelta >= 0 ? 'is-win' : 'is-lose'}`}>
+                {me.roundDelta >= 0 ? `+${me.roundDelta}` : me.roundDelta}
+              </span>
+            )}
+          </div>
 
-        <div className="nn-my-cards">
-          {Array.from({ length: 5 }, (_, idx) => {
-            const card = me.hand?.[idx];
-            return (
-              <NiuCard
-                key={idx}
-                card={card}
-                hidden={!card}
-                highlight={card && highlightSet.has(card.id)}
+          <div className="nn-my-cards-wrap">
+            <div className="nn-my-cards">
+              {Array.from({ length: 5 }, (_, idx) => {
+                const card = me.hand?.[idx];
+                return (
+                  <NiuCard
+                    key={idx}
+                    card={card}
+                    hidden={!card}
+                    highlight={card && highlightSet.has(card.id)}
+                    overlap={idx > 0}
+                  />
+                );
+              })}
+            </div>
+            {myPreviewNiu && (
+              <img
+                className="nn-cow-badge is-me"
+                src={getNiuCowImage(myPreviewNiu.power)}
+                alt={myPreviewNiu.name}
+                draggable={false}
               />
-            );
-          })}
+            )}
+          </div>
         </div>
 
         <div className="nn-actions-row">

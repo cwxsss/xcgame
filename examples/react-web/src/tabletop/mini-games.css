@@ -4445,3 +4445,432 @@
     min-height: 90px;
   }
 }
+
+/* =========================================================
+   抢庄牛牛 — 官方椭圆围桌重构样式 (niuma-wj)
+   ========================================================= */
+.nn-arena {
+  background: #0b2239 url('./images/niuniu/bg.jpg') center / cover no-repeat !important;
+  border-radius: 14px;
+  padding: 10px 14px 12px;
+  height: 580px;
+  min-height: 580px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.nn-top-hud {
+  margin-bottom: 0;
+}
+
+.nn-ring-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 310px;
+  background: transparent;
+}
+
+.nn-center-hub {
+  position: absolute;
+  left: 50%;
+  top: 56%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  z-index: 3;
+  pointer-events: auto;
+}
+
+.nn-center-hub .nn-notice-pill {
+  background: rgba(5, 22, 16, 0.76);
+  border: 1px solid rgba(251, 191, 36, 0.34);
+  color: #fef08a;
+  padding: 5px 14px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+  white-space: nowrap;
+}
+
+.nn-settle-cta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: rgba(6, 20, 34, 0.86);
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  border-radius: 12px;
+  padding: 6px 12px;
+  color: #f8fafc;
+  font-size: 13px;
+}
+
+/* 椭圆环绕 5 个对手席位 */
+.nn-ring-seat {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  z-index: 4;
+}
+
+.nn-ring-seat.pos-top-center {
+  left: 50%;
+  top: 4px;
+  transform: translateX(-50%);
+}
+
+.nn-ring-seat.pos-top-left {
+  left: 20%;
+  top: 12px;
+  transform: translateX(-50%);
+}
+
+.nn-ring-seat.pos-top-right {
+  right: 20%;
+  top: 12px;
+  transform: translateX(50%);
+}
+
+.nn-ring-seat.pos-left {
+  left: 10px;
+  top: 52%;
+  transform: translateY(-50%);
+}
+
+.nn-ring-seat.pos-right {
+  right: 10px;
+  top: 52%;
+  transform: translateY(-50%);
+}
+
+.nn-seat-profile {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(8, 20, 36, 0.84);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  padding: 3px 10px 3px 4px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+}
+
+.nn-ring-seat.is-banker .nn-seat-profile {
+  border-color: #fbbf24;
+  box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.35), 0 4px 14px rgba(0, 0, 0, 0.5);
+}
+
+.nn-seat-avatar {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #1e3a5f, #0f172a);
+  border: 1px solid rgba(251, 191, 36, 0.5);
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+
+.nn-seat-avatar.is-me {
+  width: 34px;
+  height: 34px;
+  font-size: 17px;
+}
+
+.nn-banker-icon {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  width: 19px;
+  height: 19px;
+  object-fit: contain;
+}
+
+.nn-seat-info {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.nn-seat-info strong {
+  font-size: 11px;
+  color: #f8fafc;
+  max-width: 72px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nn-score-val {
+  font-size: 10px;
+  color: #fcd34d;
+  font-weight: 700;
+}
+
+.nn-chip-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 10px;
+  font-weight: 700;
+  color: #cbd5e1;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  border-radius: 999px;
+  padding: 1px 6px;
+}
+
+.nn-chip-tag.is-gold {
+  color: #fef08a;
+  border-color: rgba(251, 191, 36, 0.55);
+  background: rgba(120, 53, 15, 0.68);
+}
+
+.nn-chip-tag img {
+  width: 12px;
+  height: 12px;
+  object-fit: contain;
+}
+
+.nn-delta-badge {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+
+.nn-delta-badge.is-win {
+  color: #bbf7d0;
+  background: rgba(22, 101, 52, 0.78);
+}
+
+.nn-delta-badge.is-lose {
+  color: #fecaca;
+  background: rgba(153, 27, 27, 0.78);
+}
+
+.nn-seat-hand-wrap,
+.nn-my-cards-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.nn-seat-cards-fan,
+.nn-arena .nn-my-cards {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 立体扑克牌（实体牌面 + 花纹牌背） */
+.nn-poker-card {
+  position: relative;
+  width: 56px;
+  height: 78px;
+  border-radius: 7px;
+  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 78%, #e2e8f0 100%);
+  border: 1px solid rgba(15, 23, 42, 0.28);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 4px 5px;
+  user-select: none;
+  flex-shrink: 0;
+  transition: transform 0.16s ease;
+}
+
+.nn-poker-card.is-overlap {
+  margin-left: -14px;
+}
+
+.nn-poker-card.is-mini {
+  width: 34px;
+  height: 48px;
+  border-radius: 5px;
+  padding: 2px 3px;
+}
+
+.nn-poker-card.is-mini.is-overlap {
+  margin-left: -12px;
+}
+
+.nn-poker-card.is-red {
+  color: #dc2626;
+}
+
+.nn-poker-card.is-black {
+  color: #0f172a;
+}
+
+.nn-poker-card.is-highlight {
+  transform: translateY(-7px);
+  box-shadow: 0 6px 14px rgba(251, 191, 36, 0.65), 0 0 0 2px #fbbf24;
+}
+
+.nn-poker-card.is-back {
+  background:
+    repeating-linear-gradient(
+      45deg,
+      rgba(255, 255, 255, 0.12) 0,
+      rgba(255, 255, 255, 0.12) 3px,
+      transparent 3px,
+      transparent 7px
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      rgba(255, 255, 255, 0.12) 0,
+      rgba(255, 255, 255, 0.12) 3px,
+      transparent 3px,
+      transparent 7px
+    ),
+    linear-gradient(145deg, #1d4ed8, #1e3a8a);
+  border: 2px solid #f8fafc;
+}
+
+.nn-poker-corner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 0.95;
+  width: fit-content;
+}
+
+.nn-poker-corner b {
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.nn-poker-corner i {
+  font-style: normal;
+  font-size: 12px;
+}
+
+.nn-poker-pip {
+  align-self: flex-end;
+  font-size: 20px;
+  line-height: 1;
+  opacity: 0.9;
+}
+
+.nn-poker-card.is-mini .nn-poker-corner b {
+  font-size: 10px;
+}
+
+.nn-poker-card.is-mini .nn-poker-corner i {
+  font-size: 9px;
+}
+
+.nn-poker-card.is-mini .nn-poker-pip {
+  font-size: 12px;
+}
+
+/* 官方牛牛牌型艺术字 */
+.nn-cow-badge {
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.85));
+  z-index: 6;
+}
+
+.nn-cow-badge.is-mini {
+  height: 22px;
+}
+
+.nn-cow-badge.is-me {
+  height: 30px;
+  bottom: -8px;
+}
+
+/* 底部自己的操作区（无大黑框遮挡绿桌） */
+.nn-arena .nn-my-dock {
+  background: rgba(6, 20, 34, 0.72) !important;
+  border: 1px solid rgba(251, 191, 36, 0.25) !important;
+  border-radius: 12px;
+  padding: 8px 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.nn-my-hand-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  width: 100%;
+  flex-wrap: wrap;
+}
+
+.nn-my-profile {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(8, 20, 36, 0.84);
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  border-radius: 999px;
+  padding: 4px 12px 4px 5px;
+}
+
+.nn-arena .nn-actions-row {
+  height: 44px;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+@media (max-width: 760px) {
+  .nn-arena {
+    height: 490px;
+    min-height: 490px;
+    padding: 8px;
+  }
+
+  .nn-ring-seat.pos-top-left {
+    left: 24%;
+  }
+
+  .nn-ring-seat.pos-top-right {
+    right: 24%;
+  }
+
+  .nn-ring-seat.pos-left {
+    left: 2px;
+    top: 58%;
+  }
+
+  .nn-ring-seat.pos-right {
+    right: 2px;
+    top: 58%;
+  }
+
+  .nn-poker-card {
+    width: 44px;
+    height: 62px;
+  }
+
+  .nn-poker-card.is-mini {
+    width: 26px;
+    height: 36px;
+  }
+
+  .nn-poker-card.is-mini.is-overlap {
+    margin-left: -10px;
+  }
+}
