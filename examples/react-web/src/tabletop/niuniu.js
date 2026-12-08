@@ -42,55 +42,58 @@ function createNiuDeck(random) {
  * 评估 5 张牌的牛牛牌型（移植自 NiuNiuRule）
  * 返回 { code, name, mult, power, maxRank, maxSuit, groupIds }
  */
-export function evaluateNiuNiu(cards) {
+export function evaluateNiuNiu(cards, rules = {}) {
   if (!Array.isArray(cards) || cards.length !== 5) return null;
+  const { multMode = 'classic', specialTypes = true } = rules || {};
   const sortedDesc = [...cards].sort(
     (a, b) => b.rank - a.rank || b.suitWeight - a.suitWeight,
   );
   const maxCard = sortedDesc[0];
   const totalPoint = cards.reduce((sum, c) => sum + c.point, 0);
 
-  // 五小牛：每张点数 < 5 且总点数 <= 10
-  if (cards.every((c) => c.rank < 5) && totalPoint <= 10) {
-    return {
-      code: 'five_small',
-      name: '五小牛',
-      mult: 5,
-      power: 14,
-      maxRank: maxCard.rank,
-      maxSuit: maxCard.suitWeight,
-      groupIds: cards.slice(0, 3).map((c) => c.id),
-    };
-  }
-
-  // 炸弹牛：4 张同点数
-  const rankCounts = new Map();
-  for (const c of cards) rankCounts.set(c.rank, (rankCounts.get(c.rank) ?? 0) + 1);
-  for (const [r, cnt] of rankCounts.entries()) {
-    if (cnt === 4) {
+  if (specialTypes) {
+    // 五小牛：每张点数 < 5 且总点数 <= 10
+    if (cards.every((c) => c.rank < 5) && totalPoint <= 10) {
       return {
-        code: 'bomb_niu',
-        name: '炸弹牛',
-        mult: 4,
-        power: 13,
-        maxRank: r,
-        maxSuit: 4,
-        groupIds: cards.filter((c) => c.rank === r).slice(0, 3).map((c) => c.id),
+        code: 'five_small',
+        name: '五小牛',
+        mult: multMode === 'high' ? 8 : 5,
+        power: 14,
+        maxRank: maxCard.rank,
+        maxSuit: maxCard.suitWeight,
+        groupIds: cards.slice(0, 3).map((c) => c.id),
       };
     }
-  }
 
-  // 五花牛：全为 J/Q/K
-  if (cards.every((c) => c.rank >= 11)) {
-    return {
-      code: 'five_flower',
-      name: '五花牛',
-      mult: 4,
-      power: 12,
-      maxRank: maxCard.rank,
-      maxSuit: maxCard.suitWeight,
-      groupIds: cards.slice(0, 3).map((c) => c.id),
-    };
+    // 炸弹牛：4 张同点数
+    const rankCounts = new Map();
+    for (const c of cards) rankCounts.set(c.rank, (rankCounts.get(c.rank) ?? 0) + 1);
+    for (const [r, cnt] of rankCounts.entries()) {
+      if (cnt === 4) {
+        return {
+          code: 'bomb_niu',
+          name: '炸弹牛',
+          mult: multMode === 'high' ? 6 : 4,
+          power: 13,
+          maxRank: r,
+          maxSuit: 4,
+          groupIds: cards.filter((c) => c.rank === r).slice(0, 3).map((c) => c.id),
+        };
+      }
+    }
+
+    // 五花牛：全为 J/Q/K
+    if (cards.every((c) => c.rank >= 11)) {
+      return {
+        code: 'five_flower',
+        name: '五花牛',
+        mult: multMode === 'high' ? 6 : 4,
+        power: 12,
+        maxRank: maxCard.rank,
+        maxSuit: maxCard.suitWeight,
+        groupIds: cards.slice(0, 3).map((c) => c.id),
+      };
+    }
   }
 
   // 枚举任意 3 张凑成 10 的倍数
@@ -127,14 +130,27 @@ export function evaluateNiuNiu(cards) {
     return {
       code: 'niu_niu',
       name: '牛牛',
-      mult: 3,
+      mult: multMode === 'high' ? 5 : 4,
       power: 10,
       maxRank: maxCard.rank,
       maxSuit: maxCard.suitWeight,
       groupIds: bestGroup,
     };
   }
-  const mult = bestNiu >= 7 ? 2 : 1;
+  const mult =
+    multMode === 'high'
+      ? bestNiu === 9
+        ? 4
+        : bestNiu === 8
+          ? 3
+          : bestNiu === 7
+            ? 2
+            : 1
+      : bestNiu === 9
+        ? 3
+        : bestNiu >= 7
+          ? 2
+          : 1;
   const cn = ['', '牛一', '牛二', '牛三', '牛四', '牛五', '牛六', '牛七', '牛八', '牛九'][bestNiu];
   return {
     code: `niu_${bestNiu}`,
@@ -155,6 +171,7 @@ export function compareNiuNiu(a, b) {
 
 function dealNiuRound(G, random) {
   const deck = createNiuDeck(random);
+  const dealMode = G.rules?.dealMode ?? 'four';
   for (const p of G.players) {
     p.hand = deck.splice(0, 5);
     p.robMult = null;
@@ -162,32 +179,52 @@ function dealNiuRound(G, random) {
     p.shown = false;
     p.niuResult = null;
     p.roundDelta = 0;
+    if (G.round === 1) p.canPush = false;
+  }
+  if (dealMode === 'rotate') {
+    const bIdx = (G.round - 1) % G.players.length;
+    G.banker = String(bIdx);
+    G.bankerMult = 1;
+    G.players[bIdx].betMult = 1;
+    G.stage = 'bet';
+    G.actionSeq = (G.actionSeq ?? 0) + 1;
+    G.lastSoundKind = 'deal';
+    G.lastAction = `第 ${G.round}/${G.maxRounds} 局（轮流坐庄：座位${bIdx + 1}），请闲家下注`;
+    return;
   }
   G.stage = 'rob';
   G.banker = null;
   G.bankerMult = 1;
   G.actionSeq = (G.actionSeq ?? 0) + 1;
   G.lastSoundKind = 'deal';
-  G.lastAction = `第 ${G.round}/${G.maxRounds} 局开始，请看前 4 张牌抢庄`;
+  G.lastAction =
+    dealMode === 'five_blind'
+      ? `第 ${G.round}/${G.maxRounds} 局开始（五张全暗），请盲抢庄家`
+      : `第 ${G.round}/${G.maxRounds} 局开始，请看前 4 张牌抢庄`;
 }
 
 function settleNiuRound(G) {
   const banker = G.players[Number(G.banker)];
   const bRes = banker.niuResult;
+  const baseScore = G.rules?.baseScore ?? 10;
+  const allowPush = Boolean(G.rules?.allowPush ?? true);
   let bankerDelta = 0;
+  banker.canPush = false;
   for (const p of G.players) {
     if (p.id === G.banker) continue;
     const pRes = p.niuResult;
     const pWin = compareNiuNiu(pRes, bRes) > 0;
     const winMult = pWin ? pRes.mult : bRes.mult;
-    const pts = (G.bankerMult || 1) * (p.betMult || 1) * winMult * 10;
+    const pts = (G.bankerMult || 1) * (p.betMult || 1) * winMult * baseScore;
     if (pWin) {
       p.roundDelta = pts;
       p.score += pts;
+      p.canPush = allowPush;
       bankerDelta -= pts;
     } else {
       p.roundDelta = -pts;
       p.score -= pts;
+      p.canPush = false;
       bankerDelta += pts;
     }
   }
@@ -257,6 +294,14 @@ export const NiuNiu = {
       ready: Array(ctx.numPlayers).fill(false),
       actionSeconds: 20,
       maxRounds: 8,
+      rules: {
+        dealMode: 'four', // 'four' | 'five_blind' | 'rotate'
+        multMode: 'classic', // 'classic' | 'high'
+        specialTypes: true,
+        maxRob: 3, // 1 | 3 | 4
+        baseScore: 10, // 1 | 5 | 10
+        allowPush: true,
+      },
       round: 1,
       stage: 'rob', // 'rob' | 'bet' | 'show' | 'settle'
       banker: null,
@@ -270,6 +315,7 @@ export const NiuNiu = {
         shown: false,
         niuResult: null,
         roundDelta: 0,
+        canPush: false,
       })),
       winners: null,
       actionSeq: 0,
@@ -290,8 +336,47 @@ export const NiuNiu = {
           ignoreStaleStateID: true,
           move({ G, playerID }, rounds) {
             if (String(playerID) !== '0' || G.started) return INVALID_MOVE;
-            if (![5, 8, 12].includes(rounds)) return INVALID_MOVE;
+            if (![5, 8, 12, 16].includes(rounds)) return INVALID_MOVE;
             G.maxRounds = rounds;
+          },
+        },
+        setStepSeconds: {
+          client: false,
+          noLimit: true,
+          ignoreStaleStateID: true,
+          move({ G, playerID }, sec) {
+            if (String(playerID) !== '0' || G.started) return INVALID_MOVE;
+            if (![0, 15, 20, 30].includes(sec)) return INVALID_MOVE;
+            G.actionSeconds = sec;
+          },
+        },
+        setRules: {
+          client: false,
+          noLimit: true,
+          ignoreStaleStateID: true,
+          move({ G, playerID }, patch) {
+            if (String(playerID) !== '0' || G.started || !patch || typeof patch !== 'object') {
+              return INVALID_MOVE;
+            }
+            const next = {
+              dealMode: G.rules?.dealMode ?? 'four',
+              multMode: G.rules?.multMode ?? 'classic',
+              specialTypes: G.rules?.specialTypes ?? true,
+              maxRob: G.rules?.maxRob ?? 3,
+              baseScore: G.rules?.baseScore ?? 10,
+              allowPush: G.rules?.allowPush ?? true,
+            };
+            if (['four', 'five_blind', 'rotate'].includes(patch.dealMode)) {
+              next.dealMode = patch.dealMode;
+            }
+            if (['classic', 'high'].includes(patch.multMode)) {
+              next.multMode = patch.multMode;
+            }
+            if (typeof patch.specialTypes === 'boolean') next.specialTypes = patch.specialTypes;
+            if ([1, 3, 4].includes(patch.maxRob)) next.maxRob = patch.maxRob;
+            if ([1, 5, 10].includes(patch.baseScore)) next.baseScore = patch.baseScore;
+            if (typeof patch.allowPush === 'boolean') next.allowPush = patch.allowPush;
+            G.rules = next;
           },
         },
         startGame: {
@@ -320,7 +405,8 @@ export const NiuNiu = {
           noLimit: true,
           move({ G, playerID, random }, mult) {
             if (G.stage !== 'rob' || G.winners) return INVALID_MOVE;
-            if (![0, 1, 2, 3].includes(mult)) return INVALID_MOVE;
+            const maxRob = G.rules?.maxRob ?? 3;
+            if (!Number.isInteger(mult) || mult < 0 || mult > maxRob) return INVALID_MOVE;
             const p = G.players[Number(playerID)];
             if (!p || p.robMult != null) return INVALID_MOVE;
             p.robMult = mult;
@@ -337,19 +423,25 @@ export const NiuNiu = {
           noLimit: true,
           move({ G, playerID }, mult) {
             if (G.stage !== 'bet' || G.winners) return INVALID_MOVE;
-            if (![1, 2, 3, 5].includes(mult)) return INVALID_MOVE;
             const pid = String(playerID);
             if (pid === G.banker) return INVALID_MOVE;
             const p = G.players[Number(pid)];
             if (!p || p.betMult != null) return INVALID_MOVE;
+            const allowPush = Boolean((G.rules?.allowPush ?? true) && p.canPush);
+            if (![1, 2, 3, 5].includes(mult) && !(allowPush && mult === 8)) {
+              return INVALID_MOVE;
+            }
             p.betMult = mult;
             G.actionSeq = (G.actionSeq ?? 0) + 1;
             G.lastSoundKind = 'bet';
-            G.lastAction = `座位${Number(pid) + 1} 下注 ×${mult}`;
+            G.lastAction = `座位${Number(pid) + 1} ${mult === 8 ? '推注 ×8' : `下注 ×${mult}`}`;
             if (G.players.every((pl) => pl.id === G.banker || pl.betMult != null)) {
               G.stage = 'show';
               G.lastSoundKind = 'deal';
-              G.lastAction = '第 5 张牌已发，请亮牌比大小';
+              G.lastAction =
+                (G.rules?.dealMode ?? 'four') === 'five_blind'
+                  ? '请点击暗牌翻看或直接亮牌'
+                  : '第 5 张牌已发，请亮牌比大小';
             }
           },
         },
@@ -361,7 +453,7 @@ export const NiuNiu = {
             const p = G.players[Number(playerID)];
             if (!p || p.shown) return INVALID_MOVE;
             p.shown = true;
-            p.niuResult = evaluateNiuNiu(p.hand);
+            p.niuResult = evaluateNiuNiu(p.hand, G.rules);
             G.actionSeq = (G.actionSeq ?? 0) + 1;
             G.lastSoundKind = p.niuResult.power >= 10 ? 'niuniu' : 'show';
             G.lastAction = `座位${Number(playerID) + 1} 亮牌：${p.niuResult.name}`;
@@ -400,18 +492,22 @@ export const NiuNiu = {
     return {
       ...publicState,
       players: G.players.map((p) => {
+        const dealMode = G.rules?.dealMode ?? 'four';
         const canSeeAll = p.shown || G.stage === 'settle' || Boolean(G.winners);
         const visibleHand = canSeeAll
           ? p.hand
           : p.id === id
             ? G.stage === 'show'
               ? p.hand
-              : p.hand.slice(0, 4)
+              : dealMode === 'five_blind'
+                ? []
+                : p.hand.slice(0, 4)
             : [];
         return {
           ...p,
           hand: visibleHand,
-          handCount: G.stage === 'rob' || G.stage === 'bet' ? 4 : 5,
+          handCount:
+            dealMode === 'five_blind' || (G.stage !== 'rob' && G.stage !== 'bet') ? 5 : 4,
         };
       }),
       ...(G.winners || G.stage === 'settle'

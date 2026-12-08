@@ -4874,3 +4874,12 @@
     margin-left: -10px;
   }
 }
+
+.nn-poker-card.is-back.is-clickable {
+  cursor: pointer;
+}
+
+.nn-poker-card.is-back.is-clickable:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 6px 14px rgba(251, 191, 36, 0.55);
+}

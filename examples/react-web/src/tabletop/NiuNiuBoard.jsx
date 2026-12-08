@@ -59,12 +59,32 @@ function getNiuCowImage(power) {
   return `/images/niuniu/cow_${idx}.png`;
 }
 
-function NiuCard({ card, hidden = false, highlight = false, mini = false, overlap = false }) {
+function NiuCard({
+  card,
+  hidden = false,
+  highlight = false,
+  mini = false,
+  overlap = false,
+  onClick,
+}) {
   if (hidden || !card) {
     return (
       <span
-        className={`nn-poker-card is-back${mini ? ' is-mini' : ''}${overlap ? ' is-overlap' : ''}`}
-        aria-label="暗牌"
+        className={`nn-poker-card is-back${mini ? ' is-mini' : ''}${overlap ? ' is-overlap' : ''}${onClick ? ' is-clickable' : ''}`}
+        aria-label={onClick ? '点击翻开暗牌' : '暗牌'}
+        role={onClick ? 'button' : undefined}
+        tabIndex={onClick ? 0 : undefined}
+        onClick={onClick}
+        onKeyDown={
+          onClick
+            ? (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  onClick();
+                }
+              }
+            : undefined
+        }
       />
     );
   }
@@ -101,8 +121,13 @@ export function NiuNiuBoard({
   const me = G.players[Number(myId)];
   const [soundOn, setSoundOn] = useState(true);
   const [now, setNow] = useState(Date.now);
+  const [revealedSlots, setRevealedSlots] = useState(() => new Set());
   const prevSeqRef = useRef(G.actionSeq ?? 0);
   const lastTickRef = useRef(null);
+
+  useEffect(() => {
+    setRevealedSlots(new Set());
+  }, [G.round, G.started]);
 
   useGameBgm('/audio/niuniu/bg.mp3', soundOn && G.started && !ctx.gameover);
 
@@ -173,16 +198,32 @@ export function NiuNiuBoard({
     return () => window.clearInterval(id);
   }, [soundOn, myNeedsAct, endsAt]);
 
+  const rules = G.rules ?? {
+    dealMode: 'four',
+    multMode: 'classic',
+    specialTypes: true,
+    maxRob: 3,
+    baseScore: 10,
+    allowPush: true,
+  };
+
   const myPreviewNiu = useMemo(() => {
-    if (me?.hand?.length === 5) return evaluateNiuNiu(me.hand);
+    if (me?.hand?.length === 5) return evaluateNiuNiu(me.hand, rules);
     return null;
-  }, [me?.hand]);
+  }, [me?.hand, rules]);
 
   if (!G.started) {
+    const canEdit = myId === '0' && isConnected;
+    const modeLabel =
+      rules.dealMode === 'five_blind'
+        ? '五张全暗盲抢'
+        : rules.dealMode === 'rotate'
+          ? '轮流坐庄'
+          : '明牌抢庄(看4张)';
     return (
       <SharedGameLobby
         title="抢庄牛牛"
-        subtitle="2–6 人经典抢庄牛牛 · 看前4张抢庄，第5张比牛"
+        subtitle={`2–6 人 · ${modeLabel} · 底分 ${rules.baseScore} 分`}
         symbol="🐂"
         G={G}
         ctx={ctx}
@@ -196,17 +237,156 @@ export function NiuNiuBoard({
       >
         <div className="xq-lobby-time-box">
           <div className="xq-lobby-time-row">
+            <span>玩法模式</span>
+            <div className="xq-time-pills">
+              {[
+                { val: 'four', label: '看4张抢庄' },
+                { val: 'five_blind', label: '5张全暗抢庄' },
+                { val: 'rotate', label: '轮流坐庄' },
+              ].map((opt) => (
+                <button
+                  key={opt.val}
+                  type="button"
+                  className={rules.dealMode === opt.val ? 'is-active' : ''}
+                  disabled={!canEdit}
+                  onClick={() => moves.setRules?.({ dealMode: opt.val })}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="xq-lobby-time-row">
+            <span>翻倍规则</span>
+            <div className="xq-time-pills">
+              {[
+                { val: 'classic', label: '经典倍数' },
+                { val: 'high', label: '加大倍数' },
+              ].map((opt) => (
+                <button
+                  key={opt.val}
+                  type="button"
+                  className={rules.multMode === opt.val ? 'is-active' : ''}
+                  disabled={!canEdit}
+                  onClick={() => moves.setRules?.({ multMode: opt.val })}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="xq-lobby-time-row">
+            <span>特殊牌型</span>
+            <div className="xq-time-pills">
+              {[
+                { val: true, label: '开启(五花/炸弹/五小)' },
+                { val: false, label: '仅算到牛牛' },
+              ].map((opt) => (
+                <button
+                  key={String(opt.val)}
+                  type="button"
+                  className={rules.specialTypes === opt.val ? 'is-active' : ''}
+                  disabled={!canEdit}
+                  onClick={() => moves.setRules?.({ specialTypes: opt.val })}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {rules.dealMode !== 'rotate' && (
+            <div className="xq-lobby-time-row">
+              <span>最大抢庄</span>
+              <div className="xq-time-pills">
+                {[1, 3, 4].map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    className={rules.maxRob === m ? 'is-active' : ''}
+                    disabled={!canEdit}
+                    onClick={() => moves.setRules?.({ maxRob: m })}
+                  >
+                    最高 {m} 倍
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="xq-lobby-time-row">
+            <span>基础底分</span>
+            <div className="xq-time-pills">
+              {[1, 5, 10].map((b) => (
+                <button
+                  key={b}
+                  type="button"
+                  className={rules.baseScore === b ? 'is-active' : ''}
+                  disabled={!canEdit}
+                  onClick={() => moves.setRules?.({ baseScore: b })}
+                >
+                  {b} 分
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="xq-lobby-time-row">
+            <span>闲家推注</span>
+            <div className="xq-time-pills">
+              {[
+                { val: true, label: '赢后可推注(×8)' },
+                { val: false, label: '关闭推注' },
+              ].map((opt) => (
+                <button
+                  key={String(opt.val)}
+                  type="button"
+                  className={rules.allowPush === opt.val ? 'is-active' : ''}
+                  disabled={!canEdit}
+                  onClick={() => moves.setRules?.({ allowPush: opt.val })}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="xq-lobby-time-row">
             <span>对局局数</span>
             <div className="xq-time-pills">
-              {[5, 8, 12].map((r) => (
+              {[5, 8, 12, 16].map((r) => (
                 <button
                   key={r}
                   type="button"
                   className={G.maxRounds === r ? 'is-active' : ''}
-                  disabled={myId !== '0' || !isConnected}
+                  disabled={!canEdit}
                   onClick={() => moves.setRounds?.(r)}
                 >
                   {r} 局
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="xq-lobby-time-row">
+            <span>每步限时</span>
+            <div className="xq-time-pills">
+              {[
+                { val: 15, label: '15秒' },
+                { val: 20, label: '20秒' },
+                { val: 30, label: '30秒' },
+                { val: 0, label: '不限' },
+              ].map((opt) => (
+                <button
+                  key={opt.val}
+                  type="button"
+                  className={G.actionSeconds === opt.val ? 'is-active' : ''}
+                  disabled={!canEdit}
+                  onClick={() => moves.setStepSeconds?.(opt.val)}
+                >
+                  {opt.label}
                 </button>
               ))}
             </div>
@@ -405,32 +585,48 @@ export function NiuNiuBoard({
             <div className="nn-my-cards">
               {Array.from({ length: 5 }, (_, idx) => {
                 const card = me.hand?.[idx];
+                const needBlindPeep =
+                  rules.dealMode === 'five_blind' &&
+                  G.stage === 'show' &&
+                  !me.shown &&
+                  !revealedSlots.has(idx);
                 return (
                   <NiuCard
                     key={idx}
                     card={card}
-                    hidden={!card}
-                    highlight={card && highlightSet.has(card.id)}
+                    hidden={!card || needBlindPeep}
+                    highlight={card && !needBlindPeep && highlightSet.has(card.id)}
                     overlap={idx > 0}
+                    onClick={
+                      needBlindPeep && card
+                        ? () =>
+                            setRevealedSlots((prev) => {
+                              const next = new Set(prev);
+                              next.add(idx);
+                              return next;
+                            })
+                        : undefined
+                    }
                   />
                 );
               })}
             </div>
-            {myPreviewNiu && (
-              <img
-                className="nn-cow-badge is-me"
-                src={getNiuCowImage(myPreviewNiu.power)}
-                alt={myPreviewNiu.name}
-                draggable={false}
-              />
-            )}
+            {myPreviewNiu &&
+              (rules.dealMode !== 'five_blind' || me.shown || revealedSlots.size >= 5) && (
+                <img
+                  className="nn-cow-badge is-me"
+                  src={getNiuCowImage(myPreviewNiu.power)}
+                  alt={myPreviewNiu.name}
+                  draggable={false}
+                />
+              )}
           </div>
         </div>
 
         <div className="nn-actions-row">
           {G.stage === 'rob' && me.robMult == null && (
             <>
-              {[0, 1, 2, 3].map((m) => (
+              {Array.from({ length: (rules.maxRob ?? 3) + 1 }, (_, m) => (
                 <button
                   key={m}
                   type="button"
@@ -456,17 +652,38 @@ export function NiuNiuBoard({
                   下注 {m} 倍
                 </button>
               ))}
+              {(rules.allowPush ?? true) && me.canPush && (
+                <button
+                  type="button"
+                  className="nn-act-btn is-gold"
+                  disabled={!isActive || !isConnected}
+                  onClick={() => moves.chooseBet(8)}
+                >
+                  🔥 推注 ×8
+                </button>
+              )}
             </>
           )}
           {G.stage === 'show' && !me.shown && (
-            <button
-              type="button"
-              className="nn-act-btn is-gold"
-              disabled={!isActive || !isConnected}
-              onClick={() => moves.showCards()}
-            >
-              亮牌（{myPreviewNiu?.name ?? '开牌'}）
-            </button>
+            <>
+              {rules.dealMode === 'five_blind' && revealedSlots.size < 5 && (
+                <button
+                  type="button"
+                  className="nn-act-btn"
+                  onClick={() => setRevealedSlots(new Set([0, 1, 2, 3, 4]))}
+                >
+                  翻开全部
+                </button>
+              )}
+              <button
+                type="button"
+                className="nn-act-btn is-gold"
+                disabled={!isActive || !isConnected}
+                onClick={() => moves.showCards()}
+              >
+                亮牌（{myPreviewNiu?.name ?? '开牌'}）
+              </button>
+            </>
           )}
         </div>
       </section>
