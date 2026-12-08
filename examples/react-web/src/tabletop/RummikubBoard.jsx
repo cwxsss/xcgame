@@ -222,13 +222,37 @@ export function RummikubBoard({
       return 4;
     }
   });
+  const [rowCols, setRowCols] = useState(() => {
+    try {
+      const raw = window.localStorage.getItem('rk-row-cols');
+      const parsed = raw ? JSON.parse(raw) : null;
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
   const updateGridCols = (cols) => {
     setGridCols(cols);
+    setRowCols([]);
     try {
       window.localStorage.setItem('rk-grid-cols', String(cols));
+      window.localStorage.removeItem('rk-row-cols');
     } catch {
       // 忽略存储限制
     }
+  };
+  const updateRowCol = (rowIdx, cols) => {
+    setRowCols((prev) => {
+      const next = [...prev];
+      while (next.length <= rowIdx) next.push(gridCols);
+      next[rowIdx] = cols;
+      try {
+        window.localStorage.setItem('rk-row-cols', JSON.stringify(next));
+      } catch {
+        // 忽略存储限制
+      }
+      return next;
+    });
   };
   const [turnBannerVisible, setTurnBannerVisible] = useState(false);
   const prevMyTurnRef = useRef(false);
@@ -795,6 +819,66 @@ export function RummikubBoard({
     if (soundOn) playTileSound('place');
   }
 
+  function runSmartTableGroup() {
+    const groups = draftTable
+      .map((g) => realTiles(g))
+      .filter((g) => g.length > 0)
+      .map((g) => analyzeMeld(g)?.sorted ?? g);
+    if (groups.length === 0) return;
+
+    // 先按牌组张数归类（3张 -> 4张 -> 5张及以上），同长度内按同号群组/花色/起始点排序
+    const sortedGroups = [...groups].sort((a, b) => {
+      if (a.length !== b.length) return a.length - b.length;
+      const a0 = a[0] ?? {};
+      const b0 = b[0] ?? {};
+      if ((a0.num ?? 99) !== (b0.num ?? 99)) return (a0.num ?? 99) - (b0.num ?? 99);
+      return String(a0.color ?? '').localeCompare(String(b0.color ?? ''));
+    });
+
+    const colsForLen = (len) => {
+      if (len <= 3) return 6;
+      if (len === 4) return 4;
+      return 3;
+    };
+
+    const nextRowCols = [];
+    const nextTable = [];
+    let cursor = 0;
+
+    while (cursor < sortedGroups.length) {
+      const targetCols = colsForLen(sortedGroups[cursor].length);
+      nextRowCols.push(targetCols);
+      const rowBucket = [];
+      while (
+        cursor < sortedGroups.length &&
+        rowBucket.length < targetCols &&
+        colsForLen(sortedGroups[cursor].length) >= targetCols
+      ) {
+        rowBucket.push(sortedGroups[cursor]);
+        cursor++;
+      }
+      // 补齐该行末尾空方格，使下一行从行首对齐
+      while (rowBucket.length < targetCols) {
+        rowBucket.push([]);
+      }
+      nextTable.push(...rowBucket);
+    }
+
+    // 去掉末尾纯空方格（若非自由移组模式）或保留整齐行边界
+    if (isMyTurn) pushUndoSnapshot();
+    setRowCols(nextRowCols);
+    try {
+      window.localStorage.setItem('rk-row-cols', JSON.stringify(nextRowCols));
+    } catch {
+      // 忽略存储限制
+    }
+    setDraftTable(nextTable);
+    setSmartHint(
+      `已按牌组长度智能分行（短牌 ${nextRowCols.includes(6) ? '6组/行' : ''}${nextRowCols.includes(4) ? ' · 4张牌 4组/行' : ''}${nextRowCols.includes(3) ? ' · 长牌 3组/行' : ''}）`,
+    );
+    if (soundOn) playTileSound('place');
+  }
+
   function clearBuffer() {
     const allBuf = bufferGroups.flat();
     if (allBuf.length === 0) return;
@@ -1188,15 +1272,24 @@ export function RummikubBoard({
             className="rk-cols-select"
             value={gridCols}
             onChange={(e) => updateGridCols(Number(e.target.value))}
-            aria-label="每行牌组数量"
-            title="自定义桌面每行显示的牌组数量（3–8 组）"
+            aria-label="默认每行牌组数量"
+            title="设置默认每行牌组数（3–8 组，也可逐行单独微调）"
           >
             {[3, 4, 5, 6, 7, 8].map((n) => (
               <option key={n} value={n}>
-                每行 {n} 组
+                默认 {n} 组
               </option>
             ))}
           </select>
+          <button
+            type="button"
+            className="rk-layout-toggle is-smart-group"
+            disabled={activeDraftGroups.length === 0}
+            onClick={runSmartTableGroup}
+            title="按牌组张数自动归类排布（3张放6组/行，4张放4组/行，5+张放3组/行）"
+          >
+            ✨ 智能分组
+          </button>
           <button
             type="button"
             className="rk-layout-toggle"
@@ -1261,8 +1354,7 @@ export function RummikubBoard({
       </div>
 
       <div
-        className={`rk-felt-groups is-grid-layout${freeGroupMove ? ' is-grid-visible' : ''}`}
-        style={{ '--rk-grid-cols': gridCols }}
+        className={`rk-felt-groups is-grid-rows${freeGroupMove ? ' is-grid-visible' : ''}`}
       >
         {activeDraftGroups.length === 0 && !freeGroupMove && (
           <div
@@ -1280,119 +1372,172 @@ export function RummikubBoard({
               : '牌桌空置中，等待玩家破冰出牌…'}
           </div>
         )}
-        {Array.from(
-          {
-            length: freeGroupMove
-              ? (() => {
-                  const lastUsed = draftTable.reduce(
-                    (acc, g, idx) => (realTiles(g).length > 0 ? idx : acc),
-                    -1,
-                  );
-                  const usedRows =
-                    lastUsed >= 0 ? Math.floor(lastUsed / gridCols) + 1 : 2;
-                  return Math.max(gridCols * 3, (usedRows + 1) * gridCols);
-                })()
-              : draftTable.length,
-          },
-          (_, gIdx) => {
-            const group = draftTable[gIdx] ?? [];
-            if (group.length === 0) {
-              if (!freeGroupMove && !tableLocked) return null;
-              return (
-                <div
-                  key={gIdx}
-                  data-drop-meld={gIdx}
-                  className={`rk-meld-box is-empty-slot${freeGroupMove ? ' is-grid-cell' : ' is-quiet-cell'}${dragOverTarget === gIdx ? ' is-drag-over' : ''}`}
-                  onClick={() => {
-                    if (isMyTurn && hasSelection) {
-                      placeSelectedInto(gIdx);
+        {(() => {
+          const lastUsed = draftTable.reduce(
+            (acc, g, idx) => (realTiles(g).length > 0 ? idx : acc),
+            -1,
+          );
+          const rows = [];
+          let cursor = 0;
+          let rIdx = 0;
+          // 逐行切片直到覆盖所有有牌的槽位
+          while (
+            cursor <= lastUsed ||
+            (freeGroupMove && rows.length < 2)
+          ) {
+            const cols = [3, 4, 5, 6, 7, 8].includes(rowCols[rIdx])
+              ? rowCols[rIdx]
+              : gridCols;
+            rows.push({ rowIdx: rIdx, cols, startIdx: cursor });
+            cursor += cols;
+            rIdx += 1;
+          }
+          // 开启自由移组时，在最后一行下方额外新增一整行空方格
+          if (freeGroupMove) {
+            const extraCols = [3, 4, 5, 6, 7, 8].includes(rowCols[rIdx])
+              ? rowCols[rIdx]
+              : gridCols;
+            rows.push({ rowIdx: rIdx, cols: extraCols, startIdx: cursor });
+          }
+
+          return rows.map((row) => (
+            <div key={row.rowIdx} className="rk-grid-row-wrap">
+              {freeGroupMove && (
+                <div className="rk-row-ctrl-strip">
+                  <span>第 {row.rowIdx + 1} 行</span>
+                  <select
+                    className="rk-row-cols-select"
+                    value={row.cols}
+                    onChange={(e) =>
+                      updateRowCol(row.rowIdx, Number(e.target.value))
                     }
-                  }}
-                >
-                  <span className="rk-empty-slot-hint">
-                    {freeGroupMove ? `方格 #${gIdx + 1}` : '空牌位'}
-                  </span>
+                    aria-label={`第 ${row.rowIdx + 1} 行组数`}
+                    title={`设置第 ${row.rowIdx + 1} 行显示几组`}
+                  >
+                    {[3, 4, 5, 6, 7, 8].map((n) => (
+                      <option key={n} value={n}>
+                        {n} 组
+                      </option>
+                    ))}
+                  </select>
                 </div>
-              );
-            }
-            const cleanTiles = realTiles(group);
-            const res = cleanTiles.length > 0 ? analyzeMeld(cleanTiles) : null;
-            const valid = Boolean(res);
-            const locked = !me.brokenIce && gIdx < G.table.length;
-            const leadReal = cleanTiles[0] || group[0];
-            return (
+              )}
               <div
-                key={gIdx}
-                data-drop-meld={locked ? undefined : gIdx}
-                className={`rk-meld-box${cleanTiles.length === 0 ? ' is-all-gaps' : valid ? ' is-valid' : ' is-invalid'}${locked ? ' is-locked' : ''}${dragOverTarget === gIdx ? ' is-drag-over' : ''}`}
+                className="rk-grid-row-cells"
+                style={{ '--rk-row-cols': row.cols }}
               >
-                <div className="rk-meld-tiles">
-                  {freeGroupMove && (
-                    <span
-                      className="rk-group-drag-handle"
-                      onPointerDown={(e) => {
-                        e.stopPropagation();
-                        startPointerDrag(e, {
-                          source: 'meld-group',
-                          groupIdx: gIdx,
-                          tile: leadReal,
-                          count: cleanTiles.length,
-                        });
-                      }}
-                      title="按住拖动整组牌到任意虚线方格或与其他牌组互换"
+                {Array.from({ length: row.cols }, (_, offset) => {
+                  const gIdx = row.startIdx + offset;
+                  const group = draftTable[gIdx] ?? [];
+                  if (group.length === 0) {
+                    if (!freeGroupMove && !tableLocked) {
+                      return (
+                        <div
+                          key={gIdx}
+                          className="rk-meld-box is-empty-slot is-hidden-cell"
+                          aria-hidden="true"
+                        />
+                      );
+                    }
+                    return (
+                      <div
+                        key={gIdx}
+                        data-drop-meld={gIdx}
+                        className={`rk-meld-box is-empty-slot${freeGroupMove ? ' is-grid-cell' : ' is-quiet-cell'}${dragOverTarget === gIdx ? ' is-drag-over' : ''}`}
+                        onClick={() => {
+                          if (isMyTurn && hasSelection) {
+                            placeSelectedInto(gIdx);
+                          }
+                        }}
+                      >
+                        <span className="rk-empty-slot-hint">
+                          {freeGroupMove ? `方格 #${gIdx + 1}` : '空牌位'}
+                        </span>
+                      </div>
+                    );
+                  }
+                  const cleanTiles = realTiles(group);
+                  const res =
+                    cleanTiles.length > 0 ? analyzeMeld(cleanTiles) : null;
+                  const valid = Boolean(res);
+                  const locked = !me.brokenIce && gIdx < G.table.length;
+                  const leadReal = cleanTiles[0] || group[0];
+                  return (
+                    <div
+                      key={gIdx}
+                      data-drop-meld={locked ? undefined : gIdx}
+                      className={`rk-meld-box${cleanTiles.length === 0 ? ' is-all-gaps' : valid ? ' is-valid' : ' is-invalid'}${locked ? ' is-locked' : ''}${dragOverTarget === gIdx ? ' is-drag-over' : ''}`}
                     >
-                      ⠿
-                    </span>
-                  )}
-                  {group.map((tile) =>
-                    tile._isPlaceholder ? (
-                      <span
-                        key={tile.id}
-                        className="rk-tile-gap-slot"
-                        title="已移出牌占位（可直接拖入新牌填补）"
-                      />
-                    ) : (
-                      <TileButton
-                        key={tile.id}
-                        tile={tile}
-                        inTable
-                        onPointerDown={
-                          !locked && (isMyTurn || showBuffer)
-                            ? (e) =>
-                                startPointerDrag(e, {
-                                  source: 'table',
-                                  groupIdx: gIdx,
-                                  tile,
-                                })
-                            : undefined
-                        }
-                        selected={selectedTableItem?.tile.id === tile.id}
-                        disabled={locked || (!isMyTurn && !showBuffer)}
-                        onClick={() => pickFromTable(gIdx, tile)}
-                      />
-                    ),
-                  )}
-                  {isMyTurn && hasSelection && !locked && (
-                    <button
-                      type="button"
-                      className="rk-add-here-btn"
-                      onClick={() => placeSelectedInto(gIdx)}
-                      title="放入此牌组"
-                    >
-                      +
-                    </button>
-                  )}
-                </div>
-                {cleanTiles.length > 0 &&
-                  (!valid || (!me.brokenIce && gIdx >= G.table.length)) && (
-                    <small className="rk-meld-badge">
-                      {valid ? `${res.score}分` : '未成组'}
-                    </small>
-                  )}
+                      <div className="rk-meld-tiles">
+                        {freeGroupMove && (
+                          <span
+                            className="rk-group-drag-handle"
+                            onPointerDown={(e) => {
+                              e.stopPropagation();
+                              startPointerDrag(e, {
+                                source: 'meld-group',
+                                groupIdx: gIdx,
+                                tile: leadReal,
+                                count: cleanTiles.length,
+                              });
+                            }}
+                            title="按住拖动整组牌到任意虚线方格或与其他牌组互换"
+                          >
+                            ⠿
+                          </span>
+                        )}
+                        {group.map((tile) =>
+                          tile._isPlaceholder ? (
+                            <span
+                              key={tile.id}
+                              className="rk-tile-gap-slot"
+                              title="已移出牌占位（可直接拖入新牌填补）"
+                            />
+                          ) : (
+                            <TileButton
+                              key={tile.id}
+                              tile={tile}
+                              inTable
+                              onPointerDown={
+                                !locked && (isMyTurn || showBuffer)
+                                  ? (e) =>
+                                      startPointerDrag(e, {
+                                        source: 'table',
+                                        groupIdx: gIdx,
+                                        tile,
+                                      })
+                                  : undefined
+                              }
+                              selected={selectedTableItem?.tile.id === tile.id}
+                              disabled={locked || (!isMyTurn && !showBuffer)}
+                              onClick={() => pickFromTable(gIdx, tile)}
+                            />
+                          ),
+                        )}
+                        {isMyTurn && hasSelection && !locked && (
+                          <button
+                            type="button"
+                            className="rk-add-here-btn"
+                            onClick={() => placeSelectedInto(gIdx)}
+                            title="放入此牌组"
+                          >
+                            +
+                          </button>
+                        )}
+                      </div>
+                      {cleanTiles.length > 0 &&
+                        (!valid || (!me.brokenIce && gIdx >= G.table.length)) && (
+                          <small className="rk-meld-badge">
+                            {valid ? `${res.score}分` : '未成组'}
+                          </small>
+                        )}
+                    </div>
+                  );
+                })}
               </div>
-            );
-          },
-        )}
+            </div>
+          ));
+        })()}
         {draftTable.length > 0 && showDropPad && (
           <div
             data-drop-table="new"

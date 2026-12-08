@@ -7932,3 +7932,125 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* 逐行独立列数网格 & 智能分组按钮 */
+.rk-layout-toggle.is-smart-group {
+  background: rgba(245, 158, 11, 0.2);
+  border-color: rgba(251, 191, 36, 0.55);
+  color: #fde68a;
+}
+
+.rk-felt-groups.is-grid-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  width: 100%;
+}
+
+.rk-grid-row-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.rk-row-ctrl-strip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  width: 54px;
+  flex-shrink: 0;
+  font-size: 10.5px;
+  color: rgba(253, 230, 138, 0.78);
+}
+
+.rk-row-cols-select {
+  width: 100%;
+  height: 22px;
+  padding: 0 3px;
+  border-radius: 6px;
+  border: 1px solid rgba(251, 191, 36, 0.4);
+  background: rgba(15, 23, 42, 0.75);
+  color: #fde68a;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.rk-grid-row-cells {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(var(--rk-row-cols, 4), minmax(0, 1fr));
+  gap: 7px;
+  align-items: stretch;
+}
+
+.rk-grid-row-cells .rk-meld-box {
+  width: 100%;
+  min-height: 50px;
+  padding: 4px 6px;
+  justify-content: center;
+  align-items: center;
+  box-sizing: border-box;
+}
+
+.rk-grid-row-cells .rk-meld-tiles {
+  gap: 3px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.rk-grid-row-cells .rk-meld-box.is-grid-cell {
+  border: 1.5px dashed rgba(253, 230, 138, 0.45);
+  background: rgba(15, 23, 42, 0.28);
+}
+
+.rk-grid-row-cells .rk-meld-box.is-grid-cell.is-drag-over {
+  border-color: #fbbf24;
+  background: rgba(251, 191, 36, 0.16);
+}
+
+.rk-grid-row-cells .rk-meld-box.is-quiet-cell {
+  border: 1px dashed rgba(253, 230, 138, 0.16);
+  background: transparent;
+}
+
+.rk-grid-row-cells .rk-meld-box.is-hidden-cell {
+  border-color: transparent;
+  background: transparent;
+  pointer-events: none;
+}
+
+@media (min-width: 961px) {
+  .rk-grid-row-cells .rk-tile-3d.is-table,
+  .rk-grid-row-cells .rk-tile-gap-slot {
+    width: 31px;
+    height: 43px;
+    font-size: 15px;
+  }
+}
+
+@media (max-width: 640px) {
+  .rk-grid-row-wrap {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+  }
+
+  .rk-row-ctrl-strip {
+    width: 100%;
+    flex-direction: row;
+    justify-content: space-between;
+  }
+
+  .rk-row-cols-select {
+    width: auto;
+  }
+
+  .rk-grid-row-cells {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+}
