@@ -4927,13 +4927,15 @@
   font-size: 23px;
 }
 
-/* 纵叠牌中选中某张：绝不抬高 z-index 覆盖下方牌面，改为高亮底色 + 微上移 */
+/* 纵叠牌中选中某张：严禁使用 transform/z-index/filter 以免产生 stacking context 遮挡下方牌面 */
 .gd-card.is-stacked.is-selected {
-  z-index: auto;
-  transform: translateY(-9px);
-  background: linear-gradient(180deg, #fef9c3 0%, #fde68a 100%);
-  border: 2px solid #f59e0b;
-  box-shadow: 0 0 0 1px #fde047, 0 4px 10px rgba(0, 0, 0, 0.35);
+  z-index: auto !important;
+  transform: none !important;
+  filter: none !important;
+  margin-bottom: 10px;
+  background: linear-gradient(180deg, #fef08a 0%, #fde047 100%);
+  border: 2px solid #d97706;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.7);
 }
 
 .gd-flat-hand {
