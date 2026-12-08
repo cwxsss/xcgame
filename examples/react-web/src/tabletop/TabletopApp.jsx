@@ -438,7 +438,21 @@ function Home() {
     }
   }
 
-  const allEntries = Object.entries(games);
+  const allowedGameSet = Array.isArray(accessInfo?.allowedGames)
+    ? new Set(accessInfo.allowedGames)
+    : null;
+  const allEntries = Object.entries(games).filter(
+    ([key]) => !allowedGameSet || allowedGameSet.has(key),
+  );
+
+  useEffect(() => {
+    if (allEntries.length > 0 && !allEntries.some(([k]) => k === game)) {
+      const firstKey = allEntries[0][0];
+      setGame(firstKey);
+      setCount(games[firstKey].counts[0]);
+    }
+  }, [accessInfo?.allowedGames]);
+
   const filteredEntries = allEntries.filter(([key, item]) => {
     const cat =
       item.category ?? (key === 'avalon' ? 'party' : 'strategy');

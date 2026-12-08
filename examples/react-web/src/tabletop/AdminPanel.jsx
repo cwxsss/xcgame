@@ -26,6 +26,11 @@ export function AdminPanel({ onBack }) {
 
   const [invites, setInvites] = useState([]);
   const [users, setUsers] = useState([]);
+  const [gameCatalog, setGameCatalog] = useState([]);
+  const [defaultAllowedGames, setDefaultAllowedGames] = useState(null);
+  const [editingPermTarget, setEditingPermTarget] = useState(null); // null | '__default__' | username
+  const [permSelection, setPermSelection] = useState(null); // null (全部) | string[]
+  const [savingPerm, setSavingPerm] = useState(false);
   const [loadingData, setLoadingData] = useState(false);
   const [opMessage, setOpMessage] = useState('');
 
@@ -46,6 +51,10 @@ export function AdminPanel({ onBack }) {
       const data = await res.json();
       setInvites(Array.isArray(data.invites) ? data.invites : []);
       setUsers(Array.isArray(data.users) ? data.users : []);
+      setGameCatalog(Array.isArray(data.gameCatalog) ? data.gameCatalog : []);
+      setDefaultAllowedGames(
+        Array.isArray(data.defaultAllowedGames) ? data.defaultAllowedGames : null,
+      );
     } catch {
       setOpMessage('加载后台数据失败，请刷新重试。');
     } finally {
@@ -162,6 +171,63 @@ export function AdminPanel({ onBack }) {
       body: JSON.stringify({ username: targetUser }),
     });
     if (res.ok) await fetchOverview();
+  }
+
+  function openPermEditor(target, currentGames) {
+    setEditingPermTarget(target);
+    setPermSelection(Array.isArray(currentGames) ? [...currentGames] : null);
+  }
+
+  function togglePermGame(gameId) {
+    setPermSelection((prev) => {
+      const base = Array.isArray(prev) ? prev : gameCatalog.map((g) => g.id);
+      const next = base.includes(gameId)
+        ? base.filter((id) => id !== gameId)
+        : [...base, gameId];
+      return next;
+    });
+  }
+
+  async function savePermissions() {
+    if (!editingPermTarget || savingPerm) return;
+    setSavingPerm(true);
+    setOpMessage('');
+    try {
+      const res = await fetch('/admin/users/games', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username: editingPermTarget,
+          allowedGames: permSelection,
+        }),
+      });
+      if (res.ok) {
+        setOpMessage(
+          editingPermTarget === '__default__'
+            ? '已更新默认新用户游戏权限'
+            : `已更新用户 ${editingPermTarget} 的可见游戏权限`,
+        );
+        setEditingPermTarget(null);
+        await fetchOverview();
+      } else {
+        setOpMessage('保存游戏权限失败');
+      }
+    } catch {
+      setOpMessage('保存游戏权限请求失败');
+    } finally {
+      setSavingPerm(false);
+    }
+  }
+
+  function formatAllowedSummary(allowed) {
+    if (!Array.isArray(allowed)) return '全部游戏';
+    if (allowed.length === 0) return '已禁止全部';
+    const titleMap = new Map(gameCatalog.map((g) => [g.id, g.title]));
+    const names = allowed.slice(0, 2).map((id) => titleMap.get(id) || id);
+    return allowed.length > 2
+      ? `${names.join('、')} 等 ${allowed.length} 款`
+      : `${names.join('、')} (${allowed.length})`;
   }
 
   function copyText(text, label = '已复制') {
@@ -419,6 +485,82 @@ export function AdminPanel({ onBack }) {
       </section>
 
       <section className="admin-panel">
+        <div className="admin-panel-head">
+          <h2>默认新用户可见游戏（当前：{formatAllowedSummary(defaultAllowedGames)}）</h2>
+          <button
+            type="button"
+            className="admin-mini-btn"
+            onClick={() => openPermEditor('__default__', defaultAllowedGames)}
+          >
+            修改默认权限
+          </button>
+        </div>
+
+        {editingPermTarget && (
+          <div className="admin-perm-box">
+            <div className="admin-perm-head">
+              <strong>
+                {editingPermTarget === '__default__'
+                  ? '编辑：新注册用户默认可见游戏'
+                  : `编辑用户「${editingPermTarget}」可见可玩游戏`}
+              </strong>
+              <div className="admin-ops">
+                <button
+                  type="button"
+                  className="admin-mini-btn"
+                  onClick={() => setPermSelection(null)}
+                >
+                  全部开放（不限制）
+                </button>
+                <button
+                  type="button"
+                  className="admin-mini-btn"
+                  onClick={() => setPermSelection([])}
+                >
+                  全部取消
+                </button>
+              </div>
+            </div>
+            <div className="admin-perm-grid">
+              {gameCatalog.map((g) => {
+                const checked = permSelection === null || permSelection.includes(g.id);
+                return (
+                  <label
+                    key={g.id}
+                    className={`admin-perm-chip${checked ? ' is-checked' : ''}`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => togglePermGame(g.id)}
+                    />
+                    <span>{g.title}</span>
+                  </label>
+                );
+              })}
+            </div>
+            <div className="admin-perm-actions">
+              <button
+                type="button"
+                className="admin-btn is-muted"
+                onClick={() => setEditingPermTarget(null)}
+              >
+                取消
+              </button>
+              <button
+                type="button"
+                className="admin-btn is-primary"
+                disabled={savingPerm}
+                onClick={savePermissions}
+              >
+                {savingPerm ? '保存中…' : '保存权限'}
+              </button>
+            </div>
+          </div>
+        )}
+      </section>
+
+      <section className="admin-panel">
         <h2>注册用户列表（{users.length}）</h2>
         <div className="admin-table-wrap">
           <table className="admin-table">
@@ -426,6 +568,7 @@ export function AdminPanel({ onBack }) {
               <tr>
                 <th>用户名</th>
                 <th>所用邀请码</th>
+                <th>可见可玩游戏</th>
                 <th>注册时间</th>
                 <th>最近登录</th>
                 <th>状态</th>
@@ -435,7 +578,7 @@ export function AdminPanel({ onBack }) {
             <tbody>
               {users.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="admin-empty">
+                  <td colSpan={7} className="admin-empty">
                     暂无通过邀请码注册的用户。
                   </td>
                 </tr>
@@ -448,6 +591,7 @@ export function AdminPanel({ onBack }) {
                     <td>
                       <code className="admin-code-text">{u.inviteCode}</code>
                     </td>
+                    <td>{formatAllowedSummary(u.allowedGames)}</td>
                     <td>{formatTime(u.createdAt)}</td>
                     <td>{formatTime(u.lastLoginAt)}</td>
                     <td>
@@ -455,7 +599,14 @@ export function AdminPanel({ onBack }) {
                         {u.disabled ? '已停用' : '正常'}
                       </span>
                     </td>
-                    <td>
+                    <td className="admin-ops">
+                      <button
+                        type="button"
+                        className="admin-mini-btn"
+                        onClick={() => openPermEditor(u.username, u.allowedGames)}
+                      >
+                        游戏权限
+                      </button>
                       <button
                         type="button"
                         className="admin-mini-btn is-danger"

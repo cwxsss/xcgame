@@ -16,6 +16,35 @@ const adminLifetime = 7 * 24 * 60 * 60;
 const retryWindow = 10 * 60 * 1000;
 const attemptsPerIP = 5;
 
+const GAME_CATALOG = [
+  { id: 'splendor', title: '宝石商人' },
+  { id: 'avalon', title: '阿瓦隆' },
+  { id: 'gomoku', title: '五子棋' },
+  { id: 'xiangqi', title: '中国象棋' },
+  { id: 'codenames', title: '行动代号' },
+  { id: 'love-letter', title: '情书' },
+  { id: 'rummikub', title: '拉密（以色列麻将）' },
+  { id: 'im-the-boss', title: '我是大老板' },
+  { id: 'lifeboat', title: '海浪求生' },
+  { id: 'doudizhu', title: '斗地主' },
+  { id: 'guandan', title: '掼蛋' },
+  { id: 'niuniu', title: '抢庄牛牛' },
+  { id: 'mahjong', title: '经典麻将' },
+];
+const VALID_GAME_IDS = new Set(GAME_CATALOG.map((g) => g.id));
+
+function sanitizeAllowedGames(value) {
+  if (value === null || value === undefined) return null;
+  if (!Array.isArray(value)) return null;
+  const list = [];
+  for (const item of value) {
+    if (typeof item === 'string' && VALID_GAME_IDS.has(item) && !list.includes(item)) {
+      list.push(item);
+    }
+  }
+  return list;
+}
+
 function digest(value) {
   return createHash('sha256').update(value).digest();
 }
@@ -77,16 +106,17 @@ export function registerTabletopAccess(server) {
   function loadStore() {
     try {
       if (!existsSync(storePath)) {
-        return { users: {}, invites: {} };
+        return { users: {}, invites: {}, defaultAllowedGames: null };
       }
       const parsed = JSON.parse(readFileSync(storePath, 'utf8'));
       return {
         users: parsed?.users && typeof parsed.users === 'object' ? parsed.users : {},
         invites:
           parsed?.invites && typeof parsed.invites === 'object' ? parsed.invites : {},
+        defaultAllowedGames: sanitizeAllowedGames(parsed?.defaultAllowedGames),
       };
     } catch {
-      return { users: {}, invites: {} };
+      return { users: {}, invites: {}, defaultAllowedGames: null };
     }
   }
 
@@ -195,10 +225,23 @@ export function registerTabletopAccess(server) {
     );
   }
 
+  function resolveAllowedGames(username = null) {
+    if (!username || username === adminUser) return null;
+    const user = authStore.users[username];
+    if (!user) return null;
+    if (Array.isArray(user.allowedGames)) return user.allowedGames;
+    if (Array.isArray(authStore.defaultAllowedGames)) {
+      return authStore.defaultAllowedGames;
+    }
+    return null;
+  }
+
   function grantedBody(username = null) {
+    const allowedGames = resolveAllowedGames(username);
     return {
       allowed: true,
       ...(username ? { username } : {}),
+      allowedGames,
       ...(avalonPath ? { avalonPath } : {}),
     };
   }
@@ -396,6 +439,9 @@ export function registerTabletopAccess(server) {
           passwordHash: hashUserPassword(userPassword),
           inviteCode,
           disabled: false,
+          allowedGames: Array.isArray(authStore.defaultAllowedGames)
+            ? [...authStore.defaultAllowedGames]
+            : null,
           createdAt: nowIso,
           lastLoginAt: nowIso,
         };
@@ -486,7 +532,41 @@ export function registerTabletopAccess(server) {
         const users = Object.values(authStore.users)
           .map(({ passwordHash: _h, ...rest }) => rest)
           .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
-        ctx.body = { invites, users };
+        ctx.body = {
+          invites,
+          users,
+          gameCatalog: GAME_CATALOG,
+          defaultAllowedGames: authStore.defaultAllowedGames ?? null,
+        };
+        return;
+      }
+
+      if (path === '/admin/users/games' && ctx.method === 'POST') {
+        if (origin && ctx.get('Origin') && ctx.get('Origin') !== origin)
+          ctx.throw(403);
+        await parse(ctx, () => {
+          const username =
+            typeof ctx.request.body?.username === 'string'
+              ? ctx.request.body.username.trim()
+              : '';
+          const nextGames = sanitizeAllowedGames(ctx.request.body?.allowedGames);
+          if (username === '__default__') {
+            authStore.defaultAllowedGames = nextGames;
+            saveStore();
+            ctx.body = { defaultAllowedGames: nextGames };
+            return;
+          }
+          const user = authStore.users[username];
+          if (!user) {
+            ctx.status = 404;
+            ctx.body = { message: '未找到该用户' };
+            return;
+          }
+          user.allowedGames = nextGames;
+          saveStore();
+          const { passwordHash: _h, ...safeUser } = user;
+          ctx.body = { user: safeUser };
+        });
         return;
       }
 
@@ -573,11 +653,22 @@ export function registerTabletopAccess(server) {
       ctx.throw(404);
     }
 
-    if (/^\/games(?:\/|$)/i.test(path) && !validCookie(ctx.req)) {
-      ctx.status = 401;
-      ctx.set('Cache-Control', 'no-store');
-      ctx.body = { error: 'Tabletop access required' };
-      return;
+    const gameMatch = /^\/games\/([a-z0-9-]+)(?:\/|$)/i.exec(path);
+    if (gameMatch) {
+      const entry = parseEntryCookie(ctx.req);
+      if (!entry) {
+        ctx.status = 401;
+        ctx.set('Cache-Control', 'no-store');
+        ctx.body = { error: 'Tabletop access required' };
+        return;
+      }
+      const allowedGames = resolveAllowedGames(entry.username);
+      if (Array.isArray(allowedGames) && !allowedGames.includes(gameMatch[1])) {
+        ctx.status = 403;
+        ctx.set('Cache-Control', 'no-store');
+        ctx.body = { error: '暂无该游戏的访问权限，请联系管理员' };
+        return;
+      }
     }
     await next();
   });

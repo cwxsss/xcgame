@@ -438,3 +438,52 @@
     grid-template-columns: 1fr;
   }
 }
+
+.admin-perm-box {
+  border: 1px dashed #226753;
+  border-radius: 0.75rem;
+  background: #f3f8f5;
+  padding: 0.85rem;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.admin-perm-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.admin-perm-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.admin-perm-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background: #fff;
+  color: #475569;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.admin-perm-chip.is-checked {
+  border-color: #226753;
+  background: #dcfce7;
+  color: #14532d;
+}
+
+.admin-perm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
