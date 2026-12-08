@@ -214,6 +214,22 @@ export function RummikubBoard({
   const [bufferGroups, setBufferGroups] = useState([]);
   const [freeGroupMove, setFreeGroupMove] = useState(false);
   const [tableLocked, setTableLocked] = useState(true);
+  const [gridCols, setGridCols] = useState(() => {
+    try {
+      const saved = Number(window.localStorage.getItem('rk-grid-cols'));
+      return [3, 4, 5, 6, 7, 8].includes(saved) ? saved : 4;
+    } catch {
+      return 4;
+    }
+  });
+  const updateGridCols = (cols) => {
+    setGridCols(cols);
+    try {
+      window.localStorage.setItem('rk-grid-cols', String(cols));
+    } catch {
+      // 忽略存储限制
+    }
+  };
   const [turnBannerVisible, setTurnBannerVisible] = useState(false);
   const prevMyTurnRef = useRef(false);
   const [layoutMode, setLayoutMode] = useState(() => {
@@ -1168,6 +1184,19 @@ export function RummikubBoard({
           >
             {layoutMode === 'round' ? '📋 经典' : '⭕ 圆桌'}
           </button>
+          <select
+            className="rk-cols-select"
+            value={gridCols}
+            onChange={(e) => updateGridCols(Number(e.target.value))}
+            aria-label="每行牌组数量"
+            title="自定义桌面每行显示的牌组数量（3–8 组）"
+          >
+            {[3, 4, 5, 6, 7, 8].map((n) => (
+              <option key={n} value={n}>
+                每行 {n} 组
+              </option>
+            ))}
+          </select>
           <button
             type="button"
             className="rk-layout-toggle"
@@ -1233,6 +1262,7 @@ export function RummikubBoard({
 
       <div
         className={`rk-felt-groups is-grid-layout${freeGroupMove ? ' is-grid-visible' : ''}`}
+        style={{ '--rk-grid-cols': gridCols }}
       >
         {activeDraftGroups.length === 0 && !freeGroupMove && (
           <div
@@ -1258,8 +1288,9 @@ export function RummikubBoard({
                     (acc, g, idx) => (realTiles(g).length > 0 ? idx : acc),
                     -1,
                   );
-                  const usedRows = lastUsed >= 0 ? Math.floor(lastUsed / 4) + 1 : 2;
-                  return Math.max(12, (usedRows + 1) * 4);
+                  const usedRows =
+                    lastUsed >= 0 ? Math.floor(lastUsed / gridCols) + 1 : 2;
+                  return Math.max(gridCols * 3, (usedRows + 1) * gridCols);
                 })()
               : draftTable.length,
           },

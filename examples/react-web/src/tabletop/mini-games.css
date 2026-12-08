@@ -7903,3 +7903,32 @@
     height: 43px;
   }
 }
+
+/* 动态每行牌组数选择器与网格列数变量 */
+.rk-cols-select {
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(251, 191, 36, 0.42);
+  background: rgba(15, 23, 42, 0.72);
+  color: #fde68a;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.rk-felt-groups.is-grid-layout {
+  grid-template-columns: repeat(var(--rk-grid-cols, 4), minmax(0, 1fr));
+}
+
+@media (max-width: 960px) {
+  .rk-felt-groups.is-grid-layout {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .rk-felt-groups.is-grid-layout {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
