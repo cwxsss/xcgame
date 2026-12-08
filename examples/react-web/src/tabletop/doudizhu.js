@@ -371,6 +371,129 @@ export function findAllDdzHints(hand, prevPlay) {
   return hints;
 }
 
+/**
+ * 智能划牌：从用户滑选的散乱牌中自动提取最匹配的合法牌型
+ * 优先顺序：跟牌直接匹配最优压牌 > 飞机(含翅膀) > 连对 > 顺子 > 三带 > 炸弹/王炸
+ */
+export function smartPickDdzFromSelection(selectedCards, prevPlay = null) {
+  if (!Array.isArray(selectedCards) || selectedCards.length < 3) return null;
+  if (canBeatDdz(selectedCards, prevPlay)) return null;
+
+  if (prevPlay) {
+    const hints = findAllDdzHints(selectedCards, prevPlay);
+    if (hints.length > 0) {
+      return hints[0];
+    }
+    return null;
+  }
+
+  const asc = [...selectedCards].sort((a, b) => a.rank - b.rank || a.id - b.id);
+  const byRank = new Map();
+  for (const c of asc) {
+    if (!byRank.has(c.rank)) byRank.set(c.rank, []);
+    byRank.get(c.rank).push(c);
+  }
+  const seqRanks = [...byRank.keys()].filter((r) => r >= 3 && r <= 14).sort((a, b) => a - b);
+
+  // 辅助：在候选列表里找最长连续子段
+  function findLongestRun(ranks, minCount, minLen) {
+    let best = null;
+    let cur = [];
+    for (const r of ranks) {
+      if ((byRank.get(r)?.length ?? 0) >= minCount) {
+        if (cur.length === 0 || cur[cur.length - 1] + 1 === r) {
+          cur.push(r);
+        } else {
+          if (cur.length >= minLen && (!best || cur.length > best.length)) best = [...cur];
+          cur = [r];
+        }
+      } else {
+        if (cur.length >= minLen && (!best || cur.length > best.length)) best = [...cur];
+        cur = [];
+      }
+    }
+    if (cur.length >= minLen && (!best || cur.length > best.length)) best = [...cur];
+    return best;
+  }
+
+  // 1. 飞机（>= 2 个连续三张）
+  const planeRun = findLongestRun(seqRanks, 3, 2);
+  if (planeRun) {
+    const ids = [];
+    const used = new Set();
+    for (const r of planeRun) {
+      byRank.get(r).slice(0, 3).forEach((c) => {
+        ids.push(c.id);
+        used.add(c.id);
+      });
+    }
+    const remPairs = [];
+    const remSingles = [];
+    for (const [r, arr] of byRank.entries()) {
+      if (planeRun.includes(r)) continue;
+      const avail = arr.filter((c) => !used.has(c.id));
+      if (avail.length >= 2) remPairs.push(avail.slice(0, 2));
+      avail.forEach((c) => remSingles.push(c));
+    }
+    if (remPairs.length >= planeRun.length) {
+      for (let i = 0; i < planeRun.length; i++) {
+        remPairs[i].forEach((c) => ids.push(c.id));
+      }
+      return ids;
+    }
+    if (remSingles.length >= planeRun.length) {
+      for (let i = 0; i < planeRun.length; i++) {
+        ids.push(remSingles[i].id);
+      }
+      return ids;
+    }
+    return ids;
+  }
+
+  // 2. 连对（>= 3 连对）
+  const dblRun = findLongestRun(seqRanks, 2, 3);
+  if (dblRun) {
+    const ids = [];
+    for (const r of dblRun) {
+      byRank.get(r).slice(0, 2).forEach((c) => ids.push(c.id));
+    }
+    return ids;
+  }
+
+  // 3. 顺子（>= 5 张连续单牌）
+  const strRun = findLongestRun(seqRanks, 1, 5);
+  if (strRun) {
+    return strRun.map((r) => byRank.get(r)[0].id);
+  }
+
+  // 4. 三带二 / 三带一 / 三张
+  const tripleRanks = [...byRank.keys()].filter((r) => byRank.get(r).length >= 3).sort((a, b) => a - b);
+  if (tripleRanks.length > 0) {
+    const tr = tripleRanks[0];
+    const ids = byRank.get(tr).slice(0, 3).map((c) => c.id);
+    const otherPairs = [...byRank.entries()].filter(([r, arr]) => r !== tr && arr.length >= 2);
+    if (otherPairs.length > 0) {
+      otherPairs[0][1].slice(0, 2).forEach((c) => ids.push(c.id));
+      return ids;
+    }
+    const otherSingles = asc.filter((c) => c.rank !== tr);
+    if (otherSingles.length > 0) {
+      ids.push(otherSingles[0].id);
+    }
+    return ids;
+  }
+
+  // 5. 炸弹 / 王炸
+  for (const [, arr] of byRank.entries()) {
+    if (arr.length === 4) return arr.map((c) => c.id);
+  }
+  if (byRank.has(16) && byRank.has(17)) {
+    return [byRank.get(16)[0].id, byRank.get(17)[0].id];
+  }
+
+  return null;
+}
+
 function dealRound(G, random) {
   const deck = createDeck(random);
   for (let i = 0; i < 3; i++) {
@@ -388,6 +511,7 @@ function dealRound(G, random) {
   G.bidCount = 0;
   G.landlord = null;
   G.multiplier = 1;
+  G.lastVoice = null;
   G.lastPlay = null;
   G.lastPlayCards = [];
   G.lastPlayer = null;
@@ -524,6 +648,7 @@ export const Doudizhu = {
                 p.doubleChoice = G.bots?.includes(p.id) ? 1 : null;
               }
               G.actionSeq = (G.actionSeq ?? 0) + 1;
+              G.lastVoice = `bid_${score}`;
               G.lastAction = `座位${Number(landlordId) + 1} 以 ${G.highestBid} 分成为地主，进入加倍阶段`;
               if (G.players.every((p) => p.doubleChoice != null)) {
                 G.stage = 'play';
@@ -534,6 +659,7 @@ export const Doudizhu = {
               return;
             }
             G.actionSeq = (G.actionSeq ?? 0) + 1;
+            G.lastVoice = `bid_${score}`;
             G.lastAction =
               score === 0
                 ? `座位${Number(pid) + 1} 不叫`
@@ -553,6 +679,7 @@ export const Doudizhu = {
             p.doubleChoice = factor;
             if (factor > 1) G.multiplier *= factor;
             G.actionSeq = (G.actionSeq ?? 0) + 1;
+            G.lastVoice = `double_${factor}`;
             G.lastAction = `座位${Number(pid) + 1} ${factor === 4 ? '超级加倍 ×4' : factor === 2 ? '加倍 ×2' : '不加倍'}`;
             if (G.players.every((pl) => pl.doubleChoice != null)) {
               G.stage = 'play';
@@ -594,6 +721,7 @@ export const Doudizhu = {
               G.multiplier *= 2;
             }
             G.actionSeq = (G.actionSeq ?? 0) + 1;
+            G.lastVoice = null;
             G.lastAction = `${DDZ_TYPE_LABEL[pattern.type] ?? '出牌'}`;
 
             if (player.hand.length === 0) {
@@ -633,6 +761,7 @@ export const Doudizhu = {
             G.players[Number(pid)].tableCards = [];
             G.passCount += 1;
             G.actionSeq = (G.actionSeq ?? 0) + 1;
+            G.lastVoice = null;
             G.lastAction = `座位${Number(pid) + 1} 不出`;
             if (G.passCount >= 2) {
               G.lastPlay = null;

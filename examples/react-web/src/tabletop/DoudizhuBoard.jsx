@@ -10,6 +10,7 @@ import {
   canBeatDdz,
   classifyDdzHand,
   findAllDdzHints,
+  smartPickDdzFromSelection,
 } from './doudizhu';
 import { playAudioFile, playPokerVoice, useGameBgm } from './gameAudio';
 
@@ -112,6 +113,8 @@ export function DoudizhuBoard({
   const [soundOn, setSoundOn] = useState(true);
   const [now, setNow] = useState(Date.now);
   const dragSelectModeRef = useRef(null); // 'add' | 'remove' | null
+  const dragMovedCountRef = useRef(0);
+  const swipeStateRef = useRef({ hand: [], selectedIds: new Set(), prevPlay: null, active: false });
   const hintIdxRef = useRef(0);
   const lastTickSecRef = useRef(null);
   const prevSeqRef = useRef(G.actionSeq ?? 0);
@@ -125,10 +128,25 @@ export function DoudizhuBoard({
 
   useEffect(() => {
     const endDrag = () => {
+      const wasAdding = dragSelectModeRef.current === 'add';
+      const movedCount = dragMovedCountRef.current;
       dragSelectModeRef.current = null;
+      dragMovedCountRef.current = 0;
+      if (!wasAdding || movedCount < 2) return;
+      const st = swipeStateRef.current;
+      if (!st.active || st.selectedIds.size < 3) return;
+      const selCards = st.hand.filter((c) => st.selectedIds.has(c.id));
+      const smartIds = smartPickDdzFromSelection(selCards, st.prevPlay);
+      if (smartIds && smartIds.length > 0) {
+        setSelectedIds(new Set(smartIds));
+      }
     };
     window.addEventListener('pointerup', endDrag);
-    return () => window.removeEventListener('pointerup', endDrag);
+    window.addEventListener('touchend', endDrag);
+    return () => {
+      window.removeEventListener('pointerup', endDrag);
+      window.removeEventListener('touchend', endDrag);
+    };
   }, []);
 
   const currentDeadline =
@@ -152,6 +170,11 @@ export function DoudizhuBoard({
         playAudioFile(iWon ? '/audio/poker/win.mp3' : '/audio/poker/lose.mp3', {
           volume: 0.85,
           onFallback: () => playDdzSound('win'),
+        });
+      } else if (G.lastVoice) {
+        playAudioFile(`/audio/poker/Female/${G.lastVoice}.mp3`, {
+          volume: 0.9,
+          onFallback: () => playDdzSound('play'),
         });
       } else if (G.lastAction?.includes('不出')) {
         playPokerVoice({
@@ -177,7 +200,7 @@ export function DoudizhuBoard({
       }
     }
     prevSeqRef.current = seq;
-  }, [G.actionSeq, G.winners, G.lastPlay, G.lastAction, soundOn, myId]);
+  }, [G.actionSeq, G.winners, G.lastVoice, G.lastPlay, G.lastAction, soundOn, myId]);
 
   const counterData = useMemo(() => {
     const myCounts = new Map();
@@ -291,6 +314,12 @@ export function DoudizhuBoard({
   const activePrevPlay = G.lastPlayer === myId ? null : G.lastPlay;
   const selectedCards = me.hand.filter((c) => selectedIds.has(c.id));
   const selectedPattern = classifyDdzHand(selectedCards);
+  swipeStateRef.current = {
+    hand: me.hand ?? [],
+    selectedIds,
+    prevPlay: activePrevPlay,
+    active: Boolean(isMyTurn && G.stage === 'play'),
+  };
   const canPlaySelected =
     isMyTurn && G.stage === 'play' && canBeatDdz(selectedCards, activePrevPlay);
   const canPass = isMyTurn && G.stage === 'play' && Boolean(activePrevPlay);
@@ -596,7 +625,10 @@ export function DoudizhuBoard({
             const cardBtn = el?.closest?.('[data-ddz-card-id]');
             if (cardBtn) {
               const cid = Number(cardBtn.dataset.ddzCardId);
-              if (cid) toggleCard(cid, dragSelectModeRef.current);
+              if (cid) {
+                dragMovedCountRef.current += 1;
+                toggleCard(cid, dragSelectModeRef.current);
+              }
             }
           }}
         >
@@ -611,10 +643,12 @@ export function DoudizhuBoard({
                 if (!isMyTurn || G.stage !== 'play') return;
                 const mode = selectedIds.has(c.id) ? 'remove' : 'add';
                 dragSelectModeRef.current = mode;
+                dragMovedCountRef.current = 1;
                 toggleCard(c.id, mode);
               }}
               onPointerEnter={() => {
                 if (dragSelectModeRef.current) {
+                  dragMovedCountRef.current += 1;
                   toggleCard(c.id, dragSelectModeRef.current);
                 }
               }}
