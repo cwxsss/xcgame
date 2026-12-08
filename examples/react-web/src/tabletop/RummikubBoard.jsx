@@ -92,6 +92,52 @@ function syncCompactHand(prevTiles, hand) {
   return next;
 }
 
+function mergeTableKeepingOrder(prevDraft, serverTable) {
+  if (!Array.isArray(serverTable) || serverTable.length === 0) return [];
+  if (!Array.isArray(prevDraft) || prevDraft.length === 0) return serverTable;
+
+  // 为服务端每个牌组建立签名和 ID 集合，优先按玩家本地调整后的位置顺序保留
+  const remaining = serverTable.map((group, idx) => ({
+    idx,
+    group,
+    sig: group.map((t) => t.id).sort().join(','),
+    idSet: new Set(group.map((t) => t.id)),
+  }));
+  const used = new Set();
+  const ordered = [];
+
+  // 第一轮：精确匹配同签名牌组，完全保持玩家排好的位置
+  for (const oldGroup of prevDraft) {
+    if (!oldGroup || oldGroup.length === 0) continue;
+    const oldSig = oldGroup.map((t) => t.id).sort().join(',');
+    const match = remaining.find((item) => !used.has(item.idx) && item.sig === oldSig);
+    if (match) {
+      ordered.push(match.group);
+      used.add(match.idx);
+    } else {
+      // 第二轮兜底：若该组牌被添减过 1 张，按最大交集保留在原槽位
+      const oldIds = oldGroup.map((t) => t.id);
+      const partial = remaining.find(
+        (item) =>
+          !used.has(item.idx) &&
+          oldIds.filter((id) => item.idSet.has(id)).length >= Math.min(2, oldIds.length),
+      );
+      if (partial) {
+        ordered.push(partial.group);
+        used.add(partial.idx);
+      }
+    }
+  }
+
+  // 新出现的牌组追加到末尾
+  for (const item of remaining) {
+    if (!used.has(item.idx)) {
+      ordered.push(item.group);
+    }
+  }
+  return ordered;
+}
+
 export function RummikubBoard({
   G,
   ctx,
@@ -181,7 +227,7 @@ export function RummikubBoard({
 
   useEffect(() => {
     const nextTable = G.table ?? [];
-    setDraftTable(nextTable);
+    setDraftTable((prevDraft) => mergeTableKeepingOrder(prevDraft, nextTable));
     const baseHand = me?.hand ?? [];
     const handMap = new Map(baseHand.map((t) => [t.id, t]));
     const tableTileIds = new Set(nextTable.flat().map((t) => t.id));
@@ -1154,24 +1200,24 @@ export function RummikubBoard({
               data-drop-meld={locked ? undefined : gIdx}
               className={`rk-meld-box${valid ? ' is-valid' : ' is-invalid'}${locked ? ' is-locked' : ''}${dragOverTarget === gIdx ? ' is-drag-over' : ''}`}
             >
-              {freeGroupMove && (
-                <span
-                  className="rk-group-drag-handle"
-                  onPointerDown={(e) => {
-                    e.stopPropagation();
-                    startPointerDrag(e, {
-                      source: 'meld-group',
-                      groupIdx: gIdx,
-                      tile: group[0],
-                      count: group.length,
-                    });
-                  }}
-                  title="按住拖动整组牌与其他牌组或空位互换位置"
-                >
-                  ⠿
-                </span>
-              )}
               <div className="rk-meld-tiles">
+                {freeGroupMove && (
+                  <span
+                    className="rk-group-drag-handle"
+                    onPointerDown={(e) => {
+                      e.stopPropagation();
+                      startPointerDrag(e, {
+                        source: 'meld-group',
+                        groupIdx: gIdx,
+                        tile: group[0],
+                        count: group.length,
+                      });
+                    }}
+                    title="按住拖动整组牌与其他牌组或空位互换位置"
+                  >
+                    ⠿
+                  </span>
+                )}
                 {group.map((tile) => (
                   <TileButton
                     key={tile.id}
