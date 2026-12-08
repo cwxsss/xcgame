@@ -7,8 +7,39 @@ import './tabletop.css';
 import './splendor-mobile.css';
 import './splendor-desktop.css';
 
-const turnCueUrl = '/audio/common/your-turn.mp3';
+const TURN_VOICE_OPTIONS = [
+  { id: 'xiaoxiao', label: '温婉女声', url: '/audio/common/your-turn.mp3' },
+  { id: 'xiaoyi', label: '甜美女声', url: '/audio/common/your-turn-xiaoyi.mp3' },
+  { id: 'chime', label: '风铃女声', url: '/audio/common/your-turn-chime.mp3', chime: true },
+  { id: 'tw', label: '台湾女声', url: '/audio/common/your-turn-tw.mp3' },
+  { id: 'male', label: '沉稳男声', url: '/audio/common/your-turn-male.mp3' },
+];
 const hurryCueUrl = '/audio/common/hurry-up.mp3';
+
+function playWindChimePing() {
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if (!AudioCtx) return;
+  try {
+    const ctx = new AudioCtx();
+    const now = ctx.currentTime;
+    [1318.5, 1760].forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + idx * 0.09);
+      gain.gain.setValueAtTime(0.001, now + idx * 0.09);
+      gain.gain.exponentialRampToValueAtTime(0.06, now + idx * 0.09 + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 0.24);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + idx * 0.09);
+      osc.stop(now + idx * 0.09 + 0.26);
+    });
+    window.setTimeout(() => ctx.close().catch(() => {}), 450);
+  } catch {
+    // 忽略音频异常
+  }
+}
 
 function drawFaviconWithBadge(withDot) {
   try {
@@ -281,6 +312,17 @@ export function SplendorBoard({
       return true;
     }
   });
+  const [turnVoice, setTurnVoice] = useState(() => {
+    try {
+      const saved = window.localStorage.getItem('splendor_turn_voice');
+      return TURN_VOICE_OPTIONS.some((o) => o.id === saved) ? saved : 'xiaoxiao';
+    } catch {
+      return 'xiaoxiao';
+    }
+  });
+  const activeVoiceOption =
+    TURN_VOICE_OPTIONS.find((o) => o.id === turnVoice) ?? TURN_VOICE_OPTIONS[0];
+  const turnCueUrl = activeVoiceOption.url;
   const turnCue = useRef(null);
   const hurryCue = useRef(null);
   const lastAnnouncedTurn = useRef(null);
@@ -301,6 +343,27 @@ export function SplendorBoard({
       }
       return next;
     });
+  }
+
+  function changeTurnVoice(nextId) {
+    const opt = TURN_VOICE_OPTIONS.find((o) => o.id === nextId);
+    if (!opt) return;
+    setTurnVoice(opt.id);
+    try {
+      window.localStorage.setItem('splendor_turn_voice', opt.id);
+    } catch {
+      // 忽略本地存储异常
+    }
+    if (!soundEnabled) return;
+    if (opt.chime) playWindChimePing();
+    window.setTimeout(() => {
+      try {
+        const preview = new Audio(opt.url);
+        preview.play().catch(() => {});
+      } catch {
+        // 忽略试听异常
+      }
+    }, opt.chime ? 120 : 0);
   }
   const { players, pending, started } = G;
   const me = players[Number(playerID)];
@@ -428,6 +491,7 @@ export function SplendorBoard({
       if (!active || playing) return;
       playing = true;
       try {
+        if (activeVoiceOption.chime) playWindChimePing();
         audio.currentTime = 0;
         await audio.play();
         if (!active) return;
@@ -677,6 +741,8 @@ export function SplendorBoard({
         matchData={effectiveMatchData}
         soundEnabled={soundEnabled}
         onToggleSound={toggleSound}
+        turnVoice={turnVoice}
+        onChangeTurnVoice={changeTurnVoice}
       />
       {ctx.gameover && !showResults && (
         <div className="splendor-result-reopen">
@@ -1168,6 +1234,8 @@ function MobileLobby({
   matchData,
   soundEnabled,
   onToggleSound,
+  turnVoice,
+  onChangeTurnVoice,
 }) {
   const [editingName, setEditingName] = useState(false);
   const [draftName, setDraftName] = useState('');
@@ -1511,6 +1579,8 @@ function SplendorTable({
   matchData,
   soundEnabled,
   onToggleSound,
+  turnVoice,
+  onChangeTurnVoice,
 }) {
   const [selected, setSelected] = useState(null);
   const [expandedPlayer, setExpandedPlayer] = useState(null);
@@ -1823,6 +1893,19 @@ function SplendorTable({
         >
           {soundEnabled ? '🔊' : '🔇'}
         </button>
+        <select
+          className="splendor-voice-select"
+          value={turnVoice}
+          onChange={(e) => onChangeTurnVoice?.(e.target.value)}
+          title="选择回合语音音色（切换可试听）"
+          aria-label="回合语音音色"
+        >
+          {TURN_VOICE_OPTIONS.map((opt) => (
+            <option key={opt.id} value={opt.id}>
+              {opt.label}
+            </option>
+          ))}
+        </select>
         {G.finalRound && !ctx.gameover && (
           <span className="is-warn">最后一轮</span>
         )}

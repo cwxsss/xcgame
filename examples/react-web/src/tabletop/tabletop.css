@@ -661,3 +661,26 @@
 .splendor-turn-progress__fill.is-danger {
   background: linear-gradient(90deg, #dc2626, #f87171);
 }
+
+.splendor-voice-select {
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(251, 191, 36, 0.36);
+  background: rgba(15, 23, 42, 0.72);
+  color: #fde68a;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  outline: none;
+}
+
+.splendor-voice-select:hover,
+.splendor-voice-select:focus-visible {
+  border-color: rgba(251, 191, 36, 0.85);
+}
+
+.splendor-voice-select option {
+  background: #0f172a;
+  color: #f8fafc;
+}
