@@ -570,3 +570,94 @@
   font-size: 0.7rem;
   white-space: nowrap;
 }
+
+/* =========================================================
+   宝石商人：回合强提醒（流光边框 + 瞬态横幅 + 倒计时进度条）
+   ========================================================= */
+.splendor-board {
+  position: relative;
+  transition: box-shadow 0.25s ease;
+}
+
+.splendor-board.is-my-turn {
+  box-shadow:
+    inset 0 0 0 2px rgba(251, 191, 36, 0.72),
+    0 0 26px rgba(251, 191, 36, 0.28);
+  animation: splendor-turn-glow 2.2s ease-in-out infinite;
+}
+
+@keyframes splendor-turn-glow {
+  0%,
+  100% {
+    box-shadow:
+      inset 0 0 0 2px rgba(251, 191, 36, 0.52),
+      0 0 18px rgba(251, 191, 36, 0.2);
+  }
+  50% {
+    box-shadow:
+      inset 0 0 0 3px rgba(253, 224, 71, 0.92),
+      0 0 34px rgba(251, 191, 36, 0.48);
+  }
+}
+
+.splendor-turn-toast {
+  position: fixed;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 90;
+  pointer-events: none;
+  padding: 9px 22px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(180, 83, 9, 0.95), rgba(217, 119, 6, 0.95));
+  border: 1.5px solid #fde047;
+  color: #fffbeb;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  animation: splendor-toast-pop 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes splendor-toast-pop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -10px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
+.splendor-turn-progress {
+  position: sticky;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  width: 100%;
+  background: rgba(15, 23, 42, 0.45);
+  border-radius: 999px;
+  overflow: hidden;
+  z-index: 40;
+  margin-bottom: 4px;
+}
+
+.splendor-turn-progress__fill {
+  height: 100%;
+  transition: width 0.2s linear, background-color 0.25s ease;
+  border-radius: 999px;
+}
+
+.splendor-turn-progress__fill.is-ok {
+  background: linear-gradient(90deg, #10b981, #34d399);
+}
+
+.splendor-turn-progress__fill.is-warn {
+  background: linear-gradient(90deg, #f59e0b, #fbbf24);
+}
+
+.splendor-turn-progress__fill.is-danger {
+  background: linear-gradient(90deg, #dc2626, #f87171);
+}

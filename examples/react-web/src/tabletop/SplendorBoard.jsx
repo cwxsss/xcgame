@@ -7,7 +7,39 @@ import './tabletop.css';
 import './splendor-mobile.css';
 import './splendor-desktop.css';
 
-const turnCueUrl = new URL('./splendor-turn.wav', import.meta.url).href;
+const turnCueUrl = '/audio/common/your-turn.mp3';
+const hurryCueUrl = '/audio/common/hurry-up.mp3';
+
+function drawFaviconWithBadge(withDot) {
+  try {
+    const canvas = document.createElement('canvas');
+    canvas.width = 32;
+    canvas.height = 32;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    ctx.fillStyle = '#0f766e';
+    ctx.beginPath();
+    ctx.arc(16, 16, 14, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#fde047';
+    ctx.font = 'bold 16px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('◆', 16, 17);
+    if (withDot) {
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.arc(25, 7, 6.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+    }
+    return canvas.toDataURL('image/png');
+  } catch {
+    return null;
+  }
+}
 
 const colorName = {
   white: '白钻',
@@ -250,10 +282,14 @@ export function SplendorBoard({
     }
   });
   const turnCue = useRef(null);
+  const hurryCue = useRef(null);
   const lastAnnouncedTurn = useRef(null);
+  const lastBannerTurnRef = useRef(null);
   const prevNobleCountRef = useRef(null);
   const prevLogIdRef = useRef(null);
   const lastTickSecRef = useRef(null);
+  const [turnBannerVisible, setTurnBannerVisible] = useState(false);
+  const [turnProgress, setTurnProgress] = useState(null);
 
   function toggleSound() {
     setSoundEnabled((prev) => {
@@ -414,16 +450,46 @@ export function SplendorBoard({
   }, [ownTurn, soundEnabled]);
 
   useEffect(() => {
+    if (ownTurn === null) {
+      setTurnBannerVisible(false);
+      return undefined;
+    }
+    if (lastBannerTurnRef.current !== ownTurn) {
+      lastBannerTurnRef.current = ownTurn;
+      setTurnBannerVisible(true);
+      try {
+        navigator.vibrate?.([120, 60, 120]);
+      } catch {
+        // 忽略震动异常
+      }
+      const hideTimer = window.setTimeout(() => setTurnBannerVisible(false), 2000);
+      return () => window.clearTimeout(hideTimer);
+    }
+    return undefined;
+  }, [ownTurn]);
+
+  useEffect(() => {
     if (ownTurn === null) return undefined;
     const baseTitle = document.title.replace(/^【轮到你了】/, '');
+    let link = document.querySelector("link[rel~='icon']");
+    const prevHref = link?.getAttribute('href') || '';
+    if (!link) {
+      link = document.createElement('link');
+      link.rel = 'icon';
+      document.head.appendChild(link);
+    }
+    const badgeHref = drawFaviconWithBadge(true);
     let toggle = false;
     const syncTitle = () => {
       if (!document.hidden) {
         document.title = baseTitle;
+        if (prevHref) link.setAttribute('href', prevHref);
+        else link.removeAttribute('href');
         return;
       }
       toggle = !toggle;
       document.title = toggle ? `【轮到你了】${baseTitle}` : baseTitle;
+      if (badgeHref) link.setAttribute('href', badgeHref);
     };
     const timer = window.setInterval(syncTitle, 900);
     document.addEventListener('visibilitychange', syncTitle);
@@ -431,6 +497,8 @@ export function SplendorBoard({
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', syncTitle);
       document.title = baseTitle;
+      if (prevHref) link.setAttribute('href', prevHref);
+      else link.removeAttribute('href');
     };
   }, [ownTurn]);
 
@@ -472,26 +540,44 @@ export function SplendorBoard({
       : null;
 
   useEffect(() => {
-    if (!soundEnabled || !myActiveDeadline) {
+    if (!myActiveDeadline) {
       lastTickSecRef.current = null;
+      setTurnProgress(null);
       return undefined;
     }
+    const totalMs = Math.max(1000, (G.actionSeconds || 60) * 1000);
     const checkTick = () => {
       const remMs = myActiveDeadline - Date.now();
       if (remMs <= 0) {
         lastTickSecRef.current = null;
+        setTurnProgress({ pct: 0, level: 'danger' });
         return;
       }
+      const pct = Math.max(0, Math.min(100, (remMs / totalMs) * 100));
       const sec = Math.ceil(remMs / 1000);
+      const level = sec <= 5 || pct <= 20 ? 'danger' : pct <= 50 ? 'warn' : 'ok';
+      setTurnProgress({ pct, level });
       if (sec >= 1 && sec <= 5 && lastTickSecRef.current !== sec) {
         lastTickSecRef.current = sec;
-        playSoftSound(sec === 1 ? 'tickFinal' : 'tick');
+        if (sec === 5) {
+          try {
+            navigator.vibrate?.(180);
+          } catch {
+            // 忽略震动异常
+          }
+          if (soundEnabled && hurryCue.current) {
+            hurryCue.current.currentTime = 0;
+            hurryCue.current.play().catch(() => playSoftSound('tick'));
+          }
+        } else if (soundEnabled) {
+          playSoftSound(sec === 1 ? 'tickFinal' : 'tick');
+        }
       }
     };
     checkTick();
     const timer = window.setInterval(checkTick, 200);
     return () => window.clearInterval(timer);
-  }, [soundEnabled, myActiveDeadline]);
+  }, [soundEnabled, myActiveDeadline, G.actionSeconds]);
 
   function addGem(color) {
     if (!COLORS.includes(color)) {
@@ -532,8 +618,22 @@ export function SplendorBoard({
   }
 
   return (
-    <div className="tabletop-shell splendor-board">
+    <div className={`tabletop-shell splendor-board${ownTurn !== null ? ' is-my-turn' : ''}`}>
       <audio ref={turnCue} src={turnCueUrl} preload="auto" />
+      <audio ref={hurryCue} src={hurryCueUrl} preload="auto" />
+      {turnBannerVisible && (
+        <div className="splendor-turn-toast" role="status" aria-live="polite">
+          ✨ 轮到你行动了
+        </div>
+      )}
+      {turnProgress && (
+        <div className="splendor-turn-progress" aria-hidden="true">
+          <div
+            className={`splendor-turn-progress__fill is-${turnProgress.level}`}
+            style={{ width: `${turnProgress.pct}%` }}
+          />
+        </div>
+      )}
       <SplendorTable
         G={G}
         ctx={ctx}
