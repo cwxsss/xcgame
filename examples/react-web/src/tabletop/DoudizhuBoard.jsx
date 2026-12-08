@@ -108,7 +108,7 @@ export function DoudizhuBoard({
   const myId = String(playerID);
   const me = G.players[Number(myId)];
   const [selectedIds, setSelectedIds] = useState(() => new Set());
-  const [showCounter, setShowCounter] = useState(true);
+  const [showCounter, setShowCounter] = useState(false);
   const [soundOn, setSoundOn] = useState(true);
   const [now, setNow] = useState(Date.now);
   const dragSelectModeRef = useRef(null); // 'add' | 'remove' | null
@@ -199,6 +199,41 @@ export function DoudizhuBoard({
     });
   }, [me?.hand, G.playedCards]);
 
+  const isMyTurn =
+    Boolean(G.started) &&
+    !ctx.gameover &&
+    isActive &&
+    isConnected &&
+    (G.stage === 'double'
+      ? me?.doubleChoice == null
+      : String(ctx.currentPlayer) === myId);
+
+  const mySec =
+    G.started && !ctx.gameover && G.actionDeadlines?.[myId] != null
+      ? Math.min(
+          G.actionSeconds ?? 60,
+          Math.max(0, Math.ceil((G.actionDeadlines[myId] - now) / 1000)),
+        )
+      : null;
+
+  useEffect(() => {
+    if (!G.started || !soundOn || !isMyTurn || mySec == null || mySec <= 0) {
+      lastTickSecRef.current = null;
+      return;
+    }
+    if (mySec >= 1 && mySec <= 5 && lastTickSecRef.current !== mySec) {
+      lastTickSecRef.current = mySec;
+      if (mySec === 1) {
+        playAudioFile('/audio/poker/warning.mp3', {
+          volume: 0.72,
+          onFallback: () => playDdzSound('tickFinal'),
+        });
+      } else {
+        playDdzSound('tick');
+      }
+    }
+  }, [G.started, soundOn, isMyTurn, mySec]);
+
   if (!G.started) {
     const curStep = G.actionSeconds ?? 60;
     return (
@@ -253,13 +288,6 @@ export function DoudizhuBoard({
   const leftPlayer = G.players[(myIdx + 2) % 3];
   const rightPlayer = G.players[(myIdx + 1) % 3];
 
-  const isMyTurn =
-    !ctx.gameover &&
-    isActive &&
-    isConnected &&
-    (G.stage === 'double'
-      ? me.doubleChoice == null
-      : String(ctx.currentPlayer) === myId);
   const activePrevPlay = G.lastPlayer === myId ? null : G.lastPlay;
   const selectedCards = me.hand.filter((c) => selectedIds.has(c.id));
   const selectedPattern = classifyDdzHand(selectedCards);
@@ -346,32 +374,6 @@ export function DoudizhuBoard({
     );
   }
 
-  const mySec =
-    !ctx.gameover && G.actionDeadlines?.[myId] != null
-      ? Math.min(
-          G.actionSeconds ?? 60,
-          Math.max(0, Math.ceil((G.actionDeadlines[myId] - now) / 1000)),
-        )
-      : null;
-
-  useEffect(() => {
-    if (!soundOn || !isMyTurn || mySec == null || mySec <= 0) {
-      lastTickSecRef.current = null;
-      return;
-    }
-    if (mySec >= 1 && mySec <= 5 && lastTickSecRef.current !== mySec) {
-      lastTickSecRef.current = mySec;
-      if (mySec === 1) {
-        playAudioFile('/audio/poker/warning.mp3', {
-          volume: 0.72,
-          onFallback: () => playDdzSound('tickFinal'),
-        });
-      } else {
-        playDdzSound('tick');
-      }
-    }
-  }, [soundOn, isMyTurn, mySec]);
-
   return (
     <div className="mg-board-wrap ddz-arena">
       <div className="mg-status-bar">
@@ -454,19 +456,17 @@ export function DoudizhuBoard({
           )}
           <div className="ddz-stage-status">{G.lastAction}</div>
 
-          {me.passed ? (
-            <div className="ddz-my-desk">
+          <div className="ddz-my-desk">
+            {me.passed ? (
               <span className="ddz-pass-bubble">不出</span>
-            </div>
-          ) : me.tableCards?.length > 0 ? (
-            <div className="ddz-my-desk">
+            ) : me.tableCards?.length > 0 ? (
               <div className="ddz-mini-fan">
                 {me.tableCards.map((c) => (
                   <RealisticPokerCard key={c.id} card={c} mini disabled />
                 ))}
               </div>
-            </div>
-          ) : null}
+            ) : null}
+          </div>
         </div>
       </section>
 
