@@ -737,3 +737,13 @@
     max-width: 60px;
   }
 }
+
+/* 手机横屏下缩小语音收起球，避免遮挡右下角操作区 */
+@media (max-height: 500px) and (orientation: landscape) {
+  .voice-panel.is-collapsed {
+    inset-block-end: max(8px, env(safe-area-inset-bottom));
+    inset-inline-end: max(8px, env(safe-area-inset-right));
+    transform: scale(0.86);
+    transform-origin: bottom right;
+  }
+}

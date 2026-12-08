@@ -1636,3 +1636,139 @@ a,
     font-size: 0.68rem !important;
   }
 }
+
+/* ============================================================================
+ * 手机端深度体验优化：紧凑大厅、横屏超薄顶栏、弹窗与语音防遮挡
+ * ============================================================================ */
+@media (max-width: 620px) {
+  .tt-hero {
+    padding: 12px 14px;
+    margin: 6px 0 10px;
+    border-radius: 14px;
+    gap: 8px;
+  }
+
+  .tt-hero h1 {
+    font-size: 1.32rem;
+    line-height: 1.2;
+  }
+
+  .tt-hero p {
+    font-size: 0.78rem;
+    line-height: 1.45;
+  }
+
+  .tt-hero-jump {
+    width: 100%;
+    padding: 8px 12px;
+    font-size: 0.82rem;
+  }
+
+  .tt-games {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .tt-game {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 8px;
+    gap: 6px;
+    border-radius: 12px;
+  }
+
+  .tt-game-art {
+    width: 100%;
+    height: 54px;
+    border-radius: 9px;
+  }
+
+  .tt-game-info strong {
+    font-size: 0.92rem;
+  }
+
+  .tt-game-desc {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-size: 0.72rem;
+    line-height: 1.35;
+  }
+
+  .tt-dock {
+    padding: 12px;
+    border-radius: 14px;
+  }
+
+  /* 进房后底部留出语音悬浮球安全空间，防止遮挡最下方操作按钮 */
+  .tt-site:has(.tt-site-header.is-in-room) .tt-main {
+    padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .splendor-mobile-dialog,
+  .tt-recovery-dialog,
+  .tt-room-menu-dialog {
+    width: min(94vw, 420px) !important;
+    max-height: 86dvh;
+    overflow-y: auto;
+    padding: 14px !important;
+  }
+
+  .tt-invite-popover {
+    width: min(94vw, 420px);
+    padding: 12px;
+  }
+}
+
+/* 手机横屏：顶栏压缩为超薄单行条，释放垂直牌桌视野 */
+@media (max-height: 500px) and (orientation: landscape) {
+  .tt-site-header {
+    display: grid !important;
+    grid-template-columns: auto 1fr auto;
+    grid-template-rows: auto;
+    min-height: 38px;
+    padding: 3px max(10px, env(safe-area-inset-left, 0px)) 3px
+      max(10px, env(safe-area-inset-right, 0px));
+    gap: 8px;
+  }
+
+  .tt-header-left {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .tt-header-center {
+    grid-column: 2;
+    grid-row: 1;
+    justify-content: center;
+  }
+
+  .tt-header-right {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .tt-brand-back-hint {
+    display: none;
+  }
+
+  .tt-brand-logo {
+    width: 22px;
+    height: 22px;
+  }
+
+  .tt-brand-name {
+    font-size: 0.86rem;
+  }
+
+  .tt-header-room-pill {
+    width: auto;
+    padding: 2px 10px;
+  }
+
+  .tt-site:has(.tt-site-header.is-in-room) .tt-main {
+    padding-top: 4px;
+    padding-bottom: max(10px, env(safe-area-inset-bottom, 0px));
+  }
+}
