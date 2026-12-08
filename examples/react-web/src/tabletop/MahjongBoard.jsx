@@ -141,6 +141,7 @@ export function MahjongBoard({
   const [soundOn, setSoundOn] = useState(true);
   const [now, setNow] = useState(Date.now);
   const prevSeqRef = useRef(G.actionSeq ?? 0);
+  const prevDiscardSeqRef = useRef(G.discardSeq ?? 0);
   const lastTickRef = useRef(null);
 
   useGameBgm('/audio/mahjong/bg.mp3', soundOn && G.started && !ctx.gameover);
@@ -150,16 +151,27 @@ export function MahjongBoard({
   }, [ctx.turn, G.stage, G.started]);
 
   useEffect(() => {
+    const dseq = G.discardSeq ?? 0;
+    if (dseq > prevDiscardSeqRef.current && soundOn && G.lastDiscardTile) {
+      playMahjongVoice({
+        kind: 'discard',
+        tile: G.lastDiscardTile,
+        onFallback: () => playMjSound('discard'),
+      });
+    }
+    prevDiscardSeqRef.current = dseq;
+  }, [G.discardSeq, G.lastDiscardTile, soundOn]);
+
+  useEffect(() => {
     const seq = G.actionSeq ?? 0;
-    if (seq > prevSeqRef.current && soundOn && G.lastSoundKind) {
+    if (seq > prevSeqRef.current && soundOn && G.lastSoundKind && G.lastSoundKind !== 'discard') {
       playMahjongVoice({
         kind: G.lastSoundKind,
-        tile: G.lastDiscard?.tile,
         onFallback: () => playMjSound(G.lastSoundKind),
       });
     }
     prevSeqRef.current = seq;
-  }, [G.actionSeq, G.lastSoundKind, G.lastDiscard?.tile, soundOn]);
+  }, [G.actionSeq, G.lastSoundKind, soundOn]);
 
   const endsAt = G.actionClock?.endsAt ?? null;
   useEffect(() => {
@@ -221,24 +233,39 @@ export function MahjongBoard({
     return list;
   }, [isMyPlayTurn, me?.hand, me?.melds]);
 
+  const rules = G.rules ?? {
+    allowChi: true,
+    allowDianpao: true,
+    withHonors: true,
+    baseScore: 1,
+  };
+
   // 听牌提示：手牌 3n+1 直接听，或手牌 3n+2 且选中一张牌时计算打出该牌后的听牌
   const tingPreview = useMemo(() => {
     if (!me?.hand) return [];
+    const withHonors = rules.withHonors ?? true;
     if (me.hand.length % 3 === 1) {
-      return getWaitingTiles(me.hand, me.melds);
+      return getWaitingTiles(me.hand, me.melds, withHonors);
     }
     if (me.hand.length % 3 === 2 && selectedTileId) {
       const afterDiscard = me.hand.filter((t) => t.id !== selectedTileId);
-      return getWaitingTiles(afterDiscard, me.melds);
+      return getWaitingTiles(afterDiscard, me.melds, withHonors);
     }
     return [];
-  }, [me?.hand, me?.melds, selectedTileId]);
+  }, [me?.hand, me?.melds, selectedTileId, rules.withHonors]);
 
   if (!G.started) {
+    const canEdit = myId === '0' && isConnected;
+    const ruleDesc = [
+      rules.withHonors ? '136张含字牌' : '108张无字牌',
+      rules.allowChi ? '可吃牌' : '禁吃牌',
+      rules.allowDianpao ? '可点炮/自摸' : '仅自摸',
+      `底分×${rules.baseScore ?? 1}`,
+    ].join(' · ');
     return (
       <SharedGameLobby
         title="经典四人麻将"
-        subtitle="136 张标准麻将 · 吃/碰/杠/胡 + 听牌提示"
+        subtitle={`${ruleDesc} + 听牌提示`}
         symbol="🀅"
         G={G}
         ctx={ctx}
@@ -264,10 +291,87 @@ export function MahjongBoard({
                   key={opt.val}
                   type="button"
                   className={G.actionSeconds === opt.val ? 'is-active' : ''}
-                  disabled={myId !== '0' || !isConnected}
+                  disabled={!canEdit}
                   onClick={() => moves.setStepSeconds?.(opt.val)}
                 >
                   {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="xq-lobby-time-row">
+            <span>吃牌规则</span>
+            <div className="xq-time-pills">
+              {[
+                { val: true, label: '允许吃牌' },
+                { val: false, label: '禁吃（仅碰杠胡）' },
+              ].map((opt) => (
+                <button
+                  key={String(opt.val)}
+                  type="button"
+                  className={rules.allowChi === opt.val ? 'is-active' : ''}
+                  disabled={!canEdit}
+                  onClick={() => moves.setRules?.({ allowChi: opt.val })}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="xq-lobby-time-row">
+            <span>胡牌方式</span>
+            <div className="xq-time-pills">
+              {[
+                { val: true, label: '可点炮 + 自摸' },
+                { val: false, label: '仅限自摸' },
+              ].map((opt) => (
+                <button
+                  key={String(opt.val)}
+                  type="button"
+                  className={rules.allowDianpao === opt.val ? 'is-active' : ''}
+                  disabled={!canEdit}
+                  onClick={() => moves.setRules?.({ allowDianpao: opt.val })}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="xq-lobby-time-row">
+            <span>牌库张数</span>
+            <div className="xq-time-pills">
+              {[
+                { val: true, label: '136张（含字牌）' },
+                { val: false, label: '108张（无字牌）' },
+              ].map((opt) => (
+                <button
+                  key={String(opt.val)}
+                  type="button"
+                  className={rules.withHonors === opt.val ? 'is-active' : ''}
+                  disabled={!canEdit}
+                  onClick={() => moves.setRules?.({ withHonors: opt.val })}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="xq-lobby-time-row">
+            <span>底分倍率</span>
+            <div className="xq-time-pills">
+              {[1, 2, 5].map((val) => (
+                <button
+                  key={val}
+                  type="button"
+                  className={rules.baseScore === val ? 'is-active' : ''}
+                  disabled={!canEdit}
+                  onClick={() => moves.setRules?.({ baseScore: val })}
+                >
+                  {val}倍底分
                 </button>
               ))}
             </div>
@@ -364,7 +468,9 @@ export function MahjongBoard({
       <div className="gd-top-bar mj-top-hud">
         <div className="gd-level-pills">
           <span className="gd-round-badge">
-            经典麻将 · 余牌山 <b>{G.wallCount}</b> 张
+            {rules.withHonors ? '136张' : '108张'} · {rules.allowChi ? '可吃' : '禁吃'} ·{' '}
+            {rules.allowDianpao ? '可点炮' : '仅自摸'} · 底分×{rules.baseScore ?? 1} · 余{' '}
+            <b>{G.wallCount}</b> 张
           </span>
           <span className="mg-pill">我的积分 {me.score}</span>
           {G.lastAction && <span className="mj-hud-notice">{G.lastAction}</span>}

@@ -10,7 +10,7 @@ const SUIT_META = [
 const CN_NUMS = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
 const HONOR_NAMES = ['', '东', '南', '西', '北', '中', '发', '白'];
 
-function createMahjongWall(random) {
+function createMahjongWall(random, withHonors = true) {
   const tiles = [];
   let id = 1;
   for (let copy = 0; copy < 4; copy++) {
@@ -27,16 +27,18 @@ function createMahjongWall(random) {
         });
       }
     }
-    for (let h = 1; h <= 7; h++) {
-      tiles.push({
-        id: id++,
-        code: `z${h}`,
-        suit: 'z',
-        rank: h,
-        label: HONOR_NAMES[h],
-        shortLabel: HONOR_NAMES[h],
-        sortKey: 60 + h,
-      });
+    if (withHonors) {
+      for (let h = 1; h <= 7; h++) {
+        tiles.push({
+          id: id++,
+          code: `z${h}`,
+          suit: 'z',
+          rank: h,
+          label: HONOR_NAMES[h],
+          shortLabel: HONOR_NAMES[h],
+          sortKey: 60 + h,
+        });
+      }
     }
   }
   return random.Shuffle(tiles);
@@ -172,7 +174,7 @@ export function evaluateMahjongWin(hand, extraTile = null, melds = [], isSelfDra
 }
 
 /** 计算听哪些牌（手牌为 3n+1 张时返回可胡牌 code[]） */
-export function getWaitingTiles(hand, melds = []) {
+export function getWaitingTiles(hand, melds = [], withHonors = true) {
   if (hand.length % 3 !== 1) return [];
   const allCodes = [];
   for (const s of SUIT_META) {
@@ -180,8 +182,10 @@ export function getWaitingTiles(hand, melds = []) {
       allCodes.push({ code: `${s.suit}${r}`, suit: s.suit, rank: r, label: `${CN_NUMS[r]}${s.name}`, shortLabel: `${r}${s.name}` });
     }
   }
-  for (let h = 1; h <= 7; h++) {
-    allCodes.push({ code: `z${h}`, suit: 'z', rank: h, label: HONOR_NAMES[h], shortLabel: HONOR_NAMES[h] });
+  if (withHonors) {
+    for (let h = 1; h <= 7; h++) {
+      allCodes.push({ code: `z${h}`, suit: 'z', rank: h, label: HONOR_NAMES[h], shortLabel: HONOR_NAMES[h] });
+    }
   }
   const waiting = [];
   for (const cand of allCodes) {
@@ -194,13 +198,15 @@ export function getWaitingTiles(hand, melds = []) {
 
 /** 根据打出的牌计算其他玩家的响应选项 */
 function buildClaimOptions(G, discardPlayerId, tile) {
+  const allowChi = G.rules?.allowChi ?? true;
+  const allowDianpao = G.rules?.allowDianpao ?? true;
   const options = {};
   const fromIdx = Number(discardPlayerId);
   for (let offset = 1; offset <= 3; offset++) {
     const pid = String((fromIdx + offset) % 4);
     const p = G.players[Number(pid)];
     const acts = [];
-    if (evaluateMahjongWin(p.hand, tile, p.melds, false)) {
+    if (allowDianpao && evaluateMahjongWin(p.hand, tile, p.melds, false)) {
       acts.push('hu');
     }
     const sameCount = p.hand.filter((t) => t.code === tile.code).length;
@@ -208,7 +214,7 @@ function buildClaimOptions(G, discardPlayerId, tile) {
     if (sameCount >= 2) acts.push('peng');
 
     // 下家可吃
-    if (offset === 1 && tile.suit !== 'z') {
+    if (allowChi && offset === 1 && tile.suit !== 'z') {
       const r = tile.rank;
       const has = (rk) => p.hand.some((t) => t.suit === tile.suit && t.rank === rk);
       if (
@@ -248,7 +254,8 @@ function drawTileForSeat(G, pid, events) {
 }
 
 function dealMahjongRound(G, random) {
-  const wall = createMahjongWall(random);
+  const withHonors = G.rules?.withHonors ?? true;
+  const wall = createMahjongWall(random, withHonors);
   for (let i = 0; i < 4; i++) {
     G.players[i].hand = sortMahjongHand(wall.splice(0, i === 0 ? 14 : 13));
     G.players[i].melds = [];
@@ -258,6 +265,8 @@ function dealMahjongRound(G, random) {
   G.wall = wall;
   G.stage = 'play';
   G.pendingDiscard = null;
+  G.lastDiscardTile = null;
+  G.discardSeq = 0;
   G.claimOptions = {};
   G.winners = null;
   G.draw = false;
@@ -295,9 +304,17 @@ export const Mahjong = {
       started: false,
       ready: [false, false, false, false],
       actionSeconds: 30,
+      rules: {
+        allowChi: true,
+        allowDianpao: true,
+        withHonors: true,
+        baseScore: 1,
+      },
       wall: [],
       stage: 'play', // 'play' | 'claim'
       pendingDiscard: null, // { playerID, tile }
+      lastDiscardTile: null,
+      discardSeq: 0,
       claimOptions: {}, // { [pid]: ['hu','gang','peng','chi'] }
       players: Array.from({ length: 4 }, (_, i) => ({
         id: String(i),
@@ -330,6 +347,27 @@ export const Mahjong = {
             if (String(playerID) !== '0' || G.started) return INVALID_MOVE;
             if (![0, 20, 30, 60].includes(sec)) return INVALID_MOVE;
             G.actionSeconds = sec;
+          },
+        },
+        setRules: {
+          client: false,
+          noLimit: true,
+          ignoreStaleStateID: true,
+          move({ G, playerID }, patch) {
+            if (String(playerID) !== '0' || G.started || !patch || typeof patch !== 'object') {
+              return INVALID_MOVE;
+            }
+            const next = {
+              allowChi: G.rules?.allowChi ?? true,
+              allowDianpao: G.rules?.allowDianpao ?? true,
+              withHonors: G.rules?.withHonors ?? true,
+              baseScore: G.rules?.baseScore ?? 1,
+            };
+            if (typeof patch.allowChi === 'boolean') next.allowChi = patch.allowChi;
+            if (typeof patch.allowDianpao === 'boolean') next.allowDianpao = patch.allowDianpao;
+            if (typeof patch.withHonors === 'boolean') next.withHonors = patch.withHonors;
+            if ([1, 2, 5].includes(patch.baseScore)) next.baseScore = patch.baseScore;
+            G.rules = next;
           },
         },
         startGame: {
@@ -366,6 +404,8 @@ export const Mahjong = {
             p.lastDrawnId = null;
             p.discards.push(tile);
             G.pendingDiscard = { playerID: pid, tile };
+            G.lastDiscardTile = tile;
+            G.discardSeq = (G.discardSeq ?? 0) + 1;
             const claims = buildClaimOptions(G, pid, tile);
             G.actionSeq = (G.actionSeq ?? 0) + 1;
             G.lastSoundKind = 'discard';
@@ -390,7 +430,8 @@ export const Mahjong = {
             const p = G.players[Number(pid)];
             const res = evaluateMahjongWin(p.hand, null, p.melds, true);
             if (!res) return INVALID_MOVE;
-            const gain = res.fan * 10;
+            const baseScore = G.rules?.baseScore ?? 1;
+            const gain = res.fan * 10 * baseScore;
             for (const other of G.players) {
               if (other.id === pid) other.score += gain * 3;
               else other.score -= gain;
@@ -459,7 +500,8 @@ export const Mahjong = {
               if (!res) return INVALID_MOVE;
               p.hand = sortMahjongHand([...p.hand, tile]);
               fromP.discards.pop();
-              const pts = res.fan * 15;
+              const baseScore = G.rules?.baseScore ?? 1;
+              const pts = res.fan * 15 * baseScore;
               p.score += pts;
               fromP.score -= pts;
               G.winners = [pid];
