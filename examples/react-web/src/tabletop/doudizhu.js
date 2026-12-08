@@ -654,7 +654,7 @@ export const Doudizhu = {
                 G.stage = 'play';
                 events.endTurn({ next: landlordId });
               } else {
-                events.setActivePlayers({ all: ActivePlayers.ALL });
+                events.setActivePlayers(ActivePlayers.ALL);
               }
               return;
             }
