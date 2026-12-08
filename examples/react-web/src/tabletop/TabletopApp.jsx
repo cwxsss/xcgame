@@ -508,6 +508,12 @@ function Home() {
   function join(event) {
     event.preventDefault();
     const matchID = code.trim();
+    if (/^\d{4}$/.test(matchID)) {
+      setJoinError(
+        `${matchID} 是 4 位回座密码而非房间号；请先输入原房间号（或点好友发来的房间链接）进入房间，再在页面下方「恢复我的座位」中输入该密码。`,
+      );
+      return;
+    }
     if (!roomCode.test(matchID)) {
       setJoinError('请输入有效的房间号。');
       return;
@@ -1473,16 +1479,36 @@ function Room({ room }) {
                       setRecoveryError('');
                       setRecoveryStatus('');
                       try {
+                        const roomUrl = `${window.location.origin}/#/room/${room.game}/${room.matchID}`;
                         await navigator.clipboard.writeText(
-                          issuedRecovery.recoveryCode,
+                          `请先打开「${game.title}」房间链接：${roomUrl}\n然后在页面下方「恢复我的座位」输入 4 位回座密码：${issuedRecovery.recoveryCode}`,
                         );
-                        setRecoveryStatus('回座密码已复制。');
+                        setRecoveryStatus('已复制房间链接与回座密码，发给好友即可直接回座。');
                       } catch {
                         setRecoveryError('复制失败，请长按密码手动复制。');
                       }
                     }}
                   >
-                    复制回座密码
+                    复制回座链接+密码
+                  </button>
+                  <button
+                    type="button"
+                    className="tt-button tt-secondary"
+                    disabled={recoveryBusy || recoverySeconds === 0}
+                    onClick={async () => {
+                      setRecoveryError('');
+                      setRecoveryStatus('');
+                      try {
+                        await navigator.clipboard.writeText(
+                          issuedRecovery.recoveryCode,
+                        );
+                        setRecoveryStatus('回座密码已复制（需先进入原房间再输入）。');
+                      } catch {
+                        setRecoveryError('复制失败，请长按密码手动复制。');
+                      }
+                    }}
+                  >
+                    仅复制密码
                   </button>
                   <button
                     type="button"
