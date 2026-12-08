@@ -5027,3 +5027,571 @@
   background: #dc2626;
   transform: scale(1.1);
 }
+
+/* =========================================================
+   情书 (Love Letter) — 酒红宫廷天鹅绒 + 羊皮纸蜡封 UI
+   ========================================================= */
+.ll-arena {
+  background: radial-gradient(circle at 50% 30%, #631627 0%, #3a0915 68%, #1e040a 100%) !important;
+  border: 2.5px solid #c59b49;
+  border-radius: 16px;
+  padding: 12px 16px 14px;
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.42), inset 0 0 0 1px rgba(253, 224, 71, 0.22);
+  color: #fef3c7;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ll-top-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: rgba(24, 4, 10, 0.58);
+  border: 1px solid rgba(251, 191, 36, 0.28);
+  border-radius: 12px;
+  padding: 7px 12px;
+}
+
+.ll-top-left,
+.ll-top-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ll-turn-badge {
+  font-size: 13px;
+  color: #fde68a;
+}
+
+.ll-goal-pill {
+  font-size: 12px;
+  font-weight: 700;
+  color: #fffbeb;
+  background: rgba(153, 27, 27, 0.65);
+  border: 1px solid rgba(251, 191, 36, 0.42);
+  border-radius: 999px;
+  padding: 3px 10px;
+}
+
+.ll-ref-btn {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(251, 191, 36, 0.48);
+  background: rgba(58, 12, 24, 0.85);
+  color: #fde68a;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ll-ref-btn.is-active {
+  background: #b45309;
+  color: #fff;
+}
+
+.ll-ref-drawer {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+  gap: 6px;
+  background: rgba(24, 4, 10, 0.72);
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  border-radius: 10px;
+  padding: 8px;
+}
+
+.ll-ref-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(253, 246, 227, 0.08);
+  border-radius: 7px;
+  padding: 4px 7px;
+}
+
+.ll-ref-emblem {
+  font-size: 16px;
+}
+
+.ll-ref-meta {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.ll-ref-meta strong {
+  font-size: 12px;
+  color: #fef3c7;
+}
+
+.ll-ref-meta small {
+  font-size: 11px;
+  color: #cbd5e1;
+}
+
+.ll-ref-meta b {
+  color: #fde047;
+}
+
+.ll-peek-banner {
+  background: linear-gradient(90deg, rgba(15, 118, 110, 0.9), rgba(17, 94, 89, 0.9));
+  border: 1px solid #5eead4;
+  border-radius: 10px;
+  padding: 7px 12px;
+  color: #f0fdfa;
+  font-size: 13px;
+  text-align: center;
+}
+
+.ll-royal-table {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ll-center-deck-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+
+.ll-deck-stack {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ll-deck-card,
+.ll-burn-hidden {
+  width: 68px;
+  height: 82px;
+  border-radius: 9px;
+  background: linear-gradient(145deg, #991b1b, #581018);
+  border: 2px solid #d4af37;
+  box-shadow: 3px 3px 0 #450a0a, 5px 5px 0 rgba(212, 175, 55, 0.4), 0 6px 14px rgba(0, 0, 0, 0.45);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: #fef3c7;
+}
+
+.ll-burn-hidden {
+  background: linear-gradient(145deg, #3b0d18, #1e050b);
+  box-shadow: 0 5px 12px rgba(0, 0, 0, 0.45);
+}
+
+.ll-deck-card span,
+.ll-burn-hidden span {
+  font-size: 20px;
+}
+
+.ll-deck-card b,
+.ll-burn-hidden small {
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.ll-burn-tray {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  background: rgba(20, 4, 8, 0.62);
+  border: 1px solid rgba(251, 191, 36, 0.34);
+  border-radius: 10px;
+  padding: 6px 10px;
+}
+
+.ll-burn-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: #fcd34d;
+}
+
+.ll-burn-cards {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* 玩家席位卡片 */
+.ll-seats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px;
+}
+
+.ll-seat-card {
+  background: rgba(24, 5, 11, 0.72);
+  border: 1.5px solid rgba(251, 191, 36, 0.25);
+  border-radius: 12px;
+  padding: 9px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
+}
+
+.ll-seat-card.is-self {
+  border-color: rgba(251, 191, 36, 0.45);
+}
+
+.ll-seat-card.is-current {
+  border-color: #fde047;
+  box-shadow: 0 0 0 2px rgba(253, 224, 71, 0.32), 0 6px 16px rgba(0, 0, 0, 0.45);
+}
+
+.ll-seat-card.is-out {
+  opacity: 0.56;
+}
+
+.ll-seat-card.is-targetable {
+  cursor: pointer;
+  border-color: #fbbf24;
+  box-shadow: 0 0 12px rgba(251, 191, 36, 0.38);
+}
+
+.ll-seat-card.is-targetable:hover {
+  transform: translateY(-2px);
+}
+
+.ll-seat-card.is-target-picked {
+  border-color: #34d399;
+  box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.55);
+}
+
+.ll-seat-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.ll-seat-top strong {
+  font-size: 13px;
+  color: #fffbeb;
+}
+
+.ll-seat-tokens {
+  font-size: 12px;
+  color: #fda4af;
+}
+
+.ll-seat-mid {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ll-hand-backs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ll-card-back {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 26px;
+  border-radius: 4px;
+  background: linear-gradient(145deg, #991b1b, #581018);
+  border: 1px solid #d4af37;
+  font-size: 11px;
+}
+
+.ll-hand-cnt {
+  font-size: 12px;
+  color: #e2e8f0;
+}
+
+.ll-pick-hint {
+  font-size: 11px;
+  font-weight: 700;
+  color: #fde047;
+}
+
+.ll-seat-discards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-height: 28px;
+  align-items: center;
+}
+
+.ll-no-discard {
+  font-size: 11px;
+  color: rgba(254, 243, 199, 0.45);
+}
+
+/* 迷你羊皮纸弃牌小卡 */
+.ll-mini-card {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 6px 2px 3px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #fdf6e3 0%, #f1dfb6 100%);
+  border: 1px solid #c59b49;
+  color: #1e293b;
+  font-size: 11px;
+  font-weight: 700;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+}
+
+.ll-mini-seal {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #991b1b;
+  color: #fef3c7;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.ll-mini-emblem {
+  font-size: 12px;
+}
+
+.ll-mini-name {
+  color: #3f2e1e;
+}
+
+/* 自己手牌区：羊皮纸大卡 + 火漆蜡封 */
+.ll-hand-dock {
+  background: rgba(20, 4, 8, 0.68);
+  border: 1px solid rgba(251, 191, 36, 0.3);
+  border-radius: 14px;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.ll-dock-head {
+  font-size: 13px;
+  font-weight: 700;
+  color: #fde68a;
+}
+
+.ll-hand-cards {
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.ll-parchment-card {
+  width: 176px;
+  min-height: 214px;
+  padding: 6px;
+  border-radius: 12px;
+  border: 2px solid #d4af37;
+  background: linear-gradient(180deg, #fdf6e3 0%, #f5e6c4 65%, #ead29f 100%);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.7);
+  cursor: pointer;
+  text-align: left;
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.ll-parchment-card:disabled {
+  cursor: default;
+  opacity: 0.85;
+}
+
+.ll-parchment-card:not(:disabled):hover {
+  transform: translateY(-6px);
+}
+
+.ll-parchment-card.is-selected {
+  transform: translateY(-10px);
+  border-color: #fde047;
+  box-shadow: 0 0 0 3px rgba(253, 224, 71, 0.65), 0 12px 26px rgba(0, 0, 0, 0.55);
+}
+
+.ll-card-frame {
+  height: 100%;
+  border: 1.5px solid color-mix(in srgb, var(--ll-accent, #991b1b) 38%, #c59b49);
+  border-radius: 8px;
+  padding: 8px 9px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ll-card-header {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.ll-wax-seal {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #dc2626, #7f1d1d);
+  border: 1.5px solid #fde047;
+  color: #fffbeb;
+  font-size: 14px;
+  font-weight: 900;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  box-shadow: 0 2px 6px rgba(127, 29, 29, 0.55);
+}
+
+.ll-card-title {
+  font-size: 15px;
+  font-weight: 800;
+  color: #291d12;
+  flex: 1 1 auto;
+}
+
+.ll-card-count-tag {
+  font-size: 11px;
+  font-weight: 700;
+  color: #78350f;
+}
+
+.ll-card-crest {
+  height: 68px;
+  border-radius: 8px;
+  background: radial-gradient(circle, rgba(180, 83, 9, 0.14) 0%, rgba(180, 83, 9, 0.03) 75%);
+  border: 1px dashed rgba(180, 83, 9, 0.28);
+  display: grid;
+  place-items: center;
+  font-size: 36px;
+}
+
+.ll-card-desc {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #452e19;
+}
+
+.ll-action-slot {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+
+.ll-action-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.ll-target-row,
+.ll-guess-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #fde68a;
+}
+
+.ll-guess-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  justify-content: center;
+}
+
+.ll-choice-btn,
+.ll-guess-btn {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(251, 191, 36, 0.4);
+  background: rgba(40, 8, 16, 0.85);
+  color: #fef3c7;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ll-choice-btn.is-active,
+.ll-guess-btn.is-active {
+  background: #d97706;
+  border-color: #fde047;
+  color: #fff;
+}
+
+.ll-confirm-btn {
+  padding: 7px 20px;
+  border-radius: 999px;
+  border: 1.5px solid #fde047;
+  background: linear-gradient(135deg, #b91c1c, #991b1b);
+  color: #fffbeb;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+.ll-confirm-btn:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.ll-warn-pill {
+  font-size: 12px;
+  font-weight: 700;
+  color: #fecaca;
+  background: rgba(127, 29, 29, 0.72);
+  border: 1px solid rgba(248, 113, 113, 0.5);
+  border-radius: 999px;
+  padding: 4px 12px;
+}
+
+.ll-wait-text {
+  font-size: 12px;
+  color: rgba(254, 243, 199, 0.72);
+}
+
+.ll-chronicle-log {
+  background: rgba(20, 4, 8, 0.55);
+  border: 1px solid rgba(251, 191, 36, 0.22);
+  border-radius: 10px;
+  padding: 7px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.ll-log-item {
+  font-size: 12px;
+  color: #fde68a;
+  opacity: 0.9;
+}
+
+@media (max-width: 600px) {
+  .ll-parchment-card {
+    width: 146px;
+    min-height: 184px;
+  }
+
+  .ll-card-crest {
+    height: 52px;
+    font-size: 28px;
+  }
+}
