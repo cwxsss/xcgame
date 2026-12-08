@@ -7351,3 +7351,146 @@
     margin: 0 auto;
   }
 }
+
+/* ============================================================================
+ * 拉密 (Rummikub) - 圆牌桌 / 经典双视图自由切换
+ * ============================================================================ */
+.rk-layout-toggle {
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(251, 191, 36, 0.42);
+  background: rgba(15, 23, 42, 0.65);
+  color: #fde68a;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, transform 0.15s ease;
+}
+
+.rk-layout-toggle:hover {
+  background: rgba(251, 191, 36, 0.2);
+}
+
+.rk-arena.is-round-table {
+  max-width: 1160px;
+}
+
+.rk-round-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.rk-round-opponents {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+/* 桌面端：上座居顶，左右两座放在中间行两侧 */
+.rk-round-opponents .rk-player-seat.is-pos-left,
+.rk-round-opponents .rk-player-seat.is-pos-right {
+  display: none;
+}
+
+.rk-round-opponents .rk-player-seat.is-pos-top {
+  min-width: 220px;
+  max-width: 280px;
+}
+
+.rk-round-center-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+
+.rk-round-center-row .rk-player-seat.is-desktop-side {
+  width: 175px;
+  flex-shrink: 0;
+}
+
+.rk-round-bottom-seat {
+  display: flex;
+  justify-content: center;
+}
+
+.rk-round-bottom-seat .rk-player-seat.is-pos-bottom {
+  min-width: 240px;
+  max-width: 340px;
+}
+
+.rk-arena.is-round-table .rk-felt-table {
+  flex: 1;
+  min-width: 0;
+  min-height: 290px;
+  border-radius: 96px;
+  padding: 18px 34px 22px;
+  border: 7px solid #4e2f16;
+  outline: 2px solid rgba(245, 196, 81, 0.55);
+  background:
+    radial-gradient(ellipse at 50% 42%, rgba(22, 101, 74, 0.96) 0%, rgba(10, 56, 42, 0.98) 68%, rgba(6, 36, 27, 1) 100%);
+  box-shadow:
+    inset 0 0 38px rgba(0, 0, 0, 0.48),
+    inset 0 0 0 2px rgba(251, 191, 36, 0.25),
+    0 18px 42px rgba(0, 0, 0, 0.45);
+}
+
+.rk-arena.is-round-table .rk-felt-header {
+  justify-content: center;
+  text-align: center;
+  padding-bottom: 10px;
+  border-bottom: 1px dashed rgba(253, 230, 138, 0.22);
+}
+
+.rk-arena.is-round-table .rk-felt-groups {
+  justify-content: center;
+  align-content: flex-start;
+  min-height: 180px;
+}
+
+@media (max-width: 860px) {
+  .rk-round-opponents .rk-player-seat.is-pos-left,
+  .rk-round-opponents .rk-player-seat.is-pos-right {
+    display: flex;
+  }
+
+  .rk-round-center-row .rk-player-seat.is-desktop-side {
+    display: none;
+  }
+
+  .rk-round-opponents {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(105px, 1fr));
+    gap: 6px;
+  }
+
+  .rk-round-opponents .rk-player-seat.is-pos-top {
+    min-width: 0;
+    max-width: none;
+  }
+
+  .rk-round-bottom-seat .rk-player-seat.is-pos-bottom {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+  }
+
+  .rk-arena.is-round-table .rk-felt-table {
+    min-height: 220px;
+    border-radius: 34px;
+    border-width: 4px;
+    padding: 12px 12px 14px;
+  }
+}
+
+.rk-arena.is-my-turn {
+  box-shadow:
+    inset 0 0 0 2px rgba(251, 191, 36, 0.72),
+    0 0 26px rgba(251, 191, 36, 0.28);
+  animation: splendor-turn-glow 2.2s ease-in-out infinite;
+}

@@ -132,6 +132,45 @@ export function RummikubBoard({
   const [historyStack, setHistoryStack] = useState([]);
   const [showBuffer, setShowBuffer] = useState(false);
   const [bufferGroups, setBufferGroups] = useState([]);
+  const [turnBannerVisible, setTurnBannerVisible] = useState(false);
+  const prevMyTurnRef = useRef(false);
+  const [layoutMode, setLayoutMode] = useState(() => {
+    try {
+      const saved = window.localStorage.getItem('rk-layout-mode');
+      return saved === 'classic' ? 'classic' : 'round';
+    } catch {
+      return 'round';
+    }
+  });
+  const [showDropPad, setShowDropPad] = useState(() => {
+    try {
+      return window.localStorage.getItem('rk-hide-drop-pad') !== '1';
+    } catch {
+      return true;
+    }
+  });
+  const toggleLayoutMode = () => {
+    setLayoutMode((prev) => {
+      const next = prev === 'round' ? 'classic' : 'round';
+      try {
+        window.localStorage.setItem('rk-layout-mode', next);
+      } catch {
+        // 忽略存储限制
+      }
+      return next;
+    });
+  };
+  const toggleDropPad = () => {
+    setShowDropPad((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem('rk-hide-drop-pad', next ? '0' : '1');
+      } catch {
+        // 忽略存储限制
+      }
+      return next;
+    });
+  };
   const prevSeqRef = useRef(G.actionSeq ?? 0);
   const timeoutClaimedRef = useRef(false);
   const pointerDragRef = useRef(null);
@@ -189,6 +228,39 @@ export function RummikubBoard({
     const id = window.setInterval(() => setNow(Date.now()), 250);
     return () => window.clearInterval(id);
   }, [G.started, ctx.gameover, ctx.turn, endsAt]);
+
+  useEffect(() => {
+    if (isMyTurn && !prevMyTurnRef.current) {
+      setTurnBannerVisible(true);
+      if (soundOn) playTileSound('commit');
+      const timer = window.setTimeout(() => setTurnBannerVisible(false), 2000);
+      prevMyTurnRef.current = true;
+      return () => window.clearTimeout(timer);
+    }
+    if (!isMyTurn) {
+      prevMyTurnRef.current = false;
+      setTurnBannerVisible(false);
+    }
+    return undefined;
+  }, [isMyTurn, soundOn]);
+
+  const totalActionMs = Math.max(1, (G.actionSeconds ?? 60) * 1000);
+  const turnRemainMs =
+    G.started && !ctx.gameover && endsAt != null
+      ? Math.max(0, endsAt - now)
+      : null;
+  const turnProgress =
+    turnRemainMs != null
+      ? (() => {
+          const pct = Math.max(
+            0,
+            Math.min(100, (turnRemainMs / totalActionMs) * 100),
+          );
+          const sec = Math.ceil(turnRemainMs / 1000);
+          const level = sec <= 10 ? 'danger' : sec <= 20 ? 'warn' : 'ok';
+          return { pct, level };
+        })()
+      : null;
 
   useEffect(() => {
     const seq = G.actionSeq ?? 0;
@@ -840,8 +912,238 @@ export function RummikubBoard({
     !bufferHasUnreturnedTableTile &&
     (me.brokenIce || newMeldPoints >= 30);
 
+  const renderPlayerSeat = (p, posClass = '') => {
+    const isTurn = !ctx.gameover && String(ctx.currentPlayer) === p.id;
+    const isAfk = G.afkPlayers?.includes(p.id);
+    const poopCount = G.timeoutCounts?.[p.id] ?? 0;
+    const seatDeadline = !ctx.gameover ? G.actionDeadlines?.[p.id] : null;
+    const seatSec =
+      seatDeadline != null
+        ? Math.min(
+            G.actionSeconds ?? 60,
+            Math.max(0, Math.ceil((seatDeadline - now) / 1000)),
+          )
+        : null;
+    return (
+      <div
+        key={p.id}
+        className={`rk-player-seat${posClass ? ` ${posClass}` : ''}${isTurn ? ' is-current' : ''}${p.id === myId ? ' is-self' : ''}${isAfk ? ' is-afk' : ''}`}
+      >
+        <div className="rk-seat-top">
+          <span className="splendor-player-name-main">
+            <strong className="splendor-player-name-text">
+              {playerNameFromMatch(matchData, p.id)}
+              {p.id === myId ? '·你' : ''}
+            </strong>
+            {poopCount > 0 && (
+              <em
+                className="splendor-player-timeout-poop"
+                title={`超时 ${poopCount} 次`}
+                aria-label={`超时 ${poopCount} 次`}
+              >
+                {'💩'.repeat(Math.min(5, poopCount))}
+              </em>
+            )}
+          </span>
+          {seatSec != null && (
+            <span
+              className={`splendor-mobile-clock is-compact${seatSec <= 10 ? ' is-danger' : ''}`}
+            >
+              ⏰ {String(Math.floor(seatSec / 60)).padStart(2, '0')}:
+              {String(seatSec % 60).padStart(2, '0')}
+            </span>
+          )}
+        </div>
+        <div className="rk-seat-count">
+          <span>余牌 {p.handCount} 张</span>
+          <span className={`rk-ice-tag ${isAfk ? 'is-afk' : p.brokenIce ? 'is-done' : ''}`}>
+            {isAfk ? '已跳过' : p.brokenIce ? '已破冰' : '未破冰'}
+          </span>
+        </div>
+      </div>
+    );
+  };
+
+  const myIndex = Math.max(
+    0,
+    G.players.findIndex((p) => p.id === myId),
+  );
+  const totalSeats = G.players.length;
+  const seatByPos = { top: null, left: null, right: null, bottom: null };
+  G.players.forEach((p, idx) => {
+    const offset = (idx - myIndex + totalSeats) % totalSeats;
+    if (offset === 0) {
+      seatByPos.bottom = p;
+    } else if (totalSeats === 2) {
+      seatByPos.top = p;
+    } else if (totalSeats === 3) {
+      if (offset === 1) seatByPos.left = p;
+      else seatByPos.right = p;
+    } else {
+      if (offset === 1) seatByPos.left = p;
+      else if (offset === 2) seatByPos.top = p;
+      else seatByPos.right = p;
+    }
+  });
+
+  const feltTableNode = (
+    <section
+      className={`rk-felt-table${dragOverTarget === 'table' ? ' is-drag-over' : ''}`}
+      aria-label="公共牌桌"
+      data-drop-table="new"
+    >
+      <div className="rk-felt-header">
+        <span className="rk-felt-title">
+          {smartHint || G.lastAction || '可直接拖拽手牌到桌面出牌（支持多选）'}
+        </span>
+        <div className="rk-felt-meta">
+          <span className="rk-felt-pool">牌库 {G.poolCount}</span>
+          <button
+            type="button"
+            className="rk-layout-toggle"
+            onClick={toggleLayoutMode}
+            title={layoutMode === 'round' ? '切换为经典视图' : '切换为圆牌桌视图'}
+          >
+            {layoutMode === 'round' ? '📋 经典' : '⭕ 圆桌'}
+          </button>
+          <button
+            type="button"
+            className="rk-layout-toggle"
+            onClick={toggleDropPad}
+            title={showDropPad ? '隐藏桌面空白区提示框' : '显示桌面空白区提示框'}
+          >
+            {showDropPad ? '🙈 隐藏空白区' : '👁 显示空白区'}
+          </button>
+          <button
+            type="button"
+            className="rk-sound-mini"
+            onClick={() => setSoundOn((v) => !v)}
+            title={soundOn ? '静音' : '开启音效'}
+            aria-label={soundOn ? '静音' : '开启音效'}
+          >
+            {soundOn ? '🔊' : '🔇'}
+          </button>
+        </div>
+        {isMyTurn && hasSelection && (
+          <div className="rk-quick-tools">
+            <button
+              type="button"
+              className="mg-btn is-gold"
+              onClick={() => placeSelectedInto('new')}
+            >
+              + 组成新牌组 ({selectedHandIds.size || 1})
+            </button>
+            {selectedTableItem &&
+              me.hand.some((t) => t.id === selectedTableItem.tile.id) && (
+                <button
+                  type="button"
+                  className="mg-btn"
+                  onClick={returnTableTileToHand}
+                >
+                  拿回牌架
+                </button>
+              )}
+          </div>
+        )}
+      </div>
+
+      <div className="rk-felt-groups">
+        {draftTable.length === 0 && (
+          <div
+            className={`rk-felt-empty${hasSelection && isMyTurn ? ' is-tap-ready' : ''}`}
+            onClick={() => {
+              if (isMyTurn && hasSelection) {
+                placeSelectedInto('new');
+              }
+            }}
+          >
+            {isMyTurn
+              ? hasSelection
+                ? '点击这里把选中的牌放到桌面组成新牌组'
+                : '直接把下方手牌拖到桌面，或点选多张后点这里出牌'
+              : '牌桌空置中，等待玩家破冰出牌…'}
+          </div>
+        )}
+        {draftTable.map((group, gIdx) => {
+          const res = analyzeMeld(group);
+          const valid = Boolean(res);
+          const locked = !me.brokenIce && gIdx < G.table.length;
+          return (
+            <div
+              key={gIdx}
+              data-drop-meld={locked ? undefined : gIdx}
+              className={`rk-meld-box${valid ? ' is-valid' : ' is-invalid'}${locked ? ' is-locked' : ''}${dragOverTarget === gIdx ? ' is-drag-over' : ''}`}
+            >
+              <div className="rk-meld-tiles">
+                {group.map((tile) => (
+                  <TileButton
+                    key={tile.id}
+                    tile={tile}
+                    inTable
+                    onPointerDown={
+                      !locked && (isMyTurn || showBuffer)
+                        ? (e) =>
+                            startPointerDrag(e, {
+                              source: 'table',
+                              groupIdx: gIdx,
+                              tile,
+                            })
+                        : undefined
+                    }
+                    selected={selectedTableItem?.tile.id === tile.id}
+                    disabled={locked || (!isMyTurn && !showBuffer)}
+                    onClick={() => pickFromTable(gIdx, tile)}
+                  />
+                ))}
+                {isMyTurn && hasSelection && !locked && (
+                  <button
+                    type="button"
+                    className="rk-add-here-btn"
+                    onClick={() => placeSelectedInto(gIdx)}
+                    title="放入此牌组"
+                  >
+                    +
+                  </button>
+                )}
+              </div>
+              {(!valid || (!me.brokenIce && gIdx >= G.table.length)) && (
+                <small className="rk-meld-badge">
+                  {valid ? `${res.score}分` : '未成组'}
+                </small>
+              )}
+            </div>
+          );
+        })}
+        {draftTable.length > 0 && showDropPad && (
+          <div
+            data-drop-table="new"
+            className={`rk-table-drop-pad${isMyTurn && hasSelection ? ' is-tap-ready' : ''}${dragOverTarget === 'table' ? ' is-drag-over' : ''}`}
+            onClick={() => {
+              if (isMyTurn && hasSelection) {
+                placeSelectedInto('new');
+              }
+            }}
+          >
+            {isMyTurn
+              ? hasSelection
+                ? '+ 点击或拖到这里组成新牌组'
+                : '空白区 · 拖到这里组成新牌组'
+              : ''}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+
   return (
-    <div className="mg-board-wrap rk-arena">
+    <div
+      className={`mg-board-wrap rk-arena${layoutMode === 'round' ? ' is-round-table' : ''}${isMyTurn ? ' is-my-turn' : ''}`}
+    >
+      {turnBannerVisible && (
+        <div className="splendor-turn-toast" role="status" aria-live="polite">
+          ✨ 轮到你行动了
+        </div>
+      )}
       <SharedResultBanner
         ctx={ctx}
         matchData={matchData}
@@ -852,190 +1154,32 @@ export function RummikubBoard({
         rematchError={rematchError}
       />
 
-      <div className="rk-players-grid">
-        {G.players.map((p) => {
-          const isTurn = !ctx.gameover && String(ctx.currentPlayer) === p.id;
-          const isAfk = G.afkPlayers?.includes(p.id);
-          const poopCount = G.timeoutCounts?.[p.id] ?? 0;
-          const seatDeadline = !ctx.gameover ? G.actionDeadlines?.[p.id] : null;
-          const seatSec =
-            seatDeadline != null
-              ? Math.min(
-                  G.actionSeconds ?? 60,
-                  Math.max(0, Math.ceil((seatDeadline - now) / 1000)),
-                )
-              : null;
-          return (
-            <div
-              key={p.id}
-              className={`rk-player-seat${isTurn ? ' is-current' : ''}${p.id === myId ? ' is-self' : ''}${isAfk ? ' is-afk' : ''}`}
-            >
-              <div className="rk-seat-top">
-                <span className="splendor-player-name-main">
-                  <strong className="splendor-player-name-text">
-                    {playerNameFromMatch(matchData, p.id)}
-                    {p.id === myId ? '·你' : ''}
-                  </strong>
-                  {poopCount > 0 && (
-                    <em
-                      className="splendor-player-timeout-poop"
-                      title={`超时 ${poopCount} 次`}
-                      aria-label={`超时 ${poopCount} 次`}
-                    >
-                      {'💩'.repeat(Math.min(5, poopCount))}
-                    </em>
-                  )}
-                </span>
-                {seatSec != null && (
-                  <span
-                    className={`splendor-mobile-clock is-compact${seatSec <= 10 ? ' is-danger' : ''}`}
-                  >
-                    ⏰ {String(Math.floor(seatSec / 60)).padStart(2, '0')}:
-                    {String(seatSec % 60).padStart(2, '0')}
-                  </span>
-                )}
-              </div>
-              <div className="rk-seat-count">
-                <span>余牌 {p.handCount} 张</span>
-                <span className={`rk-ice-tag ${isAfk ? 'is-afk' : p.brokenIce ? 'is-done' : ''}`}>
-                  {isAfk ? '已跳过' : p.brokenIce ? '已破冰' : '未破冰'}
-                </span>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      <section
-        className={`rk-felt-table${dragOverTarget === 'table' ? ' is-drag-over' : ''}`}
-        aria-label="公共牌桌"
-        data-drop-table="new"
-      >
-        <div className="rk-felt-header">
-          <span className="rk-felt-title">
-            {smartHint || G.lastAction || '可直接拖拽手牌到桌面出牌（支持多选）'}
-          </span>
-          <div className="rk-felt-meta">
-            <span className="rk-felt-pool">牌库 {G.poolCount}</span>
-            <button
-              type="button"
-              className="rk-sound-mini"
-              onClick={() => setSoundOn((v) => !v)}
-              title={soundOn ? '静音' : '开启音效'}
-              aria-label={soundOn ? '静音' : '开启音效'}
-            >
-              {soundOn ? '🔊' : '🔇'}
-            </button>
+      {layoutMode === 'round' ? (
+        <div className="rk-round-stage">
+          <div className="rk-round-opponents">
+            {seatByPos.left && renderPlayerSeat(seatByPos.left, 'is-pos-left')}
+            {seatByPos.top && renderPlayerSeat(seatByPos.top, 'is-pos-top')}
+            {seatByPos.right && renderPlayerSeat(seatByPos.right, 'is-pos-right')}
           </div>
-          {isMyTurn && hasSelection && (
-            <div className="rk-quick-tools">
-              <button
-                type="button"
-                className="mg-btn is-gold"
-                onClick={() => placeSelectedInto('new')}
-              >
-                + 组成新牌组 ({selectedHandIds.size || 1})
-              </button>
-              {selectedTableItem &&
-                me.hand.some((t) => t.id === selectedTableItem.tile.id) && (
-                  <button
-                    type="button"
-                    className="mg-btn"
-                    onClick={returnTableTileToHand}
-                  >
-                    拿回牌架
-                  </button>
-                )}
+          <div className="rk-round-center-row">
+            {seatByPos.left && renderPlayerSeat(seatByPos.left, 'is-pos-left is-desktop-side')}
+            {feltTableNode}
+            {seatByPos.right && renderPlayerSeat(seatByPos.right, 'is-pos-right is-desktop-side')}
+          </div>
+          {seatByPos.bottom && (
+            <div className="rk-round-bottom-seat">
+              {renderPlayerSeat(seatByPos.bottom, 'is-pos-bottom')}
             </div>
           )}
         </div>
-
-        <div className="rk-felt-groups">
-          {draftTable.length === 0 && (
-            <div
-              className={`rk-felt-empty${hasSelection && isMyTurn ? ' is-tap-ready' : ''}`}
-              onClick={() => {
-                if (isMyTurn && hasSelection) {
-                  placeSelectedInto('new');
-                }
-              }}
-            >
-              {isMyTurn
-                ? hasSelection
-                  ? '点击这里把选中的牌放到桌面组成新牌组'
-                  : '直接把下方手牌拖到桌面，或点选多张后点这里出牌'
-                : '牌桌空置中，等待玩家破冰出牌…'}
-            </div>
-          )}
-          {draftTable.map((group, gIdx) => {
-            const res = analyzeMeld(group);
-            const valid = Boolean(res);
-            const locked = !me.brokenIce && gIdx < G.table.length;
-            return (
-              <div
-                key={gIdx}
-                data-drop-meld={locked ? undefined : gIdx}
-                className={`rk-meld-box${valid ? ' is-valid' : ' is-invalid'}${locked ? ' is-locked' : ''}${dragOverTarget === gIdx ? ' is-drag-over' : ''}`}
-              >
-                <div className="rk-meld-tiles">
-                  {group.map((tile) => (
-                    <TileButton
-                      key={tile.id}
-                      tile={tile}
-                      inTable
-                      onPointerDown={
-                        !locked && (isMyTurn || showBuffer)
-                          ? (e) =>
-                              startPointerDrag(e, {
-                                source: 'table',
-                                groupIdx: gIdx,
-                                tile,
-                              })
-                          : undefined
-                      }
-                      selected={selectedTableItem?.tile.id === tile.id}
-                      disabled={locked || (!isMyTurn && !showBuffer)}
-                      onClick={() => pickFromTable(gIdx, tile)}
-                    />
-                  ))}
-                  {isMyTurn && hasSelection && !locked && (
-                    <button
-                      type="button"
-                      className="rk-add-here-btn"
-                      onClick={() => placeSelectedInto(gIdx)}
-                      title="放入此牌组"
-                    >
-                      +
-                    </button>
-                  )}
-                </div>
-                {(!valid || (!me.brokenIce && gIdx >= G.table.length)) && (
-                  <small className="rk-meld-badge">
-                    {valid ? `${res.score}分` : '未成组'}
-                  </small>
-                )}
-              </div>
-            );
-          })}
-          {draftTable.length > 0 && (
-            <div
-              data-drop-table="new"
-              className={`rk-table-drop-pad${isMyTurn && hasSelection ? ' is-tap-ready' : ''}${dragOverTarget === 'table' ? ' is-drag-over' : ''}`}
-              onClick={() => {
-                if (isMyTurn && hasSelection) {
-                  placeSelectedInto('new');
-                }
-              }}
-            >
-              {isMyTurn
-                ? hasSelection
-                  ? '+ 点击或拖到这里组成新牌组'
-                  : '空白区 · 拖到这里组成新牌组'
-                : ''}
-            </div>
-          )}
-        </div>
-      </section>
+      ) : (
+        <>
+          <div className="rk-players-grid">
+            {G.players.map((p) => renderPlayerSeat(p))}
+          </div>
+          {feltTableNode}
+        </>
+      )}
 
       <section className="rk-wood-rack" aria-label="我的木质牌架">
         <div className="rk-rack-top">
@@ -1250,6 +1394,16 @@ export function RummikubBoard({
           )}
         </div>
       )}
+      {/* 桌面最下方固定占位倒计时进度条，避免高度跳动 */}
+      <div
+        className={`splendor-turn-progress${turnProgress ? ' is-active' : ''}`}
+        aria-hidden="true"
+      >
+        <div
+          className={`splendor-turn-progress__fill is-${turnProgress?.level ?? 'ok'}`}
+          style={{ width: `${turnProgress ? turnProgress.pct : 0}%` }}
+        />
+      </div>
     </div>
   );
 }
