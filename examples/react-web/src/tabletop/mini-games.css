@@ -7747,3 +7747,28 @@
   border-color: rgba(52, 211, 153, 0.65);
   color: #a7f3d0;
 }
+
+/* 锁桌面时，单张被移走后保留的等宽空白占位框 */
+.rk-tile-gap-slot {
+  display: inline-block;
+  width: 34px;
+  height: 46px;
+  border-radius: 7px;
+  border: 1.5px dashed rgba(253, 230, 138, 0.42);
+  background: rgba(15, 23, 42, 0.25);
+  box-sizing: border-box;
+  flex-shrink: 0;
+}
+
+.rk-meld-box.is-all-gaps {
+  border-style: dashed;
+  border-color: rgba(253, 230, 138, 0.35);
+  background: rgba(15, 23, 42, 0.22);
+}
+
+@media (max-width: 680px), (max-height: 540px) {
+  .rk-tile-gap-slot {
+    width: 28px;
+    height: 38px;
+  }
+}
