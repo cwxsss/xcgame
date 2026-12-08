@@ -4883,3 +4883,114 @@
   transform: translateY(-6px);
   box-shadow: 0 6px 14px rgba(251, 191, 36, 0.55);
 }
+
+/* =========================================================
+   掼蛋 UI 放大舒展 + 修复纵叠选中遮挡下方牌面
+   ========================================================= */
+.gd-arena {
+  height: 620px;
+  min-height: 620px;
+  padding: 12px 16px 14px;
+  gap: 8px;
+}
+
+.gd-arena .gd-hand-dock {
+  padding: 10px 14px 12px;
+}
+
+.gd-stack-row {
+  justify-content: center;
+  gap: 7px;
+  padding: 14px 6px 4px;
+}
+
+.gd-card {
+  width: 52px;
+  height: 74px;
+  padding: 4px 5px;
+  border-radius: 8px;
+}
+
+.gd-card.is-stacked + .gd-card.is-stacked {
+  margin-top: -46px;
+}
+
+.gd-card-corner b {
+  font-size: 15px;
+}
+
+.gd-card-corner i {
+  font-size: 13px;
+}
+
+.gd-card-center {
+  font-size: 23px;
+}
+
+/* 纵叠牌中选中某张：绝不抬高 z-index 覆盖下方牌面，改为高亮底色 + 微上移 */
+.gd-card.is-stacked.is-selected {
+  z-index: auto;
+  transform: translateY(-9px);
+  background: linear-gradient(180deg, #fef9c3 0%, #fde68a 100%);
+  border: 2px solid #f59e0b;
+  box-shadow: 0 0 0 1px #fde047, 0 4px 10px rgba(0, 0, 0, 0.35);
+}
+
+.gd-flat-hand {
+  justify-content: center;
+}
+
+.gd-flat-hand .gd-card.is-selected {
+  z-index: auto;
+  transform: translateY(-14px);
+}
+
+.gd-card.is-mini {
+  width: 40px;
+  height: 56px;
+}
+
+.gd-center-desk {
+  height: 110px;
+  min-height: 110px;
+}
+
+.gd-side-desk {
+  height: 78px;
+  min-height: 78px;
+}
+
+.gd-action-capsule {
+  height: 48px;
+  min-height: 48px;
+}
+
+@media (max-width: 760px) {
+  .gd-arena {
+    height: 500px;
+    min-height: 500px;
+    padding: 8px 10px 10px;
+  }
+
+  .gd-card {
+    width: 40px;
+    height: 58px;
+  }
+
+  .gd-card.is-stacked + .gd-card.is-stacked {
+    margin-top: -36px;
+  }
+
+  .gd-card-corner b {
+    font-size: 12px;
+  }
+
+  .gd-card-center {
+    font-size: 18px;
+  }
+
+  .gd-card.is-mini {
+    width: 30px;
+    height: 42px;
+  }
+}
