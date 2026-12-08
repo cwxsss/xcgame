@@ -632,6 +632,8 @@
 
 .splendor-turn-progress {
   position: relative;
+  display: flex;
+  justify-content: flex-end;
   height: 5px;
   width: 100%;
   background: rgba(15, 23, 42, 0.35);

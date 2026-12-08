@@ -5,6 +5,11 @@ import {
   playerNameFromMatch,
 } from './SharedGameLobby';
 import {
+  TurnCueToast,
+  TurnProgressBar,
+  useTurnCue,
+} from './TurnCueSupport';
+import {
   GD_COUNTER_RANKS,
   GD_TYPE_LABEL,
   canBeatGuandan,
@@ -228,6 +233,13 @@ export function GuandanBoard({
     isActive &&
     isConnected &&
     String(ctx.currentPlayer) === myId;
+
+  const { toastVisible: turnToastVisible, progress: turnProgress } = useTurnCue({
+    active: isMyTurn,
+    endsAt: G.started && !ctx.gameover && !G.roundWinners ? endsAt : null,
+    actionSeconds: G.actionSeconds ?? 30,
+    now,
+  });
 
   useEffect(() => {
     if (!soundOn || !isMyTurn || !endsAt) {
@@ -487,7 +499,8 @@ export function GuandanBoard({
   }
 
   return (
-    <div className="mg-board-wrap gd-arena">
+    <div className={`mg-board-wrap gd-arena${isMyTurn ? ' is-my-turn' : ''}`}>
+      <TurnCueToast visible={turnToastVisible} />
       <div className="gd-top-bar">
         <div className="gd-level-pills">
           <span className="gd-round-badge">
@@ -735,6 +748,7 @@ export function GuandanBoard({
           </div>
         )}
       </section>
+      <TurnProgressBar progress={turnProgress} />
     </div>
   );
 }

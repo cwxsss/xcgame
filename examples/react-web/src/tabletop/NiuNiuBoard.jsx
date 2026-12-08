@@ -4,6 +4,11 @@ import {
   SharedResultBanner,
   playerNameFromMatch,
 } from './SharedGameLobby';
+import {
+  TurnCueToast,
+  TurnProgressBar,
+  useTurnCue,
+} from './TurnCueSupport';
 import { evaluateNiuNiu } from './niuniu';
 import { playAudioFile, playNiuVoice, useGameBgm } from './gameAudio';
 
@@ -175,6 +180,13 @@ export function NiuNiuBoard({
     ((G.stage === 'rob' && me?.robMult == null) ||
       (G.stage === 'bet' && myId !== G.banker && me?.betMult == null) ||
       (G.stage === 'show' && !me?.shown));
+
+  const { toastVisible: turnToastVisible, progress: turnProgress } = useTurnCue({
+    active: myNeedsAct,
+    endsAt: G.started && !ctx.gameover && G.stage !== 'settle' ? endsAt : null,
+    actionSeconds: G.actionSeconds ?? 20,
+    now,
+  });
 
   useEffect(() => {
     if (!soundOn || !myNeedsAct || !endsAt) {
@@ -425,7 +437,8 @@ export function NiuNiuBoard({
             : ['pos-right', 'pos-top-right', 'pos-top-center', 'pos-top-left', 'pos-left'];
 
   return (
-    <div className="mg-board-wrap nn-arena">
+    <div className={`mg-board-wrap nn-arena${myNeedsAct ? ' is-my-turn' : ''}`}>
+      <TurnCueToast visible={turnToastVisible} />
       <div className="gd-top-bar nn-top-hud">
         <div className="gd-level-pills">
           <span className="gd-round-badge">
@@ -687,6 +700,7 @@ export function NiuNiuBoard({
           )}
         </div>
       </section>
+      <TurnProgressBar progress={turnProgress} />
     </div>
   );
 }

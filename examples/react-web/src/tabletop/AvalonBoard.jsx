@@ -1,6 +1,11 @@
 import { ActionTimer } from './ActionTimer';
 import { canAssassinAct } from './avalon';
 import React, { useEffect, useState } from 'react';
+import {
+  TurnCueToast,
+  TurnProgressBar,
+  useTurnCue,
+} from './TurnCueSupport';
 import './tabletop.css';
 import './avalon-mobile.css';
 
@@ -228,9 +233,43 @@ export function AvalonBoard({
   const canLady =
     ladyPhase && canAct && (!ladyHolder || ladyHolder === idOf(playerID));
   const canDrawFate = fatePhase && canAct && idOf(playerID) === idOf(leaderID);
+  const [cueNow, setCueNow] = useState(Date.now);
+  useEffect(() => {
+    if (!G.actionClock?.endsAt || phase === 'waiting' || phase === 'finished') {
+      return undefined;
+    }
+    setCueNow(Date.now());
+    const id = window.setInterval(() => setCueNow(Date.now()), 250);
+    return () => window.clearInterval(id);
+  }, [G.actionClock?.endsAt, phase]);
+
+  const isMyAvalonTurn =
+    phase !== 'waiting' &&
+    phase !== 'finished' &&
+    canAct &&
+    (canSelect ||
+      (phase === 'voting' && G.votes?.[idOf(playerID)] == null) ||
+      (phase === 'quest' && onQuest && G.questVotes?.[idOf(playerID)] == null) ||
+      canLady ||
+      canDrawFate ||
+      canUseAssassination ||
+      (phase === 'dice' && canRoll));
+
+  const { toastVisible: turnToastVisible, progress: turnProgress } = useTurnCue({
+    active: isMyAvalonTurn,
+    endsAt:
+      phase !== 'waiting' && phase !== 'finished'
+        ? (G.actionClock?.endsAt ?? null)
+        : null,
+    actionSeconds: G.actionSeconds ?? 60,
+    now: cueNow,
+  });
 
   return (
-    <div className="tabletop-shell avalon-board avalon-mobile">
+    <div
+      className={`tabletop-shell avalon-board avalon-mobile${isMyAvalonTurn ? ' is-my-turn' : ''}`}
+    >
+      <TurnCueToast visible={turnToastVisible} />
       <div className="avalon-desktop">
         <div className="tabletop-status">
           <span
@@ -1292,6 +1331,7 @@ function AvalonMobile({
           compact
         />
       </details>
+      <TurnProgressBar progress={turnProgress} />
     </div>
   );
 }

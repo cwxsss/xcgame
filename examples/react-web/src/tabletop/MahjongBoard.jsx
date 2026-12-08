@@ -4,6 +4,11 @@ import {
   SharedResultBanner,
   playerNameFromMatch,
 } from './SharedGameLobby';
+import {
+  TurnCueToast,
+  TurnProgressBar,
+  useTurnCue,
+} from './TurnCueSupport';
 import { evaluateMahjongWin, getWaitingTiles } from './mahjong';
 import { playMahjongVoice, useGameBgm } from './gameAudio';
 
@@ -190,6 +195,13 @@ export function MahjongBoard({
     isConnected &&
     String(ctx.currentPlayer) === myId;
   const needsMyAction = isMyPlayTurn || (Boolean(myClaims) && isConnected);
+
+  const { toastVisible: turnToastVisible, progress: turnProgress } = useTurnCue({
+    active: needsMyAction,
+    endsAt: G.started && !ctx.gameover ? endsAt : null,
+    actionSeconds: G.actionSeconds ?? 30,
+    now,
+  });
 
   useEffect(() => {
     if (!soundOn || !needsMyAction || !endsAt) {
@@ -464,7 +476,8 @@ export function MahjongBoard({
   }
 
   return (
-    <div className="mg-board-wrap mj-arena">
+    <div className={`mg-board-wrap mj-arena${needsMyAction ? ' is-my-turn' : ''}`}>
+      <TurnCueToast visible={turnToastVisible} />
       <div className="gd-top-bar mj-top-hud">
         <div className="gd-level-pills">
           <span className="gd-round-badge">
@@ -677,6 +690,7 @@ export function MahjongBoard({
           </div>
         </div>
       </section>
+      <TurnProgressBar progress={turnProgress} />
     </div>
   );
 }

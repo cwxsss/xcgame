@@ -7494,3 +7494,17 @@
     0 0 26px rgba(251, 191, 36, 0.28);
   animation: splendor-turn-glow 2.2s ease-in-out infinite;
 }
+
+/* ============================================================================
+ * 计时游戏通用：轮到行动流光边框
+ * ============================================================================ */
+.ddz-arena.is-my-turn,
+.gd-arena.is-my-turn,
+.mj-arena.is-my-turn,
+.nn-arena.is-my-turn,
+.avalon-board.is-my-turn {
+  box-shadow:
+    inset 0 0 0 2px rgba(251, 191, 36, 0.72),
+    0 0 26px rgba(251, 191, 36, 0.28);
+  animation: splendor-turn-glow 2.2s ease-in-out infinite;
+}

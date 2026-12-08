@@ -5,6 +5,11 @@ import {
   playerNameFromMatch,
 } from './SharedGameLobby';
 import {
+  TurnCueToast,
+  TurnProgressBar,
+  useTurnCue,
+} from './TurnCueSupport';
+import {
   DDZ_COUNTER_RANKS,
   DDZ_TYPE_LABEL,
   canBeatDdz,
@@ -239,6 +244,13 @@ export function DoudizhuBoard({
         )
       : null;
 
+  const { toastVisible: turnToastVisible, progress: turnProgress } = useTurnCue({
+    active: isMyTurn,
+    endsAt: G.started && !ctx.gameover ? endsAt : null,
+    actionSeconds: G.actionSeconds ?? 60,
+    now,
+  });
+
   useEffect(() => {
     if (!G.started || !soundOn || !isMyTurn || mySec == null || mySec <= 0) {
       lastTickSecRef.current = null;
@@ -404,7 +416,8 @@ export function DoudizhuBoard({
   }
 
   return (
-    <div className="mg-board-wrap ddz-arena">
+    <div className={`mg-board-wrap ddz-arena${isMyTurn ? ' is-my-turn' : ''}`}>
+      <TurnCueToast visible={turnToastVisible} />
       <div className="mg-status-bar">
         <span className={`mg-pill ${isConnected ? 'is-live' : 'is-warn'}`}>
           {isConnected ? '在线' : '重连中'}
@@ -656,6 +669,7 @@ export function DoudizhuBoard({
           ))}
         </div>
       </section>
+      <TurnProgressBar progress={turnProgress} />
     </div>
   );
 }
