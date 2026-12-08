@@ -7830,3 +7830,76 @@
     padding: 4px 5px;
   }
 }
+
+/* ============================================================================
+ * 拉密圆桌空间利用率深度优化：拓宽主视野、收紧圆角内边距、单行不折行防浪费
+ * ============================================================================ */
+.tt-site:has(.rk-arena.is-round-table) .tt-main {
+  width: min(1440px, calc(100% - 16px));
+}
+
+.rk-arena.is-round-table {
+  max-width: 1420px;
+  width: 100%;
+  padding: 10px 12px;
+  gap: 8px;
+}
+
+.rk-round-stage {
+  gap: 6px;
+}
+
+.rk-round-center-row {
+  gap: 8px;
+}
+
+.rk-round-center-row .rk-player-seat.is-desktop-side {
+  width: 126px;
+  padding: 6px 8px;
+}
+
+.rk-round-opponents .rk-player-seat.is-pos-top,
+.rk-round-bottom-seat .rk-player-seat.is-pos-bottom {
+  min-width: 190px;
+  padding: 5px 10px;
+}
+
+.rk-arena.is-round-table .rk-felt-table {
+  border-radius: 34px;
+  border-width: 5px;
+  padding: 10px 14px 12px;
+  min-height: 220px;
+}
+
+.rk-arena.is-round-table .rk-felt-header {
+  padding-bottom: 7px;
+  margin-bottom: 6px;
+}
+
+.rk-felt-groups.is-grid-layout {
+  gap: 7px;
+}
+
+.rk-felt-groups.is-grid-layout .rk-meld-box {
+  min-height: 50px;
+  padding: 4px 6px;
+}
+
+.rk-felt-groups.is-grid-layout .rk-meld-tiles {
+  gap: 3px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+@media (min-width: 961px) {
+  .rk-felt-groups.is-grid-layout .rk-tile-3d.is-table {
+    width: 31px;
+    height: 43px;
+    font-size: 15px;
+  }
+
+  .rk-felt-groups.is-grid-layout .rk-tile-gap-slot {
+    width: 31px;
+    height: 43px;
+  }
+}
