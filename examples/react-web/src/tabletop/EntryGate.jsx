@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AdminPanel } from './AdminPanel';
+import { BrandLogo } from './BrandLogo';
 import './entry.css';
 
 const ACCESS_ENDPOINT = '/access';
@@ -216,7 +217,7 @@ export function EntryGate({ children }) {
       <main className="entry-gate" aria-busy="true" aria-live="polite">
         <section className="entry-gate__card entry-gate__card--checking">
           <div className="entry-gate__mark" aria-hidden="true">
-            ♜
+            <BrandLogo size={44} />
           </div>
           <p className="entry-gate__eyebrow">小褚游戏厅</p>
           <h1>正在打开游戏厅</h1>
@@ -231,7 +232,7 @@ export function EntryGate({ children }) {
       <main className="entry-gate">
         <section className="entry-gate__card" role="alert">
           <div className="entry-gate__mark" aria-hidden="true">
-            ♜
+            <BrandLogo size={44} />
           </div>
           <p className="entry-gate__eyebrow">小褚游戏厅</p>
           <h1>暂时无法打开游戏厅</h1>
@@ -252,7 +253,7 @@ export function EntryGate({ children }) {
     <main className="entry-gate">
       <section className="entry-gate__card">
         <div className="entry-gate__mark" aria-hidden="true">
-          ♜
+          <BrandLogo size={44} />
         </div>
         <p className="entry-gate__eyebrow">小褚游戏厅</p>
         <h1>{mode === 'register' ? '注册账号' : '进入游戏厅'}</h1>

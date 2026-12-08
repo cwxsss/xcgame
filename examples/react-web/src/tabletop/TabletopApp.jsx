@@ -34,6 +34,7 @@ import { Mahjong } from './mahjong';
 import { MahjongBoard } from './MahjongBoard';
 import { VoicePanel } from './VoicePanel';
 import { EntryAccessContext } from './EntryGate';
+import { BrandLogo } from './BrandLogo';
 import './lobby.css';
 import './tabletop.css';
 import './mini-games.css';
@@ -1262,50 +1263,46 @@ function Room({ room }) {
     }
   }
 
+  const showRecoveryTrigger =
+    info && seat && (room.game === 'splendor' || room.game === 'rummikub');
+
   return (
     <>
-      <section
-        className={`tt-room-header${seat && !waiting ? ' is-compact' : ''}`}
-      >
-        <div>
-          <a href="#/" className="tt-back">
-            ← 返回大厅
-          </a>
-          <h1>{game.title}</h1>
-          <p>
-            房间号 <code>{room.matchID}</code>
-          </p>
-        </div>
-        <div className="tt-room-header-actions">
-          {info && seat && (room.game === 'splendor' || room.game === 'rummikub') && (
-            <button
-              type="button"
-              className="tt-button tt-secondary tt-recovery-trigger"
-              onClick={() => {
-                setShowRecovery(true);
-                setRecoveryError('');
-                setRecoveryStatus('');
-              }}
-            >
-              生成回座密码
-            </button>
-          )}
-          {waiting && (
-            <button
-              type="button"
-              className="tt-button tt-primary"
-              onClick={() => {
-                setShowInvite(!showInvite);
-                setInviteStatus('');
-              }}
-              aria-controls="tt-room-invite"
-              aria-expanded={showInvite}
-            >
-              邀请好友
-            </button>
-          )}
-        </div>
-      </section>
+      {(showRecoveryTrigger || waiting) && (
+        <section
+          className={`tt-room-header tt-room-actions-only${seat && !waiting ? ' is-compact' : ''}`}
+        >
+          <div className="tt-room-header-actions">
+            {showRecoveryTrigger && (
+              <button
+                type="button"
+                className="tt-button tt-secondary tt-recovery-trigger"
+                onClick={() => {
+                  setShowRecovery(true);
+                  setRecoveryError('');
+                  setRecoveryStatus('');
+                }}
+              >
+                生成回座密码
+              </button>
+            )}
+            {waiting && (
+              <button
+                type="button"
+                className="tt-button tt-primary"
+                onClick={() => {
+                  setShowInvite(!showInvite);
+                  setInviteStatus('');
+                }}
+                aria-controls="tt-room-invite"
+                aria-expanded={showInvite}
+              >
+                邀请好友
+              </button>
+            )}
+          </div>
+        </section>
+      )}
       {seat && !waiting && (
         <button
           type="button"
@@ -1746,19 +1743,76 @@ function Room({ room }) {
 
 export function TabletopApp() {
   const [room, setRoom] = useState(readRoom);
+  const [copiedId, setCopiedId] = useState(false);
+
   useEffect(() => {
     const listener = () => setRoom(readRoom());
     window.addEventListener('hashchange', listener);
     return () => window.removeEventListener('hashchange', listener);
   }, []);
 
+  const currentGame = room ? games[room.game] : null;
+
+  useEffect(() => {
+    if (currentGame) {
+      document.title = `${currentGame.title} · 小褚游戏厅`;
+    } else {
+      document.title = '小褚游戏厅';
+    }
+    setCopiedId(false);
+  }, [currentGame, room?.matchID]);
+
+  async function handleCopyRoomId() {
+    if (!room?.matchID) return;
+    try {
+      await navigator.clipboard.writeText(room.matchID);
+      setCopiedId(true);
+      setTimeout(() => setCopiedId(false), 1600);
+    } catch {
+      // 忽略剪贴板权限拒绝
+    }
+  }
+
   return (
     <div className="tt-site">
-      <header className="tt-site-header">
-        <a href="#/" className="tt-brand">
-          小褚游戏厅
-        </a>
-        {room && <a href="#/">游戏大厅</a>}
+      <header className={`tt-site-header${room ? ' is-in-room' : ''}`}>
+        <div className="tt-header-left">
+          <a
+            href="#/"
+            className="tt-brand"
+            title={room ? '点击返回游戏大厅' : '小褚游戏厅'}
+          >
+            <BrandLogo size={28} className="tt-brand-logo" />
+            <span className="tt-brand-name">小褚游戏厅</span>
+            {room && <span className="tt-brand-back-hint">← 返回大厅</span>}
+          </a>
+        </div>
+
+        <div className="tt-header-center">
+          {room && currentGame && (
+            <div className="tt-header-room-pill">
+              <span className="tt-header-game-symbol" aria-hidden="true">
+                {currentGame.symbol}
+              </span>
+              <strong className="tt-header-game-title">{currentGame.title}</strong>
+              <span className="tt-header-room-sep" aria-hidden="true" />
+              <button
+                type="button"
+                className="tt-header-room-code"
+                onClick={handleCopyRoomId}
+                title="点击复制房间号"
+              >
+                <span>房间号</span>
+                <code>{room.matchID}</code>
+                <em className="tt-header-copy-tip">
+                  {copiedId ? '已复制' : '复制'}
+                </em>
+              </button>
+            </div>
+          )}
+        </div>
+
+        <div className="tt-header-right" />
       </header>
       <main className="tt-main">
         {room ? <Room key={seatKey(room)} room={room} /> : <Home />}
