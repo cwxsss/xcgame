@@ -5595,3 +5595,73 @@
     font-size: 28px;
   }
 }
+
+/* =========================================================
+   情书：固定全区高度，杜绝出局/选牌/日志变化时牌桌忽大忽小
+   ========================================================= */
+.ll-arena {
+  position: relative;
+  min-height: 760px;
+  justify-content: space-between;
+}
+
+.ll-ref-drawer {
+  position: absolute;
+  top: 56px;
+  left: 16px;
+  right: 16px;
+  z-index: 30;
+  background: rgba(24, 4, 10, 0.96);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.65);
+}
+
+.ll-peek-slot {
+  height: 36px;
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ll-hand-cards {
+  height: 218px;
+  min-height: 218px;
+  align-items: center;
+}
+
+.ll-eliminated-note {
+  font-size: 13px;
+  color: #fecaca;
+  background: rgba(127, 29, 29, 0.45);
+  border: 1px solid rgba(248, 113, 113, 0.4);
+  border-radius: 999px;
+  padding: 8px 18px;
+}
+
+.ll-action-slot {
+  height: 98px;
+  min-height: 98px;
+  overflow: hidden;
+}
+
+.ll-chronicle-log {
+  height: 96px;
+  min-height: 96px;
+  overflow-y: auto;
+}
+
+@media (max-width: 600px) {
+  .ll-arena {
+    min-height: 680px;
+  }
+
+  .ll-hand-cards {
+    height: 188px;
+    min-height: 188px;
+  }
+
+  .ll-action-slot {
+    height: 112px;
+    min-height: 112px;
+  }
+}

@@ -193,14 +193,16 @@ export function LoveLetterBoard({
         </div>
       )}
 
-      {me.peek && (
-        <div className="ll-peek-banner" role="status">
-          👁️ 牧师偷看结果：<b>{playerNameFromMatch(matchData, me.peek.targetId)}</b> 的手牌是{' '}
-          <strong>
-            【{me.peek.card} · {LOVE_CARDS[me.peek.card]?.name}】
-          </strong>
-        </div>
-      )}
+      <div className="ll-peek-slot">
+        {me.peek ? (
+          <div className="ll-peek-banner" role="status">
+            👁️ 牧师偷看结果：<b>{playerNameFromMatch(matchData, me.peek.targetId)}</b> 的手牌是{' '}
+            <strong>
+              【{me.peek.card} · {LOVE_CARDS[me.peek.card]?.name}】
+            </strong>
+          </div>
+        ) : null}
+      </div>
 
       <section className="ll-royal-table">
         <div className="ll-center-deck-row">
@@ -287,13 +289,21 @@ export function LoveLetterBoard({
         </div>
       </section>
 
-      {!me.eliminated && !ctx.gameover && (
-        <section className="ll-hand-dock">
-          <div className="ll-dock-head">
-            <span>我的手牌（点击选择要寄出的信件）</span>
-          </div>
-          <div className="ll-hand-cards">
-            {me.hand.map((val, idx) => (
+      <section className="ll-hand-dock">
+        <div className="ll-dock-head">
+          <span>
+            {me.eliminated
+              ? '本局已出局（观战中）'
+              : ctx.gameover
+                ? '对局已结束'
+                : '我的手牌（点击选择要寄出的信件）'}
+          </span>
+        </div>
+        <div className="ll-hand-cards">
+          {me.eliminated ? (
+            <span className="ll-eliminated-note">✖ 您在本局已被淘汰，请等待其他玩家决出胜负</span>
+          ) : (
+            me.hand.map((val, idx) => (
               <LoveParchmentCard
                 key={`${val}-${idx}`}
                 value={val}
@@ -304,83 +314,91 @@ export function LoveLetterBoard({
                   setTargetId('');
                 }}
               />
-            ))}
-          </div>
+            ))
+          )}
+        </div>
 
-          <div className="ll-action-slot">
-            {isMyTurn && selectedIdx !== null ? (
-              countessBlocked ? (
-                <span className="ll-warn-pill">
-                  ⚠️ 手中有国王(6)或王子(5)时，必须打出【7 · 伯爵夫人】！
-                </span>
-              ) : (
-                <div className="ll-action-controls">
-                  {needTarget && !canEmptyPlay && (
-                    <div className="ll-target-row">
-                      <span>目标：</span>
-                      {validTargets.map((t) => (
+        <div className="ll-action-slot">
+          {!me.eliminated && !ctx.gameover && isMyTurn && selectedIdx !== null ? (
+            countessBlocked ? (
+              <span className="ll-warn-pill">
+                ⚠️ 手中有国王(6)或王子(5)时，必须打出【7 · 伯爵夫人】！
+              </span>
+            ) : (
+              <div className="ll-action-controls">
+                {needTarget && !canEmptyPlay && (
+                  <div className="ll-target-row">
+                    <span>目标：</span>
+                    {validTargets.map((t) => (
+                      <button
+                        key={t.id}
+                        type="button"
+                        className={`ll-choice-btn${targetId === t.id ? ' is-active' : ''}`}
+                        onClick={() => setTargetId(t.id)}
+                      >
+                        {playerNameFromMatch(matchData, t.id)}
+                        {t.id === myId ? '(自己)' : ''}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {canEmptyPlay && (
+                  <span className="ll-warn-pill">
+                    对手均受侍女保护，此牌将空打无效果
+                  </span>
+                )}
+                {chosenCard === 1 && !canEmptyPlay && (
+                  <div className="ll-guess-row">
+                    <span>猜测手牌：</span>
+                    <div className="ll-guess-pills">
+                      {[2, 3, 4, 5, 6, 7, 8].map((v) => (
                         <button
-                          key={t.id}
+                          key={v}
                           type="button"
-                          className={`ll-choice-btn${targetId === t.id ? ' is-active' : ''}`}
-                          onClick={() => setTargetId(t.id)}
+                          className={`ll-guess-btn${guessVal === String(v) ? ' is-active' : ''}`}
+                          onClick={() => setGuessVal(String(v))}
                         >
-                          {playerNameFromMatch(matchData, t.id)}
-                          {t.id === myId ? '(自己)' : ''}
+                          {v}·{LOVE_CARDS[v].name}
                         </button>
                       ))}
                     </div>
-                  )}
-                  {canEmptyPlay && (
-                    <span className="ll-warn-pill">
-                      对手均受侍女保护，此牌将空打无效果
-                    </span>
-                  )}
-                  {chosenCard === 1 && !canEmptyPlay && (
-                    <div className="ll-guess-row">
-                      <span>猜测手牌：</span>
-                      <div className="ll-guess-pills">
-                        {[2, 3, 4, 5, 6, 7, 8].map((v) => (
-                          <button
-                            key={v}
-                            type="button"
-                            className={`ll-guess-btn${guessVal === String(v) ? ' is-active' : ''}`}
-                            onClick={() => setGuessVal(String(v))}
-                          >
-                            {v}·{LOVE_CARDS[v].name}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                  <button
-                    type="button"
-                    className="ll-confirm-btn"
-                    disabled={needTarget && !canEmptyPlay && !targetId}
-                    onClick={confirmPlay}
-                  >
-                    💌 打出【{LOVE_CARDS[chosenCard]?.name}】
-                  </button>
-                </div>
-              )
-            ) : (
-              <span className="ll-wait-text">
-                {isMyTurn ? '请选择一张手牌打出' : '等待其他玩家行动…'}
-              </span>
-            )}
-          </div>
-        </section>
-      )}
+                  </div>
+                )}
+                <button
+                  type="button"
+                  className="ll-confirm-btn"
+                  disabled={needTarget && !canEmptyPlay && !targetId}
+                  onClick={confirmPlay}
+                >
+                  💌 打出【{LOVE_CARDS[chosenCard]?.name}】
+                </button>
+              </div>
+            )
+          ) : (
+            <span className="ll-wait-text">
+              {me.eliminated
+                ? '观战等待本局结算…'
+                : ctx.gameover
+                  ? '本局对局已结束'
+                  : isMyTurn
+                    ? '请选择一张手牌打出'
+                    : '等待其他玩家行动…'}
+            </span>
+          )}
+        </div>
+      </section>
 
-      {G.roundLog?.length > 0 && (
-        <div className="ll-chronicle-log">
-          {G.roundLog.slice(0, 5).map((item, idx) => (
+      <div className="ll-chronicle-log">
+        {G.roundLog?.length > 0 ? (
+          G.roundLog.slice(0, 5).map((item, idx) => (
             <div key={idx} className="ll-log-item">
               {item}
             </div>
-          ))}
-        </div>
-      )}
+          ))
+        ) : (
+          <div className="ll-log-item">等待对局记录…</div>
+        )}
+      </div>
     </div>
   );
 }
