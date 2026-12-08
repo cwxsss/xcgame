@@ -5,7 +5,13 @@ import {
   scryptSync,
   timingSafeEqual,
 } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { dirname, join } from 'node:path';
 import { bodyParser } from '@koa/bodyparser';
 
@@ -98,13 +104,19 @@ export function registerTabletopAccess(server) {
   const avalonPath =
     process.env.TABLETOP_AVALON_PATH === '/avalon/' ? '/avalon/' : undefined;
 
-  const storePath = join(
-    process.env.FLATFILE_DIR || '/tmp',
-    'xcgame-auth-store.json',
-  );
+  const baseDir = process.env.FLATFILE_DIR || '/tmp';
+  const legacyStorePath = join(baseDir, 'xcgame-auth-store.json');
+  // 存放在隐藏子目录 .auth 下，避免被 node-persist 当成比赛存档文件读取而崩溃
+  const storePath = join(baseDir, '.auth', 'xcgame-auth-store.json');
 
   function loadStore() {
     try {
+      if (!existsSync(storePath) && existsSync(legacyStorePath)) {
+        const legacyRaw = readFileSync(legacyStorePath, 'utf8');
+        mkdirSync(dirname(storePath), { recursive: true });
+        writeFileSync(storePath, legacyRaw, 'utf8');
+        unlinkSync(legacyStorePath);
+      }
       if (!existsSync(storePath)) {
         return { users: {}, invites: {}, defaultAllowedGames: null };
       }

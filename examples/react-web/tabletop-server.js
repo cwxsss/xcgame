@@ -349,7 +349,10 @@ function quarantineCorruptStorageFiles(storageDir) {
         if (info.size === 0) {
           throw new Error('empty storage file');
         }
-        JSON.parse(readFileSync(filePath, 'utf8'));
+        const parsed = JSON.parse(readFileSync(filePath, 'utf8'));
+        if (!parsed || typeof parsed.key !== 'string') {
+          throw new Error('not a node-persist storage file');
+        }
       } catch (err) {
         mkdirSync(quarantineDir, { recursive: true });
         renameSync(filePath, join(quarantineDir, `${entry.name}.${Date.now()}`));

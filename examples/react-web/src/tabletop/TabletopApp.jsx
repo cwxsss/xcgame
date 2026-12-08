@@ -196,11 +196,17 @@ const clients = Object.fromEntries(
         }, [onWaitingChange, waiting]);
         return <Board {...props} />;
       },
-      multiplayer: SocketIO(
-        key === 'splendor' || key === 'rummikub'
+      multiplayer: SocketIO({
+        socketOpts: {
+          transports: ['websocket', 'polling'],
+          reconnectionDelay: 600,
+          reconnectionDelayMax: 4000,
+          timeout: 20000,
+        },
+        ...(key === 'splendor' || key === 'rummikub'
           ? { onSeatLost: announceSeatLost }
-          : undefined,
-      ),
+          : {}),
+      }),
       loading: () => (
         <p className="tt-notice" role="status">
           正在连接房间…
