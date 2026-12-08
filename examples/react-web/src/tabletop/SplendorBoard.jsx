@@ -534,7 +534,8 @@ export function SplendorBoard({
 
   useEffect(() => {
     if (ownTurn === null) return undefined;
-    const baseTitle = document.title.replace(/^【轮到你了】/, '');
+    const readBaseTitle = () =>
+      document.title.replace(/^【轮到你了】/, '') || '宝石商人 · 小褚游戏厅';
     let link = document.querySelector("link[rel~='icon']");
     const prevHref = link?.getAttribute('href') || '';
     if (!link) {
@@ -545,14 +546,17 @@ export function SplendorBoard({
     const badgeHref = drawFaviconWithBadge(true);
     let toggle = false;
     const syncTitle = () => {
+      const currentBase = readBaseTitle();
       if (!document.hidden) {
-        document.title = baseTitle;
+        if (document.title !== currentBase) {
+          document.title = currentBase;
+        }
         if (prevHref) link.setAttribute('href', prevHref);
         else link.removeAttribute('href');
         return;
       }
       toggle = !toggle;
-      document.title = toggle ? `【轮到你了】${baseTitle}` : baseTitle;
+      document.title = toggle ? `【轮到你了】${currentBase}` : currentBase;
       if (badgeHref) link.setAttribute('href', badgeHref);
     };
     const timer = window.setInterval(syncTitle, 900);
@@ -560,7 +564,7 @@ export function SplendorBoard({
     return () => {
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', syncTitle);
-      document.title = baseTitle;
+      document.title = readBaseTitle();
       if (prevHref) link.setAttribute('href', prevHref);
       else link.removeAttribute('href');
     };

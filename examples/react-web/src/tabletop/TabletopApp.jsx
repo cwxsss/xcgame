@@ -1,4 +1,5 @@
 import React, { useContext, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Client } from 'boardgame.io/react';
 import { SocketIO } from 'boardgame.io/multiplayer';
 import { Avalon } from './avalon';
@@ -1265,44 +1266,50 @@ function Room({ room }) {
 
   const showRecoveryTrigger =
     info && seat && (room.game === 'splendor' || room.game === 'rummikub');
+  const [headerRightSlot, setHeaderRightSlot] = useState(null);
+
+  useEffect(() => {
+    setHeaderRightSlot(document.getElementById('tt-header-right-slot'));
+  }, []);
+
+  const headerActionButtons =
+    showRecoveryTrigger || waiting ? (
+      <div className="tt-room-header-actions tt-in-topbar">
+        {showRecoveryTrigger && (
+          <button
+            type="button"
+            className="tt-button tt-secondary tt-topbar-action-btn"
+            onClick={() => {
+              setShowRecovery(true);
+              setRecoveryError('');
+              setRecoveryStatus('');
+            }}
+          >
+            生成回座密码
+          </button>
+        )}
+        {waiting && (
+          <button
+            type="button"
+            className="tt-button tt-primary tt-topbar-action-btn"
+            onClick={() => {
+              setShowInvite(!showInvite);
+              setInviteStatus('');
+            }}
+            aria-controls="tt-room-invite"
+            aria-expanded={showInvite}
+          >
+            邀请好友
+          </button>
+        )}
+      </div>
+    ) : null;
 
   return (
     <>
-      {(showRecoveryTrigger || waiting) && (
-        <section
-          className={`tt-room-header tt-room-actions-only${seat && !waiting ? ' is-compact' : ''}`}
-        >
-          <div className="tt-room-header-actions">
-            {showRecoveryTrigger && (
-              <button
-                type="button"
-                className="tt-button tt-secondary tt-recovery-trigger"
-                onClick={() => {
-                  setShowRecovery(true);
-                  setRecoveryError('');
-                  setRecoveryStatus('');
-                }}
-              >
-                生成回座密码
-              </button>
-            )}
-            {waiting && (
-              <button
-                type="button"
-                className="tt-button tt-primary"
-                onClick={() => {
-                  setShowInvite(!showInvite);
-                  setInviteStatus('');
-                }}
-                aria-controls="tt-room-invite"
-                aria-expanded={showInvite}
-              >
-                邀请好友
-              </button>
-            )}
-          </div>
-        </section>
-      )}
+      {headerRightSlot && headerActionButtons
+        ? createPortal(headerActionButtons, headerRightSlot)
+        : null}
       {seat && !waiting && (
         <button
           type="button"
@@ -1812,7 +1819,7 @@ export function TabletopApp() {
           )}
         </div>
 
-        <div className="tt-header-right" />
+        <div className="tt-header-right" id="tt-header-right-slot" />
       </header>
       <main className="tt-main">
         {room ? <Room key={seatKey(room)} room={room} /> : <Home />}

@@ -276,15 +276,17 @@ export function XiangqiBoard({
               {playerNameFromMatch(matchData, pid)}
               {pid === myId ? '（你）' : ''}
             </strong>
-            {capturedList.length > 0 && (
-              <div className="xq-captured-row">
-                {capturedList.map((type, idx) => (
+            <div className="xq-captured-row">
+              {capturedList.length > 0 ? (
+                capturedList.map((type, idx) => (
                   <span key={idx} className="xq-captured-chip">
                     {PIECE_LABELS[capturedColor][type]}
                   </span>
-                ))}
-              </div>
-            )}
+                ))
+              ) : (
+                <span className="xq-captured-empty">尚无吃子</span>
+              )}
+            </div>
           </div>
         </div>
         <div className="xq-hud-clocks">
@@ -336,65 +338,74 @@ export function XiangqiBoard({
         rematchError={rematchError}
       />
 
-      {G.undoRequest && !ctx.gameover && (
-        <div className="mg-banner" role="status">
-          {G.undoRequest === myId ? (
-            <span>已发起悔棋请求，等待对方回应…</span>
-          ) : (
-            <>
-              <span>
-                <b>{playerNameFromMatch(matchData, G.undoRequest)}</b> 请求悔棋
-              </span>
-              <div className="mg-banner-actions">
-                <button
-                  type="button"
-                  className="mg-btn is-primary"
-                  onClick={() => moves.respondUndo(true)}
-                >
-                  同意
-                </button>
-                <button
-                  type="button"
-                  className="mg-btn"
-                  onClick={() => moves.respondUndo(false)}
-                >
-                  拒绝
-                </button>
-              </div>
-            </>
-          )}
-        </div>
-      )}
-
-      {G.drawOffer && !ctx.gameover && (
-        <div className="mg-banner" role="status">
-          {G.drawOffer === myId ? (
-            <span>已发出和棋请求，等待对方回应…</span>
-          ) : (
-            <>
-              <span>
-                <b>{playerNameFromMatch(matchData, G.drawOffer)}</b> 请求和棋
-              </span>
-              <div className="mg-banner-actions">
-                <button
-                  type="button"
-                  className="mg-btn is-primary"
-                  onClick={() => moves.respondDraw(true)}
-                >
-                  同意和棋
-                </button>
-                <button
-                  type="button"
-                  className="mg-btn"
-                  onClick={() => moves.respondDraw(false)}
-                >
-                  继续对弈
-                </button>
-              </div>
-            </>
-          )}
-        </div>
-      )}
+      {/* 固定高度悔棋/提和/状态槽位，杜绝棋盘上下跳动 */}
+      <div className="xq-banner-slot">
+        {G.undoRequest && !ctx.gameover ? (
+          <div className="mg-banner xq-inline-banner" role="status">
+            {G.undoRequest === myId ? (
+              <span>已发起悔棋请求，等待对方回应…</span>
+            ) : (
+              <>
+                <span>
+                  <b>{playerNameFromMatch(matchData, G.undoRequest)}</b> 请求悔棋
+                </span>
+                <div className="mg-banner-actions">
+                  <button
+                    type="button"
+                    className="mg-btn is-primary"
+                    onClick={() => moves.respondUndo(true)}
+                  >
+                    同意
+                  </button>
+                  <button
+                    type="button"
+                    className="mg-btn"
+                    onClick={() => moves.respondUndo(false)}
+                  >
+                    拒绝
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        ) : G.drawOffer && !ctx.gameover ? (
+          <div className="mg-banner xq-inline-banner" role="status">
+            {G.drawOffer === myId ? (
+              <span>已发出和棋请求，等待对方回应…</span>
+            ) : (
+              <>
+                <span>
+                  <b>{playerNameFromMatch(matchData, G.drawOffer)}</b> 请求和棋
+                </span>
+                <div className="mg-banner-actions">
+                  <button
+                    type="button"
+                    className="mg-btn is-primary"
+                    onClick={() => moves.respondDraw(true)}
+                  >
+                    同意和棋
+                  </button>
+                  <button
+                    type="button"
+                    className="mg-btn"
+                    onClick={() => moves.respondDraw(false)}
+                  >
+                    继续对弈
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        ) : (
+          <div className={`xq-banner-idle${G.inCheck && !ctx.gameover ? ' is-check' : ''}`}>
+            {ctx.gameover
+              ? '对局已结束，请在上方查看胜负结算'
+              : G.inCheck
+                ? '⚠️ 将军！请注意应将'
+                : `${currentTurnId === '0' ? '红方' : '黑方'}回合 · 点击棋子查看可走落点`}
+          </div>
+        )}
+      </div>
 
       {renderPlayerHud(oppId, 'top')}
 
@@ -645,33 +656,40 @@ export function XiangqiBoard({
 
       {renderPlayerHud(myId, 'bottom')}
 
-      {!ctx.gameover && isConnected && (
-        <div className="mg-footer-actions xq-footer-actions">
-          <button
-            type="button"
-            className="mg-btn xq-action-btn"
-            disabled={!G.history.length || Boolean(G.undoRequest)}
-            onClick={() => moves.requestUndo()}
-          >
-            请求悔棋
-          </button>
-          <button
-            type="button"
-            className="mg-btn xq-action-btn"
-            disabled={Boolean(G.drawOffer)}
-            onClick={() => moves.requestDraw()}
-          >
-            提和
-          </button>
-          <button
-            type="button"
-            className="mg-btn xq-action-btn is-danger"
-            onClick={() => moves.resign()}
-          >
-            认输
-          </button>
-        </div>
-      )}
+      {/* 固定高度底部操作槽 */}
+      <div className="xq-footer-slot">
+        {!ctx.gameover && isConnected ? (
+          <div className="mg-footer-actions xq-footer-actions">
+            <button
+              type="button"
+              className="mg-btn xq-action-btn"
+              disabled={!G.history.length || Boolean(G.undoRequest)}
+              onClick={() => moves.requestUndo()}
+            >
+              请求悔棋
+            </button>
+            <button
+              type="button"
+              className="mg-btn xq-action-btn"
+              disabled={Boolean(G.drawOffer)}
+              onClick={() => moves.requestDraw()}
+            >
+              提和
+            </button>
+            <button
+              type="button"
+              className="mg-btn xq-action-btn is-danger"
+              onClick={() => moves.resign()}
+            >
+              认输
+            </button>
+          </div>
+        ) : (
+          <div className="xq-footer-idle">
+            {ctx.gameover ? '本局弈棋已归档' : '正在重连…'}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

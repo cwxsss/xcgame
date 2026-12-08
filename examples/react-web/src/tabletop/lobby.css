@@ -1222,7 +1222,7 @@ a {
   text-decoration: none;
 }
 
-@media (max-width: 760px), (max-height: 540px) {
+@media (max-width: 620px) {
   body.tt-in-game .tt-site-header,
   body.tt-in-game .tt-room-header.is-compact {
     display: none;
@@ -1461,5 +1461,43 @@ a {
   }
   .tt-header-game-title {
     font-size: 0.86rem;
+  }
+}
+
+/* 顶栏右侧动作按钮（邀请好友 / 生成回座密码） */
+.tt-in-topbar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.tt-topbar-action-btn {
+  padding: 0.34rem 0.78rem !important;
+  font-size: 0.78rem !important;
+  line-height: 1.25 !important;
+  border-radius: 999px !important;
+  white-space: nowrap;
+}
+
+.tt-topbar-action-btn.tt-secondary {
+  background: rgba(255, 255, 255, 0.1) !important;
+  border: 1px solid rgba(251, 191, 36, 0.4) !important;
+  color: #fde68a !important;
+}
+
+.tt-topbar-action-btn.tt-secondary:hover {
+  background: rgba(251, 191, 36, 0.2) !important;
+}
+
+@media (max-width: 760px) {
+  .tt-site-header {
+    grid-template-columns: auto 1fr auto;
+  }
+  .tt-header-right:not(:empty) {
+    display: flex;
+  }
+  .tt-topbar-action-btn {
+    padding: 0.26rem 0.56rem !important;
+    font-size: 0.72rem !important;
   }
 }
