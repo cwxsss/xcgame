@@ -1253,7 +1253,14 @@ export function RummikubBoard({
         {Array.from(
           {
             length: freeGroupMove
-              ? Math.max(12, Math.ceil(Math.max(1, draftTable.length) / 4) * 4)
+              ? (() => {
+                  const lastUsed = draftTable.reduce(
+                    (acc, g, idx) => (realTiles(g).length > 0 ? idx : acc),
+                    -1,
+                  );
+                  const usedRows = lastUsed >= 0 ? Math.floor(lastUsed / 4) + 1 : 2;
+                  return Math.max(12, (usedRows + 1) * 4);
+                })()
               : draftTable.length,
           },
           (_, gIdx) => {
