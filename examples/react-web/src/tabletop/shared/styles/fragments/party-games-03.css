@@ -1,0 +1,24 @@
+.ll-hand-cards,
+.boss-hand-list,
+.lb-supply-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ll-card,
+.boss-hand-card,
+.lb-supply-item {
+  flex: 1 1 160px;
+  max-width: 240px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(251, 191, 36, 0.4);
+  background: linear-gradient(160deg, #1b3b36, #0d231f);
+  color: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+  cursor: pointer;
+}

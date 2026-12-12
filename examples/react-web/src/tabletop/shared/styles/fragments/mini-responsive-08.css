@@ -1,0 +1,44 @@
+/* ============================================================================
+ * 全游戏手机端自适应专项优化 (<= 620px / <= 400px 竖屏 & 矮屏横屏)
+ * ============================================================================ */
+@media (max-width: 620px) {
+  .gm-banner-slot,
+  .xq-banner-slot {
+    height: auto;
+    min-height: 44px;
+    padding: 6px 10px;
+  }
+
+  .gm-undo-banner,
+  .xq-inline-banner {
+    flex-wrap: wrap;
+    font-size: 12.5px;
+  }
+
+  .gm-footer-slot .mg-footer-actions,
+  .xq-footer-slot .xq-footer-actions {
+    width: 100%;
+    display: flex;
+    gap: 8px;
+  }
+
+  .gm-footer-slot .mg-btn,
+  .xq-footer-slot .mg-btn {
+    flex: 1;
+  }
+
+  /* 扑克与麻将底部安全区兜底 */
+  .gd-table,
+  .ddz-table,
+  .nn-table,
+  .mj-table {
+    padding-bottom: max(10px, env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (max-width: 380px) {
+  .boss-arena .boss-players-grid,
+  .lb-arena .lb-players-grid {
+    grid-template-columns: 1fr;
+  }
+}

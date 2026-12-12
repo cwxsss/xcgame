@@ -3,7 +3,7 @@
   "scripts": {
     "start": "parcel src/index.html --port 3000 --open",
     "build": "parcel build src/index.html",
-    "tabletop:build": "parcel build src/tabletop/index.html --dist-dir dist/tabletop --no-source-maps"
+    "tabletop:build": "parcel build src/tabletop/index.html --dist-dir dist/tabletop --no-source-maps && node copy-tabletop-assets.cjs"
   },
   "devDependencies": {
     "parcel": "^2.16.4",
@@ -11,6 +11,7 @@
   },
   "alias": {
     "boardgame.io": "../../dist/esm",
+    "process": "./node_modules/process/browser.js",
     "react": "./node_modules/react",
     "react-dom": "./node_modules/react-dom"
   },

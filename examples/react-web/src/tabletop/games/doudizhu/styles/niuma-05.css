@@ -1,0 +1,68 @@
+/* ==========================================================================
+   一体化沉浸式官方全牌桌布局（消除割裂黑块，还原原版统一牌桌场景）
+   ========================================================================== */
+.ddz-arena {
+  background:
+    linear-gradient(
+      180deg,
+      rgba(6, 22, 18, 0.25) 0%,
+      rgba(6, 22, 18, 0.42) 100%
+    ),
+    url('../assets/niuma/ddz_bg.jpg') center / cover no-repeat;
+  border-radius: 18px;
+  border: 2.5px solid #8a5a2b;
+  padding: 10px 12px 12px;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.36);
+}
+
+.ddz-arena .mg-status-bar {
+  background: rgba(6, 20, 26, 0.56);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(6px);
+  padding: 5px 10px;
+}
+
+.ddz-arena .ddz-counter-bar {
+  background: rgba(8, 22, 30, 0.74);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(6px);
+}
+
+.ddz-arena .ddz-felt-table {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 4px 2px;
+  min-height: 170px;
+}
+
+.ddz-arena .ddz-side-seat {
+  flex: 0 0 auto;
+  max-width: 170px;
+  align-items: flex-start;
+}
+
+.ddz-arena .ddz-side-seat.is-right {
+  align-items: flex-end;
+}
+
+.ddz-arena .ddz-avatar-card {
+  background: rgba(7, 20, 26, 0.74);
+  border: 1.5px solid rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(6px);
+  min-width: 118px;
+}
+
+.ddz-arena .ddz-hand-area {
+  background: transparent;
+  border: 0;
+  padding: 2px 0 0;
+}
+
+.ddz-arena .ddz-my-bar {
+  background: rgba(7, 20, 26, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  padding: 3px 12px;
+  margin-bottom: 6px;
+}

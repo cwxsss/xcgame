@@ -1,0 +1,27 @@
+/* 掼蛋一体化牌桌 */
+.gd-arena {
+  background: url('../assets/niuma/gd_bg.png') center / cover no-repeat;
+  border-radius: 18px;
+  border: 2.5px solid #8a5a2b;
+  padding: 10px 12px 12px;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.36);
+}
+
+.gd-arena .gd-top-bar {
+  background: rgba(12, 24, 18, 0.62);
+  backdrop-filter: blur(6px);
+}
+
+.gd-arena .gd-felt-table {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 6px 2px;
+}
+
+.gd-arena .gd-hand-dock {
+  background:
+    linear-gradient(180deg, rgba(24, 15, 8, 0.62), rgba(14, 9, 5, 0.86)),
+    url('../assets/niuma/gd_bottom_bar.png') center / cover no-repeat;
+  border: 1px solid rgba(251, 191, 36, 0.35);
+}

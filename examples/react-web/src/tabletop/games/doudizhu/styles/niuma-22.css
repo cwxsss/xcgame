@@ -1,0 +1,5 @@
+@media (max-width: 680px), (max-height: 540px) {
+  .ddz-action-slot {
+    min-height: 54px;
+  }
+}

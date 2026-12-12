@@ -1,0 +1,123 @@
+/* Splendor */
+.splendor-board {
+  background: linear-gradient(135deg, #fffaf1 0%, #fff 60%);
+}
+.splendor-layout {
+  display: grid;
+  gap: 18px;
+}
+.splendor-level {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(150px, 1fr));
+  gap: 10px;
+}
+.splendor-card {
+  min-height: 142px;
+  border: 2px solid #d7b276;
+  border-radius: 13px;
+  background: #fffdf7;
+  padding: 12px;
+  text-align: left;
+  cursor: pointer;
+  position: relative;
+}
+.splendor-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 7px 16px rgba(123, 76, 23, 0.12);
+}
+.splendor-card:disabled {
+  cursor: not-allowed;
+  opacity: 0.62;
+  transform: none;
+}
+.splendor-card.is-level-2 {
+  border-color: #89a7c8;
+  background: #f8fbff;
+}
+.splendor-card.is-level-3 {
+  border-color: #9a8bc2;
+  background: #fbf8ff;
+}
+.splendor-card-cost {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 14px;
+}
+.gem {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+.gem-white {
+  background: #b8c3ce;
+  color: #243142;
+}
+.gem-blue {
+  background: #3e75ba;
+}
+.gem-green {
+  background: #4d9860;
+}
+.gem-red {
+  background: #be514c;
+}
+.gem-black {
+  background: #303743;
+}
+.gem-gold {
+  background: #cf9b27;
+}
+.splendor-token-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.splendor-token {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  border: 1px solid #e1e7ee;
+  border-radius: 10px;
+  background: #fff;
+  padding: 8px 10px;
+}
+.splendor-token.is-selected {
+  border-color: #b67b1e;
+  box-shadow: 0 0 0 2px #f0d29b inset;
+  background: #fff8e8;
+}
+.splendor-player-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 10px;
+}
+.splendor-player {
+  border: 1px solid #e3e8ef;
+  border-radius: 12px;
+  padding: 12px;
+  background: #fff;
+}
+.splendor-points {
+  color: #975c09;
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+.splendor-owned {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 8px;
+}
+.splendor-owned span {
+  border-radius: 6px;
+  padding: 3px 6px;
+  background: #f4ead7;
+  font-size: 0.78rem;
+}

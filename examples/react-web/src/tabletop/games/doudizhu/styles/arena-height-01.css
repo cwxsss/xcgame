@@ -1,0 +1,48 @@
+/* =========================================================
+   严格锁高：彻底消除斗地主/掼蛋/麻将出牌时牌桌忽高忽低
+   ========================================================= */
+.ddz-side-desk {
+  height: 70px;
+  min-height: 70px;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+}
+
+.ddz-center-stage {
+  height: 124px;
+  min-height: 124px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 4px;
+}
+
+.ddz-my-desk {
+  height: 70px;
+  min-height: 70px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.ddz-action-slot {
+  height: 62px;
+  min-height: 62px;
+}
+
+.ddz-sel-preview {
+  height: 18px;
+  line-height: 18px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.ddz-hand-fan {
+  height: 108px;
+  min-height: 108px;
+  align-items: flex-end;
+  padding-top: 16px;
+}

@@ -1,0 +1,26 @@
+/* ==========================================================================
+   NiuMa 官方原版牌桌背景、按钮与徽章贴图还原
+   ========================================================================== */
+.gd-felt-table {
+  background: url('../assets/niuma/gd_bg.png') center / cover no-repeat;
+  border: 2.5px solid #8a5a2b;
+  box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.25);
+}
+
+.gd-hand-dock {
+  background:
+    linear-gradient(180deg, rgba(22, 16, 10, 0.72), rgba(14, 10, 6, 0.92)),
+    url('../assets/niuma/gd_bottom_bar.png') center / cover no-repeat;
+}
+
+.gd-act-btn.is-play {
+  background: url('../assets/niuma/gd_btn_yellow.png') center / 100% 100%
+    no-repeat;
+  color: #3f1d06;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.gd-act-btn.is-hint {
+  background: url('../assets/niuma/gd_btn_bg.png') center / 100% 100% no-repeat;
+  color: #fff;
+}

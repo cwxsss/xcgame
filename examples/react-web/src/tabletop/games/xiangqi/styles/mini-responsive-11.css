@@ -1,0 +1,7 @@
+@media (max-height: 520px) and (orientation: landscape) {
+  .xq-board-svg {
+    max-height: 68dvh;
+    width: auto;
+    margin: 0 auto;
+  }
+}

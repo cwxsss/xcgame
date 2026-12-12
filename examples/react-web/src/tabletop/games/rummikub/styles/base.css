@@ -1,0 +1,131 @@
+/* 拉密 */
+.rk-players-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.rk-player-chip {
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: rgba(15, 36, 32, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  display: flex;
+  flex-direction: column;
+  font-size: 12px;
+}
+
+.rk-player-chip.is-current {
+  border-color: #fbbf24;
+}
+
+.rk-last-action {
+  font-size: 12px;
+  color: #fde68a;
+}
+
+.rk-table-area,
+.rk-hand-area {
+  padding: 12px;
+  border-radius: 12px;
+  background: rgba(10, 30, 26, 0.88);
+  border: 1px solid rgba(228, 184, 91, 0.3);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.rk-table-head,
+.rk-hand-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+}
+
+.rk-quick-tools,
+.rk-hand-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.rk-groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.rk-group {
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1.5px solid rgba(255, 255, 255, 0.18);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.rk-group.is-valid {
+  border-color: rgba(52, 211, 153, 0.6);
+}
+
+.rk-group.is-invalid {
+  border-color: rgba(248, 113, 113, 0.8);
+}
+
+.rk-group-tiles,
+.rk-hand-tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+}
+
+.rk-tile {
+  min-width: 32px;
+  height: 42px;
+  padding: 0 6px;
+  border-radius: 7px;
+  border: 1.5px solid #cbd5e1;
+  background: linear-gradient(180deg, #ffffff, #e2e8f0);
+  font-size: 16px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.rk-tile.is-red {
+  color: #dc2626;
+}
+.rk-tile.is-blue {
+  color: #2563eb;
+}
+.rk-tile.is-black {
+  color: #0f172a;
+}
+.rk-tile.is-orange {
+  color: #d97706;
+}
+.rk-tile.is-joker {
+  color: #9333ea;
+  border-color: #c084fc;
+}
+
+.rk-tile.is-selected {
+  transform: translateY(-4px);
+  box-shadow: 0 0 0 2px #facc15;
+}
+
+.rk-add-here-btn {
+  width: 28px;
+  height: 38px;
+  border-radius: 7px;
+  border: 1.5px dashed #fbbf24;
+  background: rgba(251, 191, 36, 0.16);
+  color: #fde68a;
+  font-size: 16px;
+  font-weight: 900;
+  cursor: pointer;
+}

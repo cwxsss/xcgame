@@ -1,0 +1,9 @@
+.ddz-felt-table {
+  background: url('../assets/niuma/ddz_bg.jpg') center / cover no-repeat;
+}
+
+.ddz-role-flag-img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}

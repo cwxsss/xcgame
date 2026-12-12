@@ -14,10 +14,12 @@ require(
 const { InitializeGame } = require('../src/core/initialize');
 const { CreateGameReducer } = require('../src/core/reducer');
 const { makeMove } = require('../src/core/action-creators');
-const { Splendor } = require('../examples/react-web/src/tabletop/splendor');
+const {
+  Splendor,
+} = require('../examples/react-web/src/tabletop/games/splendor/splendor');
 const {
   rankSplendorScores,
-} = require('../examples/react-web/src/tabletop/splendor-result');
+} = require('../examples/react-web/src/tabletop/games/splendor/splendor-result');
 const { replayMatchID } = require('../examples/react-web/tabletop-rematch');
 const {
   SEAT_RECOVERY_TTL_MS,
@@ -199,7 +201,7 @@ function testNarrowBuyReserveActionFitsAt360And390() {
   const css = readFileSync(
     path.resolve(
       __dirname,
-      '../examples/react-web/src/tabletop/splendor-mobile.css',
+      '../examples/react-web/src/tabletop/games/splendor/splendor-mobile.css',
     ),
     'utf8',
   );

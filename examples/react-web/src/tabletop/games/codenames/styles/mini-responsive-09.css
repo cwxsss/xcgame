@@ -1,0 +1,9 @@
+@media (max-width: 380px) {
+  .cn-arena .cn-card {
+    height: 52px;
+  }
+
+  .cn-arena .cn-card-word {
+    font-size: 11px;
+  }
+}

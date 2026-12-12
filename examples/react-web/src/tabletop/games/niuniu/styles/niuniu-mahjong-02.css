@@ -1,0 +1,188 @@
+.nn-seats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+}
+
+.nn-seat-card {
+  padding: 7px 9px;
+  border-radius: 11px;
+  background: rgba(4, 24, 19, 0.65);
+  border: 1.5px solid rgba(255, 255, 255, 0.14);
+  color: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.nn-seat-card.is-banker {
+  border-color: #fde047;
+  box-shadow: 0 0 0 2px rgba(253, 224, 71, 0.25);
+}
+
+.nn-seat-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+}
+
+.nn-score-pill {
+  font-size: 11px;
+  color: #fde68a;
+}
+
+.nn-seat-cards,
+.nn-my-cards {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.nn-seat-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  min-height: 18px;
+}
+
+.nn-seat-status .is-win,
+.nn-my-head .is-win {
+  color: #4ade80;
+}
+
+.nn-seat-status .is-lose,
+.nn-my-head .is-lose {
+  color: #f87171;
+}
+
+.nn-niu-tag {
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fde68a;
+}
+
+.nn-niu-tag.is-big {
+  background: linear-gradient(135deg, #f59e0b, #ef4444);
+  color: #fff;
+}
+
+.nn-card {
+  width: 44px;
+  height: 62px;
+  border-radius: 7px;
+  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+  border: 1px solid #cbd5e1;
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.3);
+  padding: 3px 4px;
+  display: inline-flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.nn-card.is-mini {
+  width: 28px;
+  height: 40px;
+  padding: 2px;
+}
+
+.nn-card.is-back {
+  background: linear-gradient(135deg, #1d4ed8, #1e3a8a);
+  border-color: rgba(255, 255, 255, 0.45);
+  color: rgba(255, 255, 255, 0.55);
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+}
+
+.nn-card.is-red {
+  color: #dc2626;
+}
+
+.nn-card.is-black {
+  color: #0f172a;
+}
+
+.nn-card.is-highlight {
+  transform: translateY(-5px);
+  border-color: #f59e0b;
+  box-shadow: 0 0 0 2px #fde047;
+}
+
+.nn-card-corner {
+  display: flex;
+  flex-direction: column;
+  line-height: 1;
+}
+
+.nn-card-corner b {
+  font-size: 13px;
+}
+
+.nn-card-corner i {
+  font-style: normal;
+  font-size: 10px;
+}
+
+.nn-card.is-mini .nn-card-corner b {
+  font-size: 10px;
+}
+
+.nn-card-suit {
+  align-self: center;
+  font-size: 16px;
+  line-height: 1;
+}
+
+.nn-card.is-mini .nn-card-suit {
+  font-size: 11px;
+}
+
+.nn-my-dock {
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(9, 29, 24, 0.94);
+  border: 1.5px solid rgba(251, 191, 36, 0.3);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.nn-my-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  color: #f8fafc;
+  font-size: 13px;
+}
+
+.nn-actions-row {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.nn-act-btn {
+  border: 0;
+  border-radius: 999px;
+  padding: 7px 15px;
+  font-size: 13px;
+  font-weight: 800;
+  background: #334155;
+  color: #f8fafc;
+  cursor: pointer;
+}
+
+.nn-act-btn.is-gold {
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  color: #1c1917;
+}

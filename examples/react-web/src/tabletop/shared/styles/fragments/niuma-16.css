@@ -1,0 +1,16 @@
+/* 固定整体牌桌高度与操作栏占位，防止点击/切换回合时牌桌跳动 */
+.ddz-arena,
+.gd-arena,
+.nn-arena,
+.mj-arena {
+  min-height: 520px;
+  display: flex;
+  flex-direction: column;
+}
+
+.ddz-arena .ddz-felt-table,
+.gd-arena .gd-felt-table,
+.nn-arena .nn-table-felt,
+.mj-arena .mj-felt-table {
+  flex: 1 1 auto;
+}

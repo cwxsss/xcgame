@@ -1,0 +1,11 @@
+.mj-river-zone.is-top-river,
+.mj-river-zone.is-bottom-river {
+  height: 76px;
+  min-height: 76px;
+  overflow: hidden;
+}
+
+.mj-center-pit {
+  height: 242px;
+  min-height: 242px;
+}

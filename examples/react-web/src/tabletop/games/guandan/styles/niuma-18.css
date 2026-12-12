@@ -1,0 +1,8 @@
+.gd-action-capsule {
+  min-height: 42px;
+}
+
+.gd-wait-hint {
+  font-size: 12px;
+  color: rgba(226, 232, 240, 0.72);
+}

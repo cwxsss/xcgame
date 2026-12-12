@@ -1,4 +1,11 @@
-import { createReadStream, mkdirSync, readdirSync, readFileSync, renameSync, statSync } from 'node:fs';
+import {
+  createReadStream,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  statSync,
+} from 'node:fs';
 import { randomInt, randomUUID } from 'node:crypto';
 import { stat } from 'node:fs/promises';
 import { basename, extname, join, resolve, sep } from 'node:path';
@@ -7,22 +14,22 @@ import { INVALID_MOVE } from 'boardgame.io/core';
 import { createMatch } from 'boardgame.io/internal';
 import { Master } from 'boardgame.io/master';
 import { Origins, Server, SocketIO } from 'boardgame.io/server';
-import { Avalon } from './src/tabletop/avalon';
-import { chooseAvalonBotMove } from './src/tabletop/avalon-bots';
-import { Splendor } from './src/tabletop/splendor';
-import { chooseSplendorBotMove } from './src/tabletop/splendor-bots';
-import { Gomoku } from './src/tabletop/gomoku';
-import { Xiangqi } from './src/tabletop/xiangqi';
-import { Codenames } from './src/tabletop/codenames';
-import { LoveLetter } from './src/tabletop/love-letter';
-import { Rummikub } from './src/tabletop/rummikub';
-import { ImTheBoss } from './src/tabletop/im-the-boss';
-import { Lifeboat } from './src/tabletop/lifeboat';
-import { Doudizhu } from './src/tabletop/doudizhu';
-import { Guandan } from './src/tabletop/guandan';
-import { NiuNiu } from './src/tabletop/niuniu';
-import { Mahjong } from './src/tabletop/mahjong';
-import { chooseMiniGameBotMove } from './src/tabletop/mini-games-bots';
+import { Avalon } from './src/tabletop/games/avalon/avalon';
+import { chooseAvalonBotMove } from './src/tabletop/games/avalon/avalon-bots';
+import { Splendor } from './src/tabletop/games/splendor/splendor';
+import { chooseSplendorBotMove } from './src/tabletop/games/splendor/splendor-bots';
+import { Gomoku } from './src/tabletop/games/gomoku/gomoku';
+import { Xiangqi } from './src/tabletop/games/xiangqi/xiangqi';
+import { Codenames } from './src/tabletop/games/codenames/codenames';
+import { LoveLetter } from './src/tabletop/games/love-letter/love-letter';
+import { Rummikub } from './src/tabletop/games/rummikub/rummikub';
+import { ImTheBoss } from './src/tabletop/games/im-the-boss/im-the-boss';
+import { Lifeboat } from './src/tabletop/games/lifeboat/lifeboat';
+import { Doudizhu } from './src/tabletop/games/doudizhu/doudizhu';
+import { Guandan } from './src/tabletop/games/guandan/guandan';
+import { NiuNiu } from './src/tabletop/games/niuniu/niuniu';
+import { Mahjong } from './src/tabletop/games/mahjong/mahjong';
+import { chooseMiniGameBotMove } from './src/tabletop/shared/mini-games-bots';
 import { registerTabletopVoice } from './tabletop-voice';
 import { registerTabletopAccess } from './tabletop-access';
 import { replayMatchID } from './tabletop-rematch';
@@ -355,8 +362,13 @@ function quarantineCorruptStorageFiles(storageDir) {
         }
       } catch (err) {
         mkdirSync(quarantineDir, { recursive: true });
-        renameSync(filePath, join(quarantineDir, `${entry.name}.${Date.now()}`));
-        console.warn(`quarantined corrupt storage file ${entry.name}: ${err.message}`);
+        renameSync(
+          filePath,
+          join(quarantineDir, `${entry.name}.${Date.now()}`),
+        );
+        console.warn(
+          `quarantined corrupt storage file ${entry.name}: ${err.message}`,
+        );
       }
     }
   } catch (err) {
@@ -391,7 +403,10 @@ const server = Server({
       credentials && seat?.credentials && credentials === seat.credentials,
     ),
 });
-const tabletopVoiceService = registerTabletopVoice(server.transport.io, server.db);
+const tabletopVoiceService = registerTabletopVoice(
+  server.transport.io,
+  server.db,
+);
 registerTabletopAccess(server);
 const webRoot = resolve(
   process.env.BOARDGAME_WEB_ROOT || resolve(__dirname, 'dist/tabletop'),
@@ -449,7 +464,9 @@ async function rematch(ctx, matchID) {
     const bots = state.G.bots ?? [];
     initialState.G = {
       ...initialState.G,
-      ...(state.G.actionSeconds != null ? { actionSeconds: state.G.actionSeconds } : {}),
+      ...(state.G.actionSeconds != null
+        ? { actionSeconds: state.G.actionSeconds }
+        : {}),
       bots,
       ...(Array.isArray(initialState.G.ready)
         ? {
@@ -631,10 +648,7 @@ async function renameMatchPlayer(ctx, gameName, matchID) {
   await server.db.setMetadata(matchID, nextMetadata);
   server.transport.createTransportAPI(matchID).sendAll({
     type: 'matchData',
-    args: [
-      matchID,
-      publicMatchData(matchID, nextMetadata, state).players,
-    ],
+    args: [matchID, publicMatchData(matchID, nextMetadata, state).players],
   });
   ctx.body = { ok: true, name: trimmed };
 }
@@ -969,11 +983,16 @@ async function recoverSplendorSeat(ctx, matchID) {
     playerCredentials,
   );
   if (!consumed) ctx.throw(403, '回座码无效或已过期');
-  const previousCredentials = metadata.players?.[consumed.playerID]?.credentials;
+  const previousCredentials =
+    metadata.players?.[consumed.playerID]?.credentials;
   const { _seatRecovery, ...nextMetadata } = consumed.metadata;
   await server.db.setMetadata(matchID, nextMetadata);
   if (typeof previousCredentials === 'string') {
-    server.transport.revokePlayer(matchID, consumed.playerID, previousCredentials);
+    server.transport.revokePlayer(
+      matchID,
+      consumed.playerID,
+      previousCredentials,
+    );
     tabletopVoiceService.disconnectPlayer(
       metadata.gameName,
       matchID,
@@ -981,7 +1000,8 @@ async function recoverSplendorSeat(ctx, matchID) {
       previousCredentials,
     );
   }
-  if (Object.keys(_seatRecovery).length) seatRecoveryRecords.set(matchID, _seatRecovery);
+  if (Object.keys(_seatRecovery).length)
+    seatRecoveryRecords.set(matchID, _seatRecovery);
   else seatRecoveryRecords.delete(matchID);
   const updated = await server.db.fetch(matchID, {
     metadata: true,
@@ -1017,8 +1037,7 @@ async function reclaimSeatByName(ctx, gameName, matchID) {
   const bots = new Set((state.G?.bots ?? []).map(String));
   const targetEntry = Object.entries(metadata.players ?? {}).find(
     ([id, p]) =>
-      !bots.has(String(id)) &&
-      String(p?.name ?? '').trim() === trimmed,
+      !bots.has(String(id)) && String(p?.name ?? '').trim() === trimmed,
   );
   if (!targetEntry) {
     ctx.throw(404, `未在房间中找到昵称为「${trimmed}」的座位`);

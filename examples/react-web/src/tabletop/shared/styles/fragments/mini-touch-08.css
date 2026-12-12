@@ -1,0 +1,10 @@
+@media (max-height: 500px) and (orientation: landscape) {
+  .nn-arena,
+  .ddz-arena,
+  .gd-arena,
+  .mj-arena {
+    height: auto !important;
+    min-height: 0 !important;
+    padding: 6px 10px 8px;
+  }
+}

@@ -99,6 +99,9 @@ async function main() {
     { cwd: examples, encoding: 'utf8' },
   );
   assert.equal(build.status, 0, build.stderr || build.stdout);
+  require('../examples/react-web/copy-tabletop-assets.cjs').copyTabletopAssets(
+    dist,
+  );
 
   const babelRegister = require.resolve('@babel/register', {
     paths: [require.resolve('@babel/node/package.json')],

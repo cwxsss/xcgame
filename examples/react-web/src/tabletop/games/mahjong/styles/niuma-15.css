@@ -1,0 +1,27 @@
+.mj-img-btn {
+  width: 78px;
+  height: 44px;
+  background-position: center;
+  background-size: contain;
+  background-repeat: no-repeat;
+}
+
+.mj-img-btn.is-chi {
+  background-image: url('../assets/niuma/mj_btn_chi.png');
+}
+
+.mj-img-btn.is-peng {
+  background-image: url('../assets/niuma/mj_btn_peng.png');
+}
+
+.mj-img-btn.is-gang {
+  background-image: url('../assets/niuma/mj_btn_gang.png');
+}
+
+.mj-img-btn.is-hu {
+  background-image: url('../assets/niuma/mj_btn_hu.png');
+}
+
+.mj-img-btn.is-guo {
+  background-image: url('../assets/niuma/mj_btn_guo.png');
+}

@@ -1,0 +1,21 @@
+/* ============================================================================
+ * 扑克 / 麻将 / 牛牛 / 拉密 / 准备室 手机端深度触控与空间优化
+ * ============================================================================ */
+@media (max-width: 620px) {
+  /* 准备室：按钮全宽均分、座位卡防挤 */
+  .mg-lobby-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .mg-lobby-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .mg-lobby-actions .mg-btn {
+    width: 100%;
+  }
+}

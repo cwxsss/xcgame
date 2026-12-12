@@ -1,0 +1,38 @@
+/* ==========================================================================
+   抢庄牛牛 (.nn-*) 与 经典麻将 (.mj-*) 样式
+   ========================================================================== */
+.nn-arena,
+.mj-arena {
+  max-width: 980px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.nn-table-felt,
+.mj-felt-table {
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: radial-gradient(
+    ellipse at 50% 40%,
+    #165e4c 0%,
+    #0b362b 75%,
+    #052019 100%
+  );
+  border: 2.5px solid #6b4722;
+  box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.42);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.nn-notice-pill,
+.mj-notice-pill {
+  align-self: center;
+  font-size: 11.5px;
+  color: #fde68a;
+  background: rgba(0, 0, 0, 0.34);
+  padding: 3px 12px;
+  border-radius: 999px;
+  text-align: center;
+}

@@ -1,0 +1,30 @@
+/* ============================================================================
+ * 扑克 / 麻将 / 牛牛 / 拉密 / 准备室 手机端深度触控与空间优化
+ * ============================================================================ */
+@media (max-width: 620px) {
+  .gd-seat-box,
+  .ddz-side-desk {
+    padding: 4px !important;
+    font-size: 10.5px;
+  }
+
+  .ddz-hand-fan,
+  .gd-flat-hand {
+    overflow-x: auto;
+    justify-content: flex-start;
+    padding: 8px 6px 6px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .ddz-hand-fan::-webkit-scrollbar,
+  .gd-flat-hand::-webkit-scrollbar {
+    display: none;
+  }
+
+  .ddz-act-btn,
+  .gd-act-btn {
+    min-height: 38px;
+    font-size: 13px;
+  }
+}
