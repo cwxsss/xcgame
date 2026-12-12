@@ -1,0 +1,93 @@
+/* 手牌、出牌和底牌共用鎏金彩绘，所有点击交给外层按钮。 */
+.ddz-art-image,
+.ddz-gilded,
+.ddz-plain-back {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+  overflow: hidden;
+  user-select: none;
+}
+
+.ddz-gilded {
+  background: linear-gradient(145deg, #fffefb, #fffaf0 70%, #f3e4c8);
+  border-radius: inherit;
+  color: #162235;
+  font:
+    800 16px Arial,
+    'Microsoft YaHei',
+    sans-serif;
+  box-shadow: inset 0 0 0 1px #be944e99;
+}
+
+.ddz-gilded.is-red {
+  color: #c12432;
+}
+
+.ddz-gilded svg {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+/* 只显示人物的中央插画，留出左侧大字区。 */
+.ddz-gilded img {
+  position: absolute;
+  width: 78%;
+  height: 78%;
+  bottom: 1%;
+  right: 0;
+  mix-blend-mode: multiply;
+}
+
+.ddz-court {
+  /* 原牌面是浅灰纸色，在暖白底上相乘前把纸色提到白色。 */
+  filter: brightness(1.07);
+  clip-path: polygon(
+    32% 6%,
+    95% 6%,
+    95% 61%,
+    70% 61%,
+    70% 94%,
+    6% 94%,
+    6% 42%,
+    32% 42%
+  );
+}
+
+.ddz-gilded[data-suit='♥'] {
+  color: #b52136;
+}
+
+.ddz-gilded[data-suit='♥'] .ddz-court {
+  filter: brightness(1.07) url('#ddz-heart-ink');
+}
+
+/* 中央画面避开手牌左侧的 38%，叠放时不露出零碎的金边和人物。 */
+.ddz-hand-fan .ddz-court,
+.ddz-hand-fan .ddz-center-pip {
+  transform-origin: right center;
+  transform: scale(0.82);
+}
+
+.ddz-plain-back {
+  display: grid;
+  place-items: center;
+  background: #102735;
+  color: #fde68a;
+}
+
+@media (max-width: 360px) {
+  .ddz-arena .mg-status-bar {
+    gap: 4px;
+    padding-inline: 4px;
+  }
+
+  .ddz-arena .mg-pill,
+  .ddz-kitty-box {
+    padding-inline: 4px;
+  }
+}

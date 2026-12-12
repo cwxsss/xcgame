@@ -1,6 +1,16 @@
 import { ActivePlayers, INVALID_MOVE, TurnOrder } from 'boardgame.io/core';
 import { buildLobbyMoves } from '../../shared/lobby-moves';
 import { actionClockView, updateClocks } from '../../shared/action-clock';
+import { chooseDdzDouble } from './bot';
+import { classifyDdzHand } from './hands';
+
+export {
+  canBeatDdz,
+  classifyDdzHand,
+  findAllDdzHints,
+  findDdzHint,
+  smartPickDdzFromSelection,
+} from './hands';
 
 const SUITS = ['♠', '♥', '♣', '♦'];
 const RANKS = [
@@ -37,7 +47,7 @@ export const DDZ_COUNTER_RANKS = [
   { rank: 3, label: '3', total: 4 },
 ];
 
-function createDeck(random) {
+function createDeck(random, noShuffle) {
   const deck = [];
   let id = 1;
   for (const r of RANKS) {
@@ -51,13 +61,43 @@ function createDeck(random) {
       });
     }
   }
-  deck.push({ id: id++, rank: 16, label: '小王', suit: '🃏', red: false });
-  deck.push({ id: id++, rank: 17, label: '大王', suit: '👑', red: true });
-  return random.Shuffle(deck);
+  deck.push(
+    { id: id++, rank: 16, label: '小王', suit: '🃏', red: false },
+    { id, rank: 17, label: '大王', suit: '👑', red: true },
+  );
+  if (!noShuffle) return random.Shuffle(deck);
+
+  // 模拟收牌后整叠切牌。每个点数随机留一叠，其余拆成散牌，最后随机切一次。
+  const piles = [];
+  for (let i = 0; i < 52; i += 4) {
+    const sameRank = random.Shuffle(deck.slice(i, i + 4));
+    piles.push(sameRank.splice(0, random.Die(4)), ...sameRank);
+  }
+  piles.push(...deck.slice(52));
+  const packed = random.Shuffle(piles).flat();
+  const cut = random.Die(54) - 1;
+  return [...packed.slice(cut), ...packed.slice(0, cut)];
 }
 
 export function sortPokerHand(hand) {
   return [...hand].sort((a, b) => b.rank - a.rank || a.id - b.id);
+}
+
+// 底牌按原牌面判定，癞子不替牌。每副底牌只取一个加成。
+function getKittyBonus(kitty) {
+  const [high, mid, low] = sortPokerHand(kitty);
+  if (mid.rank >= 16) return { label: '双王', factor: 4 };
+  if (high.rank >= 16) return { label: '单王', factor: 2 };
+  if (high.rank === low.rank) return { label: '三条', factor: 4 };
+  if (high.rank === mid.rank || mid.rank === low.rank) {
+    return { label: '对子', factor: 2 };
+  }
+  const straight = high.rank <= 14 && high.rank - low.rank === 2;
+  const flush = high.suit === mid.suit && mid.suit === low.suit;
+  if (straight && flush) return { label: '同花顺', factor: 4 };
+  if (straight) return { label: '顺子', factor: 3 };
+  if (flush) return { label: '同花', factor: 3 };
+  return null;
 }
 
 export const DDZ_TYPE_LABEL = {
@@ -77,494 +117,10 @@ export const DDZ_TYPE_LABEL = {
   rocket: '王炸',
 };
 
-/** 识别斗地主牌型：返回 { type, rank, len } 或 null */
-export function classifyDdzHand(cards) {
-  if (!Array.isArray(cards) || cards.length === 0) return null;
-  const n = cards.length;
-  const counts = new Map();
-  for (const c of cards) {
-    counts.set(c.rank, (counts.get(c.rank) ?? 0) + 1);
-  }
-  const entries = [...counts.entries()].sort(
-    (a, b) => b[1] - a[1] || b[0] - a[0],
-  );
-
-  if (n === 2 && counts.has(16) && counts.has(17)) {
-    return { type: 'rocket', rank: 17, len: 2 };
-  }
-  if (n === 1) return { type: 'single', rank: entries[0][0], len: 1 };
-  if (n === 2 && entries[0][1] === 2) {
-    return { type: 'pair', rank: entries[0][0], len: 2 };
-  }
-  if (n === 3 && entries[0][1] === 3) {
-    return { type: 'triple', rank: entries[0][0], len: 3 };
-  }
-  if (n === 4 && entries[0][1] === 4) {
-    return { type: 'bomb', rank: entries[0][0], len: 4 };
-  }
-  if (n === 4 && entries[0][1] === 3 && entries[1]?.[1] === 1) {
-    return { type: 'triple_1', rank: entries[0][0], len: 4 };
-  }
-  if (n === 5 && entries[0][1] === 3 && entries[1]?.[1] === 2) {
-    return { type: 'triple_2', rank: entries[0][0], len: 5 };
-  }
-  if (n === 6 && entries[0][1] === 4) {
-    return { type: 'four_2_single', rank: entries[0][0], len: 6 };
-  }
-  if (
-    n === 8 &&
-    entries[0][1] === 4 &&
-    entries[1]?.[1] === 2 &&
-    entries[2]?.[1] === 2
-  ) {
-    return { type: 'four_2_pair', rank: entries[0][0], len: 8 };
-  }
-
-  if (n >= 5 && entries.every(([r, cnt]) => cnt === 1 && r <= 14)) {
-    const ranks = entries.map(([r]) => r).sort((a, b) => a - b);
-    if (ranks[ranks.length - 1] - ranks[0] === n - 1) {
-      return { type: 'straight', rank: ranks[0], len: n };
-    }
-  }
-
-  if (
-    n >= 6 &&
-    n % 2 === 0 &&
-    entries.every(([r, cnt]) => cnt === 2 && r <= 14)
-  ) {
-    const ranks = entries.map(([r]) => r).sort((a, b) => a - b);
-    const pairCount = n / 2;
-    if (
-      ranks.length === pairCount &&
-      ranks[ranks.length - 1] - ranks[0] === pairCount - 1
-    ) {
-      return { type: 'double_straight', rank: ranks[0], len: n };
-    }
-  }
-
-  const triples = entries
-    .filter(([r, cnt]) => cnt >= 3 && r <= 14)
-    .map(([r]) => r)
-    .sort((a, b) => a - b);
-  if (triples.length >= 2) {
-    for (let k = triples.length; k >= 2; k--) {
-      for (let startIdx = 0; startIdx <= triples.length - k; startIdx++) {
-        if (triples[startIdx + k - 1] - triples[startIdx] !== k - 1) continue;
-        if (n === k * 3) {
-          return { type: 'airplane', rank: triples[startIdx], len: n, wing: 0 };
-        }
-        if (n === k * 4) {
-          return {
-            type: 'airplane_1',
-            rank: triples[startIdx],
-            len: n,
-            wing: k,
-          };
-        }
-        if (n === k * 5) {
-          const used = new Set(triples.slice(startIdx, startIdx + k));
-          const remOk = entries
-            .filter(([r]) => !used.has(r))
-            .every(([, cnt]) => cnt === 2 || cnt === 4);
-          if (remOk) {
-            return {
-              type: 'airplane_2',
-              rank: triples[startIdx],
-              len: n,
-              wing: k,
-            };
-          }
-        }
-      }
-    }
-  }
-
-  return null;
-}
-
-export function canBeatDdz(nextCards, prevPlay) {
-  const next = classifyDdzHand(nextCards);
-  if (!next) return false;
-  if (!prevPlay) return true;
-  if (next.type === 'rocket') return true;
-  if (prevPlay.type === 'rocket') return false;
-  if (next.type === 'bomb' && prevPlay.type !== 'bomb') return true;
-  if (next.type === prevPlay.type && next.len === prevPlay.len) {
-    return next.rank > prevPlay.rank;
-  }
-  return false;
-}
-
-/** 全面升级版提示：支持单、对、三、三带、顺子、连对、炸弹、王炸 */
-export function findDdzHint(hand, prevPlay) {
-  if (!hand.length) return null;
-  const sortedAsc = [...hand].sort((a, b) => a.rank - b.rank || a.id - b.id);
-  if (!prevPlay) {
-    return [sortedAsc[0].id];
-  }
-  const byRank = new Map();
-  for (const c of sortedAsc) {
-    if (!byRank.has(c.rank)) byRank.set(c.rank, []);
-    byRank.get(c.rank).push(c);
-  }
-  const ranksAsc = [...byRank.keys()].sort((a, b) => a - b);
-
-  if (prevPlay.type === 'single') {
-    const found = sortedAsc.find((c) => c.rank > prevPlay.rank);
-    if (found) return [found.id];
-  } else if (prevPlay.type === 'pair') {
-    for (const r of ranksAsc) {
-      if (r > prevPlay.rank && byRank.get(r).length >= 2) {
-        return byRank
-          .get(r)
-          .slice(0, 2)
-          .map((c) => c.id);
-      }
-    }
-  } else if (prevPlay.type === 'triple') {
-    for (const r of ranksAsc) {
-      if (r > prevPlay.rank && byRank.get(r).length >= 3) {
-        return byRank
-          .get(r)
-          .slice(0, 3)
-          .map((c) => c.id);
-      }
-    }
-  } else if (prevPlay.type === 'triple_1') {
-    for (const r of ranksAsc) {
-      if (r > prevPlay.rank && byRank.get(r).length >= 3) {
-        const kicker = sortedAsc.find((c) => c.rank !== r);
-        if (kicker) {
-          return [
-            ...byRank
-              .get(r)
-              .slice(0, 3)
-              .map((c) => c.id),
-            kicker.id,
-          ];
-        }
-      }
-    }
-  } else if (prevPlay.type === 'triple_2') {
-    for (const r of ranksAsc) {
-      if (r > prevPlay.rank && byRank.get(r).length >= 3) {
-        const pairRank = ranksAsc.find(
-          (pr) => pr !== r && byRank.get(pr).length >= 2,
-        );
-        if (pairRank !== undefined) {
-          return [
-            ...byRank
-              .get(r)
-              .slice(0, 3)
-              .map((c) => c.id),
-            ...byRank
-              .get(pairRank)
-              .slice(0, 2)
-              .map((c) => c.id),
-          ];
-        }
-      }
-    }
-  } else if (prevPlay.type === 'straight') {
-    const len = prevPlay.len;
-    for (let start = prevPlay.rank + 1; start + len - 1 <= 14; start++) {
-      let ok = true;
-      const ids = [];
-      for (let r = start; r < start + len; r++) {
-        if (!byRank.get(r)?.length) {
-          ok = false;
-          break;
-        }
-        ids.push(byRank.get(r)[0].id);
-      }
-      if (ok) return ids;
-    }
-  } else if (prevPlay.type === 'double_straight') {
-    const pairLen = prevPlay.len / 2;
-    for (let start = prevPlay.rank + 1; start + pairLen - 1 <= 14; start++) {
-      let ok = true;
-      const ids = [];
-      for (let r = start; r < start + pairLen; r++) {
-        if ((byRank.get(r)?.length ?? 0) < 2) {
-          ok = false;
-          break;
-        }
-        ids.push(byRank.get(r)[0].id, byRank.get(r)[1].id);
-      }
-      if (ok) return ids;
-    }
-  }
-
-  for (const r of ranksAsc) {
-    if (byRank.get(r).length === 4) {
-      if (prevPlay.type !== 'bomb' || r > prevPlay.rank) {
-        return byRank.get(r).map((c) => c.id);
-      }
-    }
-  }
-  if (byRank.has(16) && byRank.has(17)) {
-    return [byRank.get(16)[0].id, byRank.get(17)[0].id];
-  }
-  return null;
-}
-
-/** 找出斗地主所有可出的合法提示方案，支持连续点击切换 */
-export function findAllDdzHints(hand, prevPlay) {
-  const asc = [...hand].sort((a, b) => a.rank - b.rank || a.id - b.id);
-  const byRank = new Map();
-  for (const c of asc) {
-    if (!byRank.has(c.rank)) byRank.set(c.rank, []);
-    byRank.get(c.rank).push(c);
-  }
-  const ranksAsc = [...byRank.keys()].sort((a, b) => a - b);
-  const hints = [];
-  const seen = new Set();
-  const pushIds = (ids) => {
-    if (!ids || !ids.length) return;
-    const key = [...ids].sort((a, b) => a - b).join(',');
-    if (!seen.has(key)) {
-      seen.add(key);
-      hints.push(ids);
-    }
-  };
-
-  if (!prevPlay) {
-    const first = findDdzHint(hand, null);
-    if (first) pushIds(first);
-  }
-  const type = prevPlay?.type;
-
-  if (!prevPlay || type === 'single') {
-    for (const r of ranksAsc) {
-      if (!prevPlay || r > prevPlay.rank) pushIds([byRank.get(r)[0].id]);
-    }
-  }
-  if (!prevPlay || type === 'pair') {
-    for (const r of ranksAsc) {
-      if (byRank.get(r).length >= 2 && (!prevPlay || r > prevPlay.rank)) {
-        pushIds([byRank.get(r)[0].id, byRank.get(r)[1].id]);
-      }
-    }
-  }
-  if (
-    !prevPlay ||
-    type === 'triple' ||
-    type === 'triple_1' ||
-    type === 'triple_2'
-  ) {
-    for (const r of ranksAsc) {
-      if (byRank.get(r).length >= 3 && (!prevPlay || r > prevPlay.rank)) {
-        const tri = byRank
-          .get(r)
-          .slice(0, 3)
-          .map((c) => c.id);
-        if (type === 'triple' || !prevPlay) pushIds(tri);
-        if (type === 'triple_1' || !prevPlay) {
-          const single = asc.find((c) => c.rank !== r && c.rank < 16);
-          if (single) pushIds([...tri, single.id]);
-        }
-        if (type === 'triple_2' || !prevPlay) {
-          const pairRank = ranksAsc.find(
-            (pr) => pr !== r && byRank.get(pr).length >= 2,
-          );
-          if (pairRank != null) {
-            pushIds([
-              ...tri,
-              byRank.get(pairRank)[0].id,
-              byRank.get(pairRank)[1].id,
-            ]);
-          }
-        }
-      }
-    }
-  }
-  if (type === 'straight') {
-    const len = prevPlay.len;
-    for (let start = prevPlay.rank + 1; start + len - 1 <= 14; start++) {
-      const ids = [];
-      let ok = true;
-      for (let r = start; r < start + len; r++) {
-        if (!byRank.has(r)) {
-          ok = false;
-          break;
-        }
-        ids.push(byRank.get(r)[0].id);
-      }
-      if (ok) pushIds(ids);
-    }
-  }
-  if (type === 'double_straight') {
-    const pairLen = prevPlay.len / 2;
-    for (let start = prevPlay.rank + 1; start + pairLen - 1 <= 14; start++) {
-      const ids = [];
-      let ok = true;
-      for (let r = start; r < start + pairLen; r++) {
-        if ((byRank.get(r)?.length ?? 0) < 2) {
-          ok = false;
-          break;
-        }
-        ids.push(byRank.get(r)[0].id, byRank.get(r)[1].id);
-      }
-      if (ok) pushIds(ids);
-    }
-  }
-  for (const r of ranksAsc) {
-    if (
-      byRank.get(r).length === 4 &&
-      (!prevPlay || prevPlay.type !== 'bomb' || r > prevPlay.rank)
-    ) {
-      pushIds(byRank.get(r).map((c) => c.id));
-    }
-  }
-  if (byRank.has(16) && byRank.has(17)) {
-    pushIds([byRank.get(16)[0].id, byRank.get(17)[0].id]);
-  }
-  return hints;
-}
-
-/**
- * 智能划牌：从用户滑选的散乱牌中自动提取最匹配的合法牌型
- * 优先顺序：跟牌直接匹配最优压牌 > 飞机(含翅膀) > 连对 > 顺子 > 三带 > 炸弹/王炸
- */
-export function smartPickDdzFromSelection(selectedCards, prevPlay = null) {
-  if (!Array.isArray(selectedCards) || selectedCards.length < 3) return null;
-  if (canBeatDdz(selectedCards, prevPlay)) return null;
-
-  if (prevPlay) {
-    const hints = findAllDdzHints(selectedCards, prevPlay);
-    if (hints.length > 0) {
-      return hints[0];
-    }
-    return null;
-  }
-
-  const asc = [...selectedCards].sort((a, b) => a.rank - b.rank || a.id - b.id);
-  const byRank = new Map();
-  for (const c of asc) {
-    if (!byRank.has(c.rank)) byRank.set(c.rank, []);
-    byRank.get(c.rank).push(c);
-  }
-  const seqRanks = [...byRank.keys()]
-    .filter((r) => r >= 3 && r <= 14)
-    .sort((a, b) => a - b);
-
-  // 辅助：在候选列表里找最长连续子段
-  function findLongestRun(ranks, minCount, minLen) {
-    let best = null;
-    let cur = [];
-    for (const r of ranks) {
-      if ((byRank.get(r)?.length ?? 0) >= minCount) {
-        if (cur.length === 0 || cur[cur.length - 1] + 1 === r) {
-          cur.push(r);
-        } else {
-          if (cur.length >= minLen && (!best || cur.length > best.length))
-            best = [...cur];
-          cur = [r];
-        }
-      } else {
-        if (cur.length >= minLen && (!best || cur.length > best.length))
-          best = [...cur];
-        cur = [];
-      }
-    }
-    if (cur.length >= minLen && (!best || cur.length > best.length))
-      best = [...cur];
-    return best;
-  }
-
-  // 1. 飞机（>= 2 个连续三张）
-  const planeRun = findLongestRun(seqRanks, 3, 2);
-  if (planeRun) {
-    const ids = [];
-    const used = new Set();
-    for (const r of planeRun) {
-      byRank
-        .get(r)
-        .slice(0, 3)
-        .forEach((c) => {
-          ids.push(c.id);
-          used.add(c.id);
-        });
-    }
-    const remPairs = [];
-    const remSingles = [];
-    for (const [r, arr] of byRank.entries()) {
-      if (planeRun.includes(r)) continue;
-      const avail = arr.filter((c) => !used.has(c.id));
-      if (avail.length >= 2) remPairs.push(avail.slice(0, 2));
-      avail.forEach((c) => remSingles.push(c));
-    }
-    if (remPairs.length >= planeRun.length) {
-      for (let i = 0; i < planeRun.length; i++) {
-        remPairs[i].forEach((c) => ids.push(c.id));
-      }
-      return ids;
-    }
-    if (remSingles.length >= planeRun.length) {
-      for (let i = 0; i < planeRun.length; i++) {
-        ids.push(remSingles[i].id);
-      }
-      return ids;
-    }
-    return ids;
-  }
-
-  // 2. 连对（>= 3 连对）
-  const dblRun = findLongestRun(seqRanks, 2, 3);
-  if (dblRun) {
-    const ids = [];
-    for (const r of dblRun) {
-      byRank
-        .get(r)
-        .slice(0, 2)
-        .forEach((c) => ids.push(c.id));
-    }
-    return ids;
-  }
-
-  // 3. 顺子（>= 5 张连续单牌）
-  const strRun = findLongestRun(seqRanks, 1, 5);
-  if (strRun) {
-    return strRun.map((r) => byRank.get(r)[0].id);
-  }
-
-  // 4. 三带二 / 三带一 / 三张
-  const tripleRanks = [...byRank.keys()]
-    .filter((r) => byRank.get(r).length >= 3)
-    .sort((a, b) => a - b);
-  if (tripleRanks.length > 0) {
-    const tr = tripleRanks[0];
-    const ids = byRank
-      .get(tr)
-      .slice(0, 3)
-      .map((c) => c.id);
-    const otherPairs = [...byRank.entries()].filter(
-      ([r, arr]) => r !== tr && arr.length >= 2,
-    );
-    if (otherPairs.length > 0) {
-      otherPairs[0][1].slice(0, 2).forEach((c) => ids.push(c.id));
-      return ids;
-    }
-    const otherSingles = asc.filter((c) => c.rank !== tr);
-    if (otherSingles.length > 0) {
-      ids.push(otherSingles[0].id);
-    }
-    return ids;
-  }
-
-  // 5. 炸弹 / 王炸
-  for (const [, arr] of byRank.entries()) {
-    if (arr.length === 4) return arr.map((c) => c.id);
-  }
-  if (byRank.has(16) && byRank.has(17)) {
-    return [byRank.get(16)[0].id, byRank.get(17)[0].id];
-  }
-
-  return null;
-}
-
 function dealRound(G, random) {
-  const deck = createDeck(random);
+  const deck = createDeck(random, G.options?.noShuffle);
+  G.wildRank = G.options?.laizi ? random.Die(13) + 2 : null;
+  G.playHistory = [];
   for (let i = 0; i < 3; i++) {
     G.players[i].hand = sortPokerHand(deck.splice(0, 17));
     G.players[i].passed = false;
@@ -573,6 +129,7 @@ function dealRound(G, random) {
     G.players[i].playCount = 0;
   }
   G.kitty = deck.splice(0, 3);
+  G.kittyBonus = null;
   G.playedCards = [];
   G.stage = 'bid';
   G.highestBid = 0;
@@ -601,9 +158,9 @@ function updateDdzActionClocks({ G, ctx }) {
         ? G.players
             .filter((p) => p.doubleChoice == null && !G.bots?.includes(p.id))
             .map((p) => p.id)
-        : ctx.currentPlayer != null
-          ? [ctx.currentPlayer]
-          : [];
+        : ctx.currentPlayer == null
+          ? []
+          : [ctx.currentPlayer];
   return updateClocks(G, {
     label: finished || unlimited ? null : '回合操作',
     seats,
@@ -616,13 +173,23 @@ export const Doudizhu = {
   minPlayers: 3,
   maxPlayers: 3,
   disableUndo: true,
-  setup({ ctx }) {
+  setup({ ctx }, options) {
+    const laizi = options?.laizi === true;
     return {
+      options: {
+        laizi,
+        noShuffle: options?.noShuffle === true,
+        botLevel:
+          !laizi && options?.botLevel === 'douzero' ? 'douzero' : 'normal',
+      },
+      wildRank: null,
+      playHistory: [],
       started: false,
-      ready: Array(ctx.numPlayers).fill(false),
+      ready: Array.from({ length: ctx.numPlayers }, () => false),
       actionSeconds: 60,
       stage: 'bid',
       kitty: [],
+      kittyBonus: null,
       playedCards: [],
       players: Array.from({ length: 3 }, (_, i) => ({
         id: String(i),
@@ -707,18 +274,27 @@ export const Doudizhu = {
               }
               const landlordId = G.highestBidder;
               G.landlord = landlordId;
-              G.multiplier = G.highestBid;
+              const bonus = getKittyBonus(G.kitty);
+              G.kittyBonus = bonus;
+              G.multiplier = G.highestBid * (bonus?.factor ?? 1);
               G.stage = 'double';
               G.players[Number(landlordId)].hand = sortPokerHand([
                 ...G.players[Number(landlordId)].hand,
                 ...G.kitty,
               ]);
               for (const p of G.players) {
-                p.doubleChoice = G.bots?.includes(p.id) ? 1 : null;
+                p.doubleChoice = G.bots?.includes(p.id)
+                  ? chooseDdzDouble(G, p.id)
+                  : null;
+                G.multiplier *= p.doubleChoice ?? 1;
               }
               G.actionSeq = (G.actionSeq ?? 0) + 1;
               G.lastVoice = `bid_${score}`;
-              G.lastAction = `座位${Number(landlordId) + 1} 以 ${G.highestBid} 分成为地主，进入加倍阶段`;
+              G.lastAction =
+                `座位${Number(landlordId) + 1} 以 ${G.highestBid} 分成为地主` +
+                (bonus
+                  ? ` · 底牌${bonus.label} ×${bonus.factor}`
+                  : '，进入加倍阶段');
               if (G.players.every((p) => p.doubleChoice != null)) {
                 G.stage = 'play';
                 events.endTurn({ next: landlordId });
@@ -770,8 +346,12 @@ export const Doudizhu = {
             if (selected.length !== cardIds.length) return INVALID_MOVE;
 
             const activeLastPlay = G.lastPlayer === pid ? null : G.lastPlay;
-            if (!canBeatDdz(selected, activeLastPlay)) return INVALID_MOVE;
-            const pattern = classifyDdzHand(selected);
+            const pattern = classifyDdzHand(
+              selected,
+              G.wildRank,
+              activeLastPlay,
+            );
+            if (!pattern) return INVALID_MOVE;
             const sortedSel = sortPokerHand(selected);
 
             player.hand = player.hand.filter((c) => !idSet.has(c.id));
@@ -782,6 +362,7 @@ export const Doudizhu = {
               else if (G.lastPlayer === pid) p.tableCards = [];
             }
             G.playedCards.push(...sortedSel);
+            G.playHistory?.push(sortedSel.map((c) => c.rank));
             G.lastPlay = pattern;
             G.lastPlayCards = sortedSel;
             G.lastPlayer = pid;
@@ -806,11 +387,10 @@ export const Doudizhu = {
               }
               G.winners = landlordWon ? [G.landlord] : farmers.map((p) => p.id);
               for (const p of G.players) {
-                if (p.id === G.landlord) {
-                  p.score += (landlordWon ? 2 : -2) * G.multiplier;
-                } else {
-                  p.score += (landlordWon ? -1 : 1) * G.multiplier;
-                }
+                p.score +=
+                  p.id === G.landlord
+                    ? (landlordWon ? 2 : -2) * G.multiplier
+                    : (landlordWon ? -1 : 1) * G.multiplier;
               }
               G.lastAction = `${landlordWon ? '地主获胜' : '农民获胜'}${isSpring ? ' · 🌸 春天 ×2' : ''}`;
               return;
@@ -825,6 +405,7 @@ export const Doudizhu = {
             const pid = String(playerID);
             if (!G.lastPlay || G.lastPlayer === pid) return INVALID_MOVE;
             G.players[Number(pid)].passed = true;
+            G.playHistory?.push([]);
             G.players[Number(pid)].tableCards = [];
             G.passCount += 1;
             G.actionSeq = (G.actionSeq ?? 0) + 1;
@@ -866,6 +447,7 @@ export const Doudizhu = {
     const {
       actionClocks: _actionClocks,
       resetActionClocks: _resetActionClocks,
+      playHistory: _playHistory,
       ...publicState
     } = G;
     return {

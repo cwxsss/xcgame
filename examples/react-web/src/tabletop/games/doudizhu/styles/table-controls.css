@@ -1,0 +1,241 @@
+.ddz-arena {
+  position: relative;
+  isolation: isolate;
+}
+
+.ddz-arena .mg-status-bar {
+  position: relative;
+  z-index: 4;
+}
+.ddz-arena .mg-status-bar:has(.ddz-music-panel) {
+  z-index: 7;
+}
+.ddz-flight {
+  display: contents;
+}
+.ddz-flight[data-self='true'] .ddz-gift {
+  --radius: clamp(36px, 5vw, 47px);
+}
+
+.ddz-lobby-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.ddz-lobby-tools .ddz-music-panel {
+  position: static;
+  flex: 0 0 100%;
+  max-width: 360px;
+}
+.ddz-lobby-tools .ddz-music-trigger,
+.ddz-arena .ddz-music-trigger,
+.ddz-arena .ddz-avatar-card,
+.ddz-popover button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.ddz-lobby-tools .ddz-music-trigger,
+.ddz-arena .ddz-music-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background: #143c42d9;
+  border-radius: 16px;
+  border: 1px solid #8be1ce66;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 5px 9px;
+  color: #d3fff0;
+}
+
+.ddz-arena .ddz-avatar-card {
+  text-align: left;
+  max-width: 100%;
+}
+.ddz-arena .ddz-avatar-card:disabled {
+  cursor: default;
+}
+.ddz-arena .ddz-avatar-top strong {
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.ddz-arena .ddz-interact-mark {
+  font-size: 10px;
+  line-height: 1.6;
+  color: #ffdf91;
+  background: #cb842028;
+  padding: 0 4px;
+  white-space: nowrap;
+  border-radius: 5px;
+  margin-left: auto;
+}
+.ddz-arena .ddz-avatar-card[aria-expanded='true'],
+.ddz-arena .ddz-music-trigger[aria-expanded='true'] {
+  outline: 2px solid #97f0da;
+  outline-offset: 1px;
+}
+
+.ddz-popover {
+  position: absolute;
+  z-index: 8;
+  color: #fffcf3;
+  border: 1px solid #ddb469;
+  background: linear-gradient(150deg, #164954, #0d2832 65%);
+  padding: 8px 10px 10px;
+  border-radius: 16px;
+  box-shadow:
+    0 12px 34px #05161c85,
+    inset 0 1px 1px #ffebc022;
+  font-size: 13px;
+}
+.ddz-popover header,
+.ddz-popover label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ddz-popover header {
+  padding: 0 0 6px 4px;
+}
+.ddz-popover header strong {
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: #ffdf96;
+  font-size: 14px;
+}
+.ddz-popover small {
+  color: #b5d4d7;
+  font-size: 11px;
+}
+.ddz-popover button {
+  border: 0;
+  background: transparent;
+  font-weight: 700;
+  border-radius: 9px;
+}
+.ddz-popover .ddz-pop-close {
+  color: #d1e7e8;
+  background: #ffffff12;
+  width: 28px;
+  height: 28px;
+  font: 21px/1 sans-serif;
+}
+
+.ddz-reactions {
+  left: 50%;
+  transform: translateX(-50%);
+  top: 70px;
+  width: min(100%, 314px);
+}
+.ddz-reactions > div {
+  display: grid;
+  gap: 5px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.ddz-reactions button[data-action] {
+  padding: 3px 1px 7px;
+  background: #ffffff0e;
+  border: 1px solid #ffffff14;
+  color: #ffedd0;
+  font-size: 12px;
+}
+.ddz-reactions button:disabled {
+  opacity: 0.52;
+  cursor: wait;
+}
+.ddz-reactions button svg {
+  width: 47px;
+  height: 47px;
+  display: block;
+  margin: 0 auto;
+  filter: drop-shadow(0 3px 2px #05171f66);
+}
+.ddz-music-panel {
+  right: 0;
+  top: calc(100% + 5px);
+  width: min(100%, 276px);
+  max-height: min(375px, 75dvh);
+  overflow-y: auto;
+}
+.ddz-music-panel button[role='switch'] {
+  color: #c0caca;
+  background: #ffffff15;
+  font-size: 11px;
+  padding: 5px 9px;
+  border-radius: 20px;
+}
+.ddz-music-panel button[aria-checked='true'] {
+  color: #adffda;
+  background: #107a67;
+}
+.ddz-music-panel .ddz-track {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 10px 9px;
+  gap: 10px;
+  text-align: left;
+}
+.ddz-track span {
+  width: 15px;
+  text-align: center;
+  color: #87ebcf;
+}
+.ddz-track small {
+  margin-left: auto;
+}
+.ddz-music-panel .ddz-track[aria-pressed='true'] {
+  background: #297064;
+  color: #ffe4a1;
+}
+.ddz-music-panel label {
+  border-top: 1px solid #eadeb52e;
+  margin-top: 5px;
+  padding: 8px 6px 0;
+  font-size: 12px;
+}
+.ddz-music-panel input[type='range'] {
+  min-width: 0;
+  flex: 1;
+  height: 24px;
+  accent-color: #ffd273;
+  cursor: pointer;
+}
+.ddz-music-panel output {
+  min-width: 34px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.ddz-arena .ddz-popover button:not(:disabled):is(:hover, :focus-visible) {
+  background-color: #31766a;
+  color: #ffe6ac;
+}
+@media (max-width: 420px) {
+  .ddz-music-panel .ddz-track {
+    padding-block: 7px;
+  }
+  .ddz-arena .ddz-avatar-top {
+    gap: 3px;
+  }
+  .ddz-arena .ddz-music-trigger {
+    padding-inline: 6px;
+  }
+}
+@media (max-width: 360px) {
+  .ddz-arena .ddz-music-trigger svg {
+    display: none;
+  }
+  .ddz-arena .ddz-avatar-top {
+    font-size: 10.5px;
+  }
+  .ddz-arena .ddz-interact-mark {
+    padding: 0 2px;
+  }
+}

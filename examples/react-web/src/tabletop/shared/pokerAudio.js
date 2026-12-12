@@ -14,23 +14,10 @@ function mapPokerAudioRank(game, rank) {
   return r;
 }
 
-/**
- * 播放斗地主 / 掼蛋人声牌型与操作音效。
- */
-export function playPokerVoice({
-  game,
-  type,
-  rank,
-  isPass = false,
-  onFallback,
-} = {}) {
+export function pokerVoiceUrl({ game, type, rank, isPass = false } = {}) {
   if (isPass) {
     const idx = Math.floor(Math.random() * 3) + 1;
-    playAudioFile(`/audio/poker/Female/pass${idx}.mp3`, {
-      volume: 0.88,
-      onFallback,
-    });
-    return;
+    return `/audio/poker/Female/pass${idx}.mp3`;
   }
   const mappedRank = mapPokerAudioRank(game, rank);
   let file = null;
@@ -52,10 +39,15 @@ export function playPokerVoice({
   } else if (type === 'double_straight') {
     file = game === 'guandan' ? 'sanliandui.mp3' : 'liandui.mp3';
   } else if (
-    type === 'plane' ||
-    type === 'plane_single' ||
-    type === 'plane_pair' ||
-    type === 'steel_plate'
+    [
+      'airplane',
+      'airplane_1',
+      'airplane_2',
+      'plane',
+      'plane_single',
+      'plane_pair',
+      'steel_plate',
+    ].includes(type)
   ) {
     file = 'feiji.mp3';
   } else if (type === 'straight_flush') {
@@ -68,8 +60,14 @@ export function playPokerVoice({
     file = 'yapai.mp3';
   }
 
-  if (file) {
-    playAudioFile(`/audio/poker/Female/${file}`, { volume: 0.9, onFallback });
+  return file ? `/audio/poker/Female/${file}` : null;
+}
+
+export function playPokerVoice(options = {}) {
+  const url = pokerVoiceUrl(options);
+  const { isPass, onFallback } = options;
+  if (url) {
+    playAudioFile(url, { volume: isPass ? 0.88 : 0.9, onFallback });
   } else {
     onFallback?.();
   }

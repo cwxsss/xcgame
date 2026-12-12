@@ -1,0 +1,321 @@
+.ddz-interaction-flight {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 6;
+}
+
+.ddz-gift {
+  --radius: clamp(51px, 8vw, 68px);
+  position: absolute;
+  left: clamp(var(--radius), var(--to-x), 100% - var(--radius));
+  top: clamp(var(--radius), var(--to-y), 100% - var(--radius));
+  width: calc(2 * var(--radius));
+  height: calc(2 * var(--radius));
+  transform: translate(-50%, -50%);
+  animation: ddz-gift-fade 1780ms both;
+}
+
+.ddz-gift-travel,
+.ddz-gift svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.ddz-gift svg {
+  filter: drop-shadow(0 4px 3px #170b1b66);
+}
+
+.ddz-gift-travel {
+  animation: ddz-gift-go 500ms linear both;
+}
+.ddz-gift-travel > svg {
+  animation: ddz-gift-arc 500ms both;
+}
+
+.ddz-gift-fruit,
+.ddz-gift-splat,
+.ddz-gift-bouquet,
+.ddz-gift-cup,
+.ddz-gift-bloom,
+.ddz-gift-coffee {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.ddz-gift .ddz-gift-fruit {
+  animation: ddz-gift-spin 560ms linear both;
+}
+.ddz-gift .ddz-gift-splat {
+  animation: ddz-gift-splash 940ms 490ms both;
+}
+.ddz-gift-drop {
+  animation: ddz-gift-spray 560ms 495ms ease-out both;
+}
+.ddz-gift .ddz-gift-pot {
+  transform-origin: -11px -14px;
+  animation: ddz-gift-tip 1000ms 500ms both;
+}
+.ddz-gift .ddz-gift-cup,
+.ddz-gift .ddz-gift-other-glass {
+  animation: ddz-gift-open 310ms 280ms both;
+}
+.ddz-gift-stream {
+  stroke-dasharray: 32;
+  animation: ddz-gift-pour 560ms 680ms linear both;
+}
+.ddz-gift .ddz-gift-coffee {
+  animation: ddz-gift-open 350ms 800ms both;
+}
+.ddz-gift .ddz-gift-steam {
+  animation: ddz-gift-brew 850ms 860ms both;
+}
+.ddz-gift .ddz-gift-bouquet {
+  animation: ddz-gift-open 400ms 430ms both;
+}
+.ddz-gift .ddz-gift-bloom {
+  animation: ddz-gift-bloom 810ms both;
+}
+.ddz-gift .ddz-gift-glass {
+  transform-origin: -18px 28px;
+  animation: ddz-gift-clink 600ms 490ms both;
+}
+.ddz-gift-flash {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ddz-gift-flash 270ms 620ms both;
+}
+.ddz-gift-spark {
+  animation: ddz-gift-spark 700ms 635ms both;
+}
+.ddz-interaction-flight[data-kind='coffee'] .ddz-gift-spark {
+  animation-delay: 1080ms;
+}
+
+@keyframes ddz-gift-fade {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  4%,
+  83% {
+    opacity: 1;
+  }
+}
+
+@keyframes ddz-gift-go {
+  from {
+    transform: translate(var(--dx), var(--dy));
+  }
+  to {
+    transform: translate(0, 0);
+  }
+}
+
+@keyframes ddz-gift-arc {
+  0% {
+    transform: scale(0.48);
+    animation-timing-function: ease-out;
+  }
+  50% {
+    transform: translateY(var(--lift)) scale(1.12);
+    animation-timing-function: ease-in;
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes ddz-gift-spin {
+  0% {
+    transform: rotate(var(--spin));
+  }
+  88% {
+    transform: rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.45, 0.28);
+    opacity: 0;
+  }
+}
+
+@keyframes ddz-gift-splash {
+  0% {
+    transform: scale(0.1);
+    opacity: 0;
+  }
+  13% {
+    transform: scale(1.16);
+    opacity: 1;
+  }
+  30%,
+  65% {
+    transform: scale(0.94);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(10px) scale(0.88, 1.04);
+    opacity: 0;
+  }
+}
+
+@keyframes ddz-gift-spray {
+  0% {
+    transform: translateY(0);
+  }
+  22% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-56px);
+    opacity: 0;
+  }
+}
+
+@keyframes ddz-gift-tip {
+  0% {
+    transform: rotate(8deg);
+  }
+  23%,
+  67% {
+    transform: rotate(-27deg);
+  }
+  82% {
+    transform: rotate(0);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(10px, -6px) scale(0.65);
+    opacity: 0;
+  }
+}
+
+@keyframes ddz-gift-open {
+  0% {
+    transform: translateY(15px) scale(0.14);
+    opacity: 0;
+  }
+  62% {
+    transform: scale(1.11);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes ddz-gift-pour {
+  0% {
+    stroke-dashoffset: 32;
+    opacity: 0;
+  }
+  5%,
+  94% {
+    opacity: 1;
+  }
+  20%,
+  80% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: -32;
+    opacity: 0;
+  }
+}
+
+@keyframes ddz-gift-brew {
+  0% {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+  30% {
+    transform: translate(-1px, 3px);
+    opacity: 0.92;
+  }
+  75% {
+    transform: translate(2px, -6px);
+    opacity: 0.78;
+  }
+  100% {
+    transform: translate(-1px, -10px);
+    opacity: 0;
+  }
+}
+
+@keyframes ddz-gift-bloom {
+  0% {
+    transform: rotate(-80deg) scale(0.75);
+  }
+  58% {
+    transform: rotate(-22deg) scale(0.86);
+  }
+  79% {
+    transform: scale(1.25);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes ddz-gift-clink {
+  0% {
+    transform: rotate(-9deg);
+  }
+  25% {
+    transform: rotate(4deg);
+  }
+  49% {
+    transform: rotate(-14deg);
+  }
+  78% {
+    transform: rotate(1deg);
+  }
+  100% {
+    transform: rotate(-4deg);
+  }
+}
+
+@keyframes ddz-gift-flash {
+  0%,
+  100% {
+    transform: scale(0.1);
+    opacity: 0;
+  }
+  25% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes ddz-gift-spark {
+  0% {
+    transform: translateY(-11px) scale(0.25);
+    opacity: 0;
+  }
+  32% {
+    transform: translateY(-46px);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-64px) scale(0.45);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ddz-interaction-flight * {
+    animation: none !important;
+  }
+  .ddz-gift-splat,
+  .ddz-gift-flash,
+  .ddz-gift-spark,
+  .ddz-gift-pot,
+  .ddz-gift-stream {
+    display: none;
+  }
+}
