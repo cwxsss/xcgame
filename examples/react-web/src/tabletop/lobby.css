@@ -175,8 +175,8 @@ a {
   inset: 19% 22%;
 }
 .tt-game--splendor .tt-game-art {
-  background: #143a35 url('./games/splendor/assets/splendor-cover.jpg') 76%
-    49% / cover no-repeat;
+  background: #143a35 url('./games/splendor/assets/original-art/titleImage.jpg')
+    50% 49% / cover no-repeat;
 }
 .tt-game--splendor .tt-game-art > span,
 .tt-game--splendor .tt-game-art::before,
@@ -610,8 +610,8 @@ a {
     border-radius: 8px;
     background:
       linear-gradient(90deg, #06271a 8%, #06271a29 92%),
-      #143a35 url('./games/splendor/assets/splendor-cover.jpg') 72% 49% / cover
-        no-repeat;
+      #143a35 url('./games/splendor/assets/original-art/titleImage.jpg') 50%
+        49% / cover no-repeat;
     color: #fff8df;
   }
 

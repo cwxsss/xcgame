@@ -117,8 +117,8 @@ export const DECKS = [1, 2, 3].map((tier) =>
     })),
 );
 
-// Base-game noble requirements. Each tile is worth three prestige points.
-// https://github.com/boardgamers/splendor/blob/main/packages/engine/src/data.ts
+// Base-game noble requirements in white/blue/green/red/black order.
+// The ten combinations match assets/original-art/cards.csv (20001–20010).
 export const NOBLES = [
   [0, 0, 4, 4, 0],
   [0, 4, 4, 0, 0],
@@ -126,7 +126,7 @@ export const NOBLES = [
   [4, 0, 0, 0, 4],
   [0, 0, 0, 4, 4],
   [0, 3, 3, 3, 0],
-  [3, 0, 3, 3, 0],
+  [3, 0, 0, 3, 3],
   [3, 3, 0, 0, 3],
   [0, 0, 3, 3, 3],
   [3, 3, 3, 0, 0],
