@@ -632,22 +632,22 @@
 }
 
 .splendor-mobile-gem.is-white::before {
-  background-image: url('./assets/tokens/WhiteToken.png');
+  background-image: url('./assets/web/tokens/WhiteToken.webp');
 }
 .splendor-mobile-gem.is-blue::before {
-  background-image: url('./assets/tokens/BlueToken.png');
+  background-image: url('./assets/web/tokens/BlueToken.webp');
 }
 .splendor-mobile-gem.is-green::before {
-  background-image: url('./assets/tokens/GreenToken.png');
+  background-image: url('./assets/web/tokens/GreenToken.webp');
 }
 .splendor-mobile-gem.is-red::before {
-  background-image: url('./assets/tokens/RedToken.png');
+  background-image: url('./assets/web/tokens/RedToken.webp');
 }
 .splendor-mobile-gem.is-black::before {
-  background-image: url('./assets/tokens/BrownToken.png');
+  background-image: url('./assets/web/tokens/BrownToken.webp');
 }
 .splendor-mobile-gem.is-gold::before {
-  background-image: url('./assets/tokens/GoldToken.png');
+  background-image: url('./assets/web/tokens/GoldToken.webp');
 }
 
 .splendor-mobile-gem.is-white {
@@ -2022,22 +2022,22 @@
 }
 
 .splendor-mobile-tier-label.is-level-1 {
-  background: url('./assets/card-backs/redraw/L1-green-redraw.png') center /
-    100% 100% no-repeat;
+  background: url('./assets/web/card-backs/redraw/L1-green-redraw.webp')
+    center / 100% 100% no-repeat;
   border-color: #c99754;
   color: #fdecc8;
 }
 
 .splendor-mobile-tier-label.is-level-2 {
-  background: url('./assets/card-backs/redraw/L2-yellow-redraw.png') center /
-    100% 100% no-repeat;
+  background: url('./assets/web/card-backs/redraw/L2-yellow-redraw.webp')
+    center / 100% 100% no-repeat;
   border-color: #699bd4;
   color: #e0f0ff;
 }
 
 .splendor-mobile-tier-label.is-level-3 {
-  background: url('./assets/card-backs/redraw/L3-blue-redraw.png') center / 100%
-    100% no-repeat;
+  background: url('./assets/web/card-backs/redraw/L3-blue-redraw.webp') center /
+    100% 100% no-repeat;
   border-color: #a986d9;
   color: #f3e8ff;
 }

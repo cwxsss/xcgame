@@ -130,7 +130,7 @@ function checkLandscape(background, card) {
   assert.ok(scene, JSON.stringify(card));
   const file = path.join(
     repo,
-    'examples/react-web/src/tabletop/games/splendor/assets/card-art',
+    'examples/react-web/src/tabletop/games/splendor/assets/web/card-art',
     scene + '.webp',
   );
   assert.ok(
@@ -1149,7 +1149,7 @@ async function main() {
           const name = token.color === 'black' ? 'brown' : token.color;
           assert.match(
             token.bg,
-            new RegExp(`/${name}Token\\.[^/]+\\.png`, 'i'),
+            new RegExp(`/${name}Token\\.[^/]+\\.webp`, 'i'),
           );
         }
         if (process.env.SKIN_SCREENSHOT_DIR && [1366, 390].includes(width)) {
