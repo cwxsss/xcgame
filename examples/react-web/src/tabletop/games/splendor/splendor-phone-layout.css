@@ -1,0 +1,410 @@
+.splendor-self-player {
+  display: none;
+}
+
+/* Keep the phone board readable without changing the desktop layout. */
+@media (max-width: 620px) {
+  /* Share the board's top corners with the room controls. The first grid
+     row stays empty unless there is a notice or push-to-talk control. */
+  body.tt-in-game .tt-main:has(.splendor-board .splendor-mobile) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 0;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .tt-main:has(.splendor-mobile) .voice-panel.is-collapsed {
+    display: contents;
+  }
+
+  .tt-main:has(.splendor-mobile) > .bgio-client {
+    grid-area: 2 / 1;
+  }
+
+  body.tt-in-game
+    .tt-main:has(.splendor-mobile)
+    :is(.tt-floating-menu-btn, .voice-launcher) {
+    grid-area: 2 / 1;
+    align-self: start;
+    position: relative;
+    inset: auto;
+    z-index: 4;
+    width: 30px;
+    height: 30px;
+    min-height: 0;
+    margin: 6px;
+    padding: 0;
+    border: 1px solid rgba(228, 184, 91, 0.45);
+    background: #102b25;
+    color: #ffe6a1;
+    box-shadow: none;
+  }
+
+  .tt-main:has(.splendor-mobile) .voice-launcher {
+    justify-self: end;
+  }
+
+  .tt-main:has(.splendor-mobile) .voice-launcher .voice-launcher-icon {
+    background: transparent;
+    font-size: 14px;
+  }
+
+  .splendor-mobile > .splendor-mobile-status {
+    min-height: 30px;
+    padding-inline: 36px;
+  }
+
+  .splendor-board > .splendor-mobile {
+    gap: 6px;
+    padding: 6px 5px 10px;
+  }
+
+  .splendor-mobile-players {
+    grid-template-columns: repeat(auto-fit, minmax(65px, 1fr));
+    gap: 4px;
+  }
+
+  .splendor-mobile-players button {
+    min-height: 64px;
+    padding: 3px 4px;
+  }
+
+  .splendor-mobile-players > button.is-you {
+    display: none;
+  }
+
+  .splendor-mobile-nobles {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3px;
+  }
+
+  .splendor-mobile-noble-grid {
+    gap: 4px;
+  }
+
+  .splendor-mobile-noble {
+    position: relative;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(30px, 1fr) auto;
+    min-height: 62px;
+    padding: 3px;
+  }
+
+  .splendor-mobile-noble-art {
+    width: auto;
+    height: min(100%, 11vw);
+    max-width: 100%;
+    aspect-ratio: 1;
+    align-self: center;
+  }
+
+  .splendor-mobile-noble > strong {
+    justify-self: end;
+    align-self: start;
+    border-radius: 3px;
+    background: rgba(0, 0, 0, 0.72);
+    color: #fff;
+    padding: 0 2px;
+  }
+
+  .splendor-mobile-noble .splendor-mobile-cost {
+    align-self: end;
+  }
+
+  .splendor-mobile-supply {
+    width: 100%;
+    margin: 0;
+    padding: 5px 3px;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .splendor-mobile-supply .splendor-mobile-gems {
+    gap: 3px;
+  }
+
+  .splendor-mobile-supply .splendor-mobile-gem {
+    position: relative;
+    display: grid;
+    place-items: center;
+    justify-self: center;
+    width: clamp(34px, 10vw, 46px);
+    height: clamp(34px, 10vw, 46px);
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .splendor-mobile-supply .splendor-mobile-gem::before {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 1;
+    box-shadow: none;
+  }
+
+  .splendor-mobile-supply .splendor-mobile-gem > strong {
+    position: absolute;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    font-weight: 800;
+    line-height: 1;
+  }
+
+  .splendor-mobile-supply .splendor-mobile-gem > strong {
+    top: -3px;
+    left: -2px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 2px;
+    border: 1px solid #495159;
+    background: #fff;
+    color: #18242b;
+    font-size: 11px;
+  }
+
+  .splendor-mobile-supply .splendor-mobile-gem.is-selected {
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .splendor-mobile-supply .splendor-mobile-gem.is-selected::before {
+    box-shadow:
+      0 0 0 3px #fde047,
+      0 0 12px rgba(253, 224, 71, 0.75);
+  }
+
+  .splendor-mobile-market {
+    gap: 5px;
+  }
+
+  .splendor-mobile-market-row {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px;
+  }
+
+  .splendor-mobile-tier-label,
+  .splendor-mobile-market-card,
+  .splendor-mobile-market-empty {
+    min-height: 0;
+    aspect-ratio: 5 / 7;
+  }
+
+  .splendor-mobile-market-card {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    align-content: stretch;
+    gap: 1px;
+    padding: 3px;
+  }
+
+  .splendor-mobile-card-art {
+    width: auto;
+    height: min(100%, 16vw);
+    max-width: 100%;
+    aspect-ratio: 1;
+    align-self: center;
+  }
+
+  .splendor-mobile-card-top strong {
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.88);
+    padding: 0 2px;
+  }
+
+  .splendor-mobile-market-card > .splendor-mobile-cost {
+    grid-area: 2 / 1;
+    align-self: end;
+    gap: 2px;
+  }
+
+  .splendor-mobile-market-card .splendor-mobile-cost-token {
+    min-width: 0;
+    height: 15px;
+    padding: 0 2px;
+    font-size: 9px;
+  }
+
+  .splendor-mobile-market-card .splendor-affordable-badge {
+    top: 20px;
+    bottom: auto;
+    right: 2px;
+    padding-inline: 3px;
+    font-size: 7px;
+  }
+
+  .splendor-mobile-action-panel:has(.splendor-mobile-confirm-row),
+  .splendor-mobile-action-panel.is-pending {
+    position: sticky;
+    bottom: env(safe-area-inset-bottom, 0px);
+    z-index: 20;
+  }
+
+  .splendor-mobile-self {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    grid-template-rows: auto 32px minmax(17px, 1fr);
+    gap: 4px 8px;
+    padding: 6px;
+  }
+
+  .splendor-mobile-self-heading {
+    grid-column: 1 / -1;
+  }
+
+  .splendor-self-title-group {
+    flex: 1 1 auto;
+  }
+
+  .splendor-self-title {
+    display: none;
+  }
+
+  .splendor-self-player {
+    display: inline-flex;
+    align-items: center;
+    flex: 0 1 auto;
+    gap: 3px;
+    min-width: 0;
+    max-width: 48%;
+    border: 1px solid rgba(228, 184, 91, 0.45);
+    border-radius: 6px;
+    background: rgba(7, 20, 17, 0.72);
+    color: #f6efe0;
+    padding: 2px 4px;
+    font-size: 9px;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  .splendor-self-player.is-current {
+    border-color: #fde047;
+  }
+
+  .splendor-self-player.is-fx-pulse {
+    animation: splendor-player-receive 1580ms ease-out;
+  }
+
+  .splendor-self-player-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .splendor-self-player > strong,
+  .splendor-self-player > span:not(.splendor-self-player-name) {
+    flex: none;
+  }
+
+  .splendor-mobile-self > .splendor-mobile-gems {
+    grid-area: 2 / 1;
+    gap: 2px;
+    margin: 0;
+  }
+
+  .splendor-mobile-self > .splendor-mobile-bonus-row {
+    grid-area: 3 / 1;
+    align-self: start;
+    gap: 2px;
+    padding: 0;
+  }
+
+  .splendor-mobile-self .splendor-mobile-gem {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: 16px 12px;
+    justify-items: center;
+    height: 32px;
+    padding: 1px 0;
+  }
+
+  .splendor-mobile-self .splendor-mobile-gem::before {
+    grid-area: 1 / 1 / 2 / 3;
+    width: 14px;
+    height: 14px;
+  }
+
+  .splendor-mobile-self .splendor-mobile-gem > strong {
+    grid-area: 2 / 1 / 3 / 3;
+    justify-self: center;
+    font-size: 10px;
+    line-height: 1;
+  }
+
+  .splendor-mobile-self .splendor-mobile-mini-bonus {
+    min-width: 0;
+    padding: 0;
+  }
+
+  .splendor-mobile-self > .splendor-mobile-reserved-row {
+    grid-area: 2 / 2 / 4 / 3;
+    align-items: stretch;
+    gap: 3px;
+    margin: 0;
+  }
+
+  .splendor-mobile-self .splendor-mobile-reserved.is-empty {
+    min-height: 54px;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 1fr auto;
+    gap: 1px;
+  }
+
+  .splendor-mobile-self .splendor-mobile-reserved:not(.is-empty) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(28px, 1fr) auto;
+    align-content: stretch;
+    gap: 1px;
+    padding: 3px;
+  }
+
+  .splendor-mobile-self
+    .splendor-mobile-reserved:not(.is-empty)
+    .splendor-mobile-reserved-art {
+    grid-area: 1 / 1;
+    justify-self: center;
+    width: min(100%, 34px);
+    height: auto;
+    aspect-ratio: 1;
+  }
+
+  .splendor-mobile-self
+    .splendor-mobile-reserved:not(.is-empty)
+    > .splendor-mobile-reserved-head {
+    grid-area: 1 / 1;
+    z-index: 1;
+    align-self: start;
+    flex-wrap: wrap;
+  }
+
+  .splendor-mobile-self
+    .splendor-mobile-reserved:not(.is-empty)
+    > .splendor-mobile-cost {
+    grid-area: 2 / 1;
+    flex-wrap: wrap;
+    gap: 1px;
+  }
+
+  .splendor-mobile-self .splendor-mobile-reserved .splendor-mobile-cost-token {
+    min-width: 0;
+    height: 14px;
+    padding: 0 2px;
+    font-size: 8px;
+  }
+}
+
+@media (max-width: 360px) {
+  .splendor-mobile > .splendor-mobile-status > :is(span, button, select) {
+    padding-inline: 3px;
+  }
+
+  .splendor-mobile > .splendor-mobile-status .splendor-skin-selector > span {
+    display: none;
+  }
+}

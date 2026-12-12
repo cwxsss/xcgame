@@ -1,0 +1,123 @@
+/* Each redrawn noble already includes its score and requirements. */
+.splendor-board
+  :is(.splendor-mobile-noble, .splendor-dialog-noble).has-original-art {
+  position: relative;
+  display: block;
+  min-height: 0;
+  aspect-ratio: 1;
+  padding: 0;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+}
+
+.splendor-board
+  .splendor-mobile-tableau
+  .splendor-mobile-noble.has-original-art.is-near {
+  min-height: 0;
+  aspect-ratio: 1;
+}
+
+.splendor-board
+  :is(.splendor-mobile-noble, .splendor-dialog-noble).has-original-art
+  :is(.splendor-mobile-noble-art, .splendor-dialog-noble-art),
+.splendor-board
+  :is(.splendor-mobile-noble, .splendor-dialog-noble).has-original-art
+  > :is(strong, b, .splendor-mobile-cost) {
+  display: none;
+}
+
+.splendor-board
+  .splendor-mobile-noble.has-original-art
+  .splendor-mobile-noble-progress {
+  position: absolute;
+  z-index: 2;
+  right: 2px;
+  bottom: 2px;
+  max-width: 72%;
+  background: rgba(13, 32, 26, 0.88);
+}
+
+.splendor-board
+  .splendor-mobile-noble.has-original-art
+  .splendor-mobile-noble-action {
+  z-index: 2;
+  border-radius: 3px;
+  background: rgba(13, 32, 26, 0.88);
+  padding: 1px 2px;
+}
+
+.splendor-dialog-noble-grid {
+  grid-template-columns: repeat(auto-fill, minmax(70px, 1fr));
+}
+
+.splendor-board .splendor-fx-noble.has-original-art,
+.splendor-board .splendor-player-noble-badge.has-original-art {
+  background-color: #10231d;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+}
+
+.splendor-board .splendor-fx-noble.has-original-art > .splendor-fx-card-art {
+  display: none;
+}
+
+.splendor-board .splendor-fx-noble.has-original-art {
+  min-width: 32px;
+  min-height: 44px;
+}
+
+.splendor-board .splendor-fx-noble.has-original-art b {
+  color: #fff;
+  text-shadow: 0 1px 3px #000;
+}
+
+.splendor-selected-card-detail {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin-bottom: 4px;
+  color: #ffedbc;
+  font-size: 12px;
+}
+
+.splendor-selected-card-detail img {
+  display: block;
+  width: clamp(64px, 20vw, 88px);
+  height: auto;
+  flex: 0 0 auto;
+  border-radius: 3px;
+}
+
+.splendor-selected-card-detail > span {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.splendor-selected-card-detail strong {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 620px) {
+  .splendor-selected-card-detail {
+    display: flex;
+  }
+}
+
+/* Portrait layout: bank above the market, nobles alongside the cards. */
+.splendor-mobile-tableau {
+  grid-template-areas: 'supply supply' 'market nobles';
+}
+
+.splendor-mobile-tableau > .splendor-mobile-supply {
+  grid-area: supply;
+}
+.splendor-mobile-tableau > .splendor-mobile-market {
+  grid-area: market;
+}
+.splendor-mobile-tableau > .splendor-mobile-nobles {
+  grid-area: nobles;
+}

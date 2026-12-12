@@ -1,11 +1,44 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useContext, useEffect, useRef, useState } from 'react';
 import { ActionTimer } from '../../shared/ActionTimer';
-import { COLORS, RESOURCES } from './splendor-data';
+import { COLORS, NOBLES, RESOURCES } from './splendor-data';
+import {
+  DEFAULT_SKIN_ID,
+  SKIN_STORAGE_KEY,
+  SPLENDOR_SKINS,
+  getSplendorSkin,
+} from './skins';
 import { eligibleNobles, paymentFor, totalTokens } from './splendor';
 import { rankSplendorScores } from './splendor-result';
 import '../../tabletop.css';
 import './splendor-mobile.css';
 import './splendor-desktop.css';
+import './splendor-phone-layout.css';
+import './splendor-tableau.css';
+import './splendor-original-layout.css';
+import './skins/layout.css';
+import './splendor-landscapes.css';
+
+const SplendorSkinContext = React.createContext(null);
+
+function SkinSelector() {
+  const { skinId, changeSkin } = useContext(SplendorSkinContext);
+  return (
+    <label className="splendor-skin-selector">
+      <span>皮肤</span>
+      <select
+        aria-label="牌桌皮肤"
+        value={skinId}
+        onChange={(event) => changeSkin(event.target.value)}
+      >
+        {SPLENDOR_SKINS.map((skin) => (
+          <option key={skin.id} value={skin.id}>
+            {skin.label}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
 
 const TURN_VOICE_OPTIONS = [
   { id: 'xiaoxiao', label: '温婉女声', url: '/audio/common/your-turn.mp3' },
@@ -208,9 +241,11 @@ function formatActionText(entry, name) {
 }
 
 function PurchaseNotice({ purchase, actionLog = [], name }) {
+  const { skin } = useContext(SplendorSkinContext);
   const [expanded, setExpanded] = useState(false);
   const latest = actionLog[0];
   const hasLog = actionLog.length > 0;
+  const latestCard = (latest ?? purchase)?.card;
 
   if (!hasLog && !purchase?.card) {
     return (
@@ -234,8 +269,7 @@ function PurchaseNotice({ purchase, actionLog = [], name }) {
             )}
             <span>购买</span>
             <span
-              className="splendor-purchase-card-art splendor-card-portrait"
-              style={artPosition((latest ?? purchase).card.id)}
+              {...cardFaceProps(skin, latestCard, 'splendor-purchase-card-art splendor-card-portrait')}
               aria-hidden="true"
             />
             <b>
@@ -302,6 +336,23 @@ export function SplendorBoard({
   serverPlayers,
   seatBusy = false,
 }) {
+  const [skinId, setSkinId] = useState(() => {
+    try {
+      return getSplendorSkin(window.localStorage.getItem(SKIN_STORAGE_KEY)).id;
+    } catch {
+      return DEFAULT_SKIN_ID;
+    }
+  });
+  const skin = getSplendorSkin(skinId);
+  function changeSkin(nextId) {
+    const next = getSplendorSkin(nextId).id;
+    setSkinId(next);
+    try {
+      window.localStorage.setItem(SKIN_STORAGE_KEY, next);
+    } catch {
+      // The selection still works for this session without local storage.
+    }
+  }
   const [chosen, setChosen] = useState([]);
   const [returned, setReturned] = useState([]);
   const [selectionNotice, setSelectionNotice] = useState('');
@@ -688,91 +739,93 @@ export function SplendorBoard({
   }
 
   return (
-    <div className={`tabletop-shell splendor-board${ownTurn !== null ? ' is-my-turn' : ''}`}>
-      <audio ref={turnCue} src={turnCueUrl} preload="auto" />
-      <audio ref={hurryCue} src={hurryCueUrl} preload="auto" />
-      {turnBannerVisible && (
-        <div className="splendor-turn-toast" role="status" aria-live="polite">
-          ✨ 轮到你行动了
-        </div>
-      )}
-      <SplendorTable
-        G={G}
-        ctx={ctx}
-        moves={moves}
-        playerID={playerID}
-        isActive={isActive}
-        isConnected={isConnected}
-        onStartWithAI={onStartWithAI}
-        startingWithAI={startingWithAI}
-        players={players}
-        me={me}
-        name={name}
-        occupied={occupied}
-        pending={pending}
-        started={started}
-        canAct={canAct}
-        canChooseAction={canChooseAction}
-        canReserve={canReserve}
-        canPass={canPass}
-        affordableMarketCards={affordableMarketCards}
-        affordableReservedCards={affordableReservedCards}
-        nobles={nobles}
-        chosen={chosen}
-        setChosen={setChosen}
-        returned={returned}
-        setReturned={setReturned}
-        excess={excess}
-        canAdd={canAdd}
-        takeValid={takeValid}
-        addGem={addGem}
-        removeGem={removeGem}
-        tokenTotal={tokenTotal}
-        selectionNotice={selectionNotice}
-        previousPurchase={previousPurchase}
-        onSelectSeat={onSelectSeat}
-        onShuffleSeats={onShuffleSeats}
-        onAcceptSwap={onAcceptSwap}
-        onVoteAbandon={onVoteAbandon}
-        onPauseAction={onPauseAction}
-        onRename={onRename}
-        seatBusy={seatBusy}
-        matchData={effectiveMatchData}
-        soundEnabled={soundEnabled}
-        onToggleSound={toggleSound}
-        turnVoice={turnVoice}
-        onChangeTurnVoice={changeTurnVoice}
-      />
-      {/* 始终在桌面最下方固定占位，避免轮到自己时牌桌高度跳动 */}
-      <div
-        className={`splendor-turn-progress${turnProgress ? ' is-active' : ''}`}
-        aria-hidden="true"
-      >
-        <div
-          className={`splendor-turn-progress__fill is-${turnProgress?.level ?? 'ok'}`}
-          style={{ width: `${turnProgress ? turnProgress.pct : 0}%` }}
-        />
-      </div>
-      {ctx.gameover && !showResults && (
-        <div className="splendor-result-reopen">
-          <button type="button" onClick={() => setShowResults(true)}>
-            查看结算
-          </button>
-        </div>
-      )}
-      {ctx.gameover && showResults && (
-        <ResultDialog
+    <SplendorSkinContext.Provider value={{ skin, skinId, changeSkin }}>
+      <div className={`tabletop-shell splendor-board is-skin-${skinId}${ownTurn !== null ? ' is-my-turn' : ''}`}>
+        <audio ref={turnCue} src={turnCueUrl} preload="auto" />
+        <audio ref={hurryCue} src={hurryCueUrl} preload="auto" />
+        {turnBannerVisible && (
+          <div className="splendor-turn-toast" role="status" aria-live="polite">
+            ✨ 轮到你行动了
+          </div>
+        )}
+        <SplendorTable
+          G={G}
           ctx={ctx}
+          moves={moves}
+          playerID={playerID}
+          isActive={isActive}
+          isConnected={isConnected}
+          onStartWithAI={onStartWithAI}
+          startingWithAI={startingWithAI}
           players={players}
+          me={me}
           name={name}
-          skippedPlayers={skippedPlayers}
-          onClose={() => setShowResults(false)}
-          onRematch={onRematch}
-          rematchBusy={rematchBusy}
-          rematchError={rematchError}
+          occupied={occupied}
+          pending={pending}
+          started={started}
+          canAct={canAct}
+          canChooseAction={canChooseAction}
+          canReserve={canReserve}
+          canPass={canPass}
+          affordableMarketCards={affordableMarketCards}
+          affordableReservedCards={affordableReservedCards}
+          nobles={nobles}
+          chosen={chosen}
+          setChosen={setChosen}
+          returned={returned}
+          setReturned={setReturned}
+          excess={excess}
+          canAdd={canAdd}
+          takeValid={takeValid}
+          addGem={addGem}
+          removeGem={removeGem}
+          tokenTotal={tokenTotal}
+          selectionNotice={selectionNotice}
+          previousPurchase={previousPurchase}
+          onSelectSeat={onSelectSeat}
+          onShuffleSeats={onShuffleSeats}
+          onAcceptSwap={onAcceptSwap}
+          onVoteAbandon={onVoteAbandon}
+          onPauseAction={onPauseAction}
+          onRename={onRename}
+          seatBusy={seatBusy}
+          matchData={effectiveMatchData}
+          soundEnabled={soundEnabled}
+          onToggleSound={toggleSound}
+          turnVoice={turnVoice}
+          onChangeTurnVoice={changeTurnVoice}
         />
-      )}
-    </div>
+        {/* 始终在桌面最下方固定占位，避免轮到自己时牌桌高度跳动 */}
+        <div
+          className={`splendor-turn-progress${turnProgress ? ' is-active' : ''}`}
+          aria-hidden="true"
+        >
+          <div
+            className={`splendor-turn-progress__fill is-${turnProgress?.level ?? 'ok'}`}
+            style={{ width: `${turnProgress ? turnProgress.pct : 0}%` }}
+          />
+        </div>
+        {ctx.gameover && !showResults && (
+          <div className="splendor-result-reopen">
+            <button type="button" onClick={() => setShowResults(true)}>
+              查看结算
+            </button>
+          </div>
+        )}
+        {ctx.gameover && showResults && (
+          <ResultDialog
+            ctx={ctx}
+            players={players}
+            name={name}
+            skippedPlayers={skippedPlayers}
+            onClose={() => setShowResults(false)}
+            onRematch={onRematch}
+            rematchBusy={rematchBusy}
+            rematchError={rematchError}
+          />
+        )}
+      </div>
+    </SplendorSkinContext.Provider>
   );
 }
 
@@ -936,7 +989,6 @@ function MobileCost({ requirements }) {
           className={`splendor-mobile-cost-token is-${color}`}
           title={`${colorName[color]} ${requirements[color]}`}
         >
-          <em className="splendor-cost-color">{mobileColorName[color]}</em>
           <strong className="splendor-cost-num">{requirements[color]}</strong>
         </span>
       ))}
@@ -944,13 +996,41 @@ function MobileCost({ requirements }) {
   );
 }
 
-function artPosition(cardId) {
-  const value = String(cardId ?? 'card');
-  const hash =
-    [...value].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 16;
+// The 4×4 resource sheet has three groups in COLORS order, plus the stag
+// for three-point tier-two cards. No animal appears in more than one tier.
+const animalOffsets = { 1: 0, 2: 5, 3: 11 };
+
+function resourcePortrait({ tier, points, color }) {
+  const index =
+    tier === 2 && points === 3 ? 10 : animalOffsets[tier] + COLORS.indexOf(color);
   return {
-    '--art-x': `${hash % 4}`,
-    '--art-y': `${Math.floor(hash / 4)}`,
+    '--art-x': index % 4,
+    '--art-y': Math.floor(index / 4),
+  };
+}
+
+function originalImageStyle(image) {
+  return image ? { backgroundImage: `url("${image}")` } : undefined;
+}
+
+// Both rows in the portrait sheet follow the canonical noble order, not
+// the shuffled order in a match or the order in which players claim them.
+function noblePortrait(noble) {
+  const index = NOBLES.findIndex(({ id }) => id === noble.id);
+  return {
+    backgroundPosition: `${(index % 5) * 25}% ${Math.floor(index / 5) * 100}%`,
+  };
+}
+
+// All development cards use live values, including the faces in flight.
+function cardFaceProps(skin, card, classes) {
+  const image = skin.cardImage(card);
+  const art = image ? 'has-landscape' : 'has-animal-art';
+  return {
+    className: `${classes} is-level-${card.tier} is-bonus-${card.color} ${art}`,
+    style: image
+      ? { '--splendor-card-image': `url("${image}")` }
+      : resourcePortrait(card),
   };
 }
 
@@ -990,23 +1070,32 @@ function paymentTotal(payment) {
   return RESOURCES.reduce((sum, color) => sum + (payment[color] ?? 0), 0);
 }
 
+// Keep the score slot so the bonus gem stays on the right of zero-point cards.
+function cardPointsText(card, suffix = '') {
+  return card.points > 0 ? `${card.points}${suffix}` : '';
+}
+
 function MobileMarketCard({
   card,
   onSelect,
   selected,
   affordable,
   payment,
-  newlyDealt = false,
+  flying = false,
   helpsNoble = false,
 }) {
+  const { skin } = useContext(SplendorSkinContext);
   const payCount = paymentTotal(payment);
+  const Face = flying ? 'span' : 'button';
   return (
-    <button
-      type="button"
-      data-fx-card={card.id}
-      className={`splendor-mobile-market-card is-level-${card.tier} is-bonus-${card.color} ${
-        selected ? 'is-selected' : ''
-      }${affordable ? ' is-affordable' : ''}${newlyDealt ? ' is-newly-dealt' : ''}`}
+    <Face
+      type={flying ? undefined : 'button'}
+      data-fx-card={flying ? undefined : card.id}
+      {...cardFaceProps(
+        skin,
+        card,
+        `splendor-mobile-market-card${selected ? ' is-selected' : ''}${affordable ? ' is-affordable' : ''}`,
+      )}
       onClick={onSelect}
       aria-label={`${card.tier}级，${card.points}分，${colorName[card.color]}折扣，费用 ${Object.entries(
         card.requirements,
@@ -1016,7 +1105,7 @@ function MobileMarketCard({
       aria-pressed={selected}
     >
       <span className="splendor-mobile-card-top">
-        <strong>{card.points}分</strong>
+        <strong>{cardPointsText(card)}</strong>
         {helpsNoble && (
           <span
             className="splendor-card-noble-hint"
@@ -1026,13 +1115,13 @@ function MobileMarketCard({
             👑
           </span>
         )}
-        <span className={`splendor-mobile-bonus is-${card.color}`}>
-          {mobileColorName[card.color]}
-        </span>
+        <span
+          className={`splendor-mobile-bonus is-${card.color}`}
+          aria-hidden="true"
+        />
       </span>
       <span
         className="splendor-card-portrait splendor-mobile-card-art"
-        style={artPosition(card.id)}
         aria-hidden="true"
       />
       <MobileCost requirements={card.requirements} />
@@ -1051,36 +1140,46 @@ function MobileMarketCard({
           <MobileCost requirements={payment} />
         </span>
       )}
-    </button>
+    </Face>
   );
 }
 
 function MobileNoble({ noble, canClaim, onClaim, progress }) {
+  const { skin } = useContext(SplendorSkinContext);
   const showProgress =
     !canClaim && progress && progress.totalMissing > 0 && progress.totalMissing <= 2;
+  const original = skin.nobleImage(noble);
   return (
     <button
       type="button"
       data-fx-noble={noble.id}
-      className={`splendor-mobile-noble ${canClaim ? 'is-eligible' : ''}${showProgress ? ' is-near' : ''}`}
+      className={`splendor-mobile-noble ${canClaim ? 'is-eligible' : ''}${showProgress ? ' is-near' : ''}${original ? ' has-original-art' : ''}`}
+      style={originalImageStyle(original?.image)}
       disabled={!canClaim}
       onClick={onClaim}
-      aria-label={`贵族，${noble.points}分`}
+      aria-label={`贵族，${noble.points}分，需要 ${Object.entries(
+        noble.requirements,
+      )
+        .map(([color, count]) => `${colorName[color]}${count}`)
+        .join(' ')}`}
     >
       <span
         className="splendor-card-portrait splendor-mobile-noble-art"
-        style={artPosition(noble.id)}
+        style={noblePortrait(noble)}
         aria-hidden="true"
       />
-      <strong>{noble.points}分</strong>
+      <strong>{noble.points}</strong>
       <MobileCost requirements={noble.requirements} />
       {canClaim && <span className="splendor-mobile-noble-action">接待</span>}
       {showProgress && (
-        <span className="splendor-mobile-noble-progress" title="距离解锁还差折扣">
+        <span
+          className="splendor-mobile-noble-progress"
+          title={`距离解锁还差 ${Object.entries(progress.missing)
+            .map(([color, count]) => `${colorName[color]}${count}`)
+            .join(' ')}`}
+        >
           差
-          {Object.entries(progress.missing)
-            .map(([c, n]) => `${mobileColorName[c] ?? c}${n}`)
-            .join('')}
+          <MobileCost requirements={progress.missing} />
         </span>
       )}
     </button>
@@ -1111,6 +1210,7 @@ function MobileTokens({
               type="button"
               key={color}
               data-fx-bank={fxBank ? color : undefined}
+              data-stack={Math.min(5, tokens[color] ?? 0)}
               className={`splendor-mobile-gem is-${color} ${
                 isSelected ? 'is-selected' : ''
               }${blocked && onBlockedSelect ? ' is-blocked' : ''}`}
@@ -1121,7 +1221,6 @@ function MobileTokens({
               }
               aria-label={`${colorName[color]} ${tokens[color] ?? 0}枚`}
             >
-              <span>{mobileColorName[color]}</span>
               <strong>{tokens[color] ?? 0}</strong>
             </button>
           );
@@ -1131,6 +1230,7 @@ function MobileTokens({
 }
 
 function MobilePlayerDetails({ player, name, onClose }) {
+  const { skin } = useContext(SplendorSkinContext);
   return (
     <div
       className="splendor-mobile-overlay"
@@ -1165,8 +1265,9 @@ function MobilePlayerDetails({ player, name, onClose }) {
             <span
               key={color}
               className={`splendor-mobile-mini-bonus is-${color}`}
+              title={`${colorName[color]}折扣 ${player.bonuses[color] ?? 0}`}
+              aria-label={`${colorName[color]}折扣 ${player.bonuses[color] ?? 0}`}
             >
-              <em>{mobileColorName[color]}</em>
               <strong>{player.bonuses[color] ?? 0}</strong>
             </span>
           ))}
@@ -1178,15 +1279,16 @@ function MobilePlayerDetails({ player, name, onClose }) {
               {player.nobles.map((noble) => (
                 <div
                   key={noble.id}
-                  className="splendor-dialog-noble"
+                  className={`splendor-dialog-noble${skin.nobleImage(noble) ? ' has-original-art' : ''}`}
+                  style={originalImageStyle(skin.nobleImage(noble)?.image)}
                   title={`贵族 · ${noble.points}分`}
                 >
                   <span
                     className="splendor-card-portrait splendor-dialog-noble-art"
-                    style={artPosition(noble.id)}
+                    style={noblePortrait(noble)}
                     aria-hidden="true"
                   />
-                  <b>{noble.points}分</b>
+                  <b>{noble.points}</b>
                   <MobileCost requirements={noble.requirements} />
                 </div>
               ))}
@@ -1200,18 +1302,18 @@ function MobilePlayerDetails({ player, name, onClose }) {
               {[...player.cards].reverse().map((card) => (
                 <div
                   key={card.id}
-                  className={`splendor-dialog-card is-level-${card.tier} is-bonus-${card.color}`}
-                  title={`${card.tier}级 · ${card.points}分 · ${colorName[card.color]}折扣`}
+                  {...cardFaceProps(skin, card, 'splendor-dialog-card')}
+                  title={`${card.tier}级 · ${cardPointsText(card, '分 · ')}${colorName[card.color]}折扣`}
                 >
                   <span
                     className="splendor-card-portrait splendor-dialog-card-art"
-                    style={artPosition(card.id)}
                     aria-hidden="true"
                   />
-                  <b>{card.points}分</b>
-                  <i className={`splendor-mobile-bonus is-${card.color}`}>
-                    {mobileColorName[card.color]}
-                  </i>
+                  <b>{cardPointsText(card)}</b>
+                  <i
+                    className={`splendor-mobile-bonus is-${card.color}`}
+                    aria-hidden="true"
+                  />
                 </div>
               ))}
             </div>
@@ -1269,6 +1371,7 @@ function MobileLobby({
           {isConnected ? '在线' : '重连中'}
         </span>
         <span>等待准备</span>
+        <SkinSelector />
         {playerID === '0' &&
           !G.bots?.length &&
           occupiedCount >= 2 &&
@@ -1592,12 +1695,11 @@ function SplendorTable({
   turnVoice,
   onChangeTurnVoice,
 }) {
+  const { skin } = useContext(SplendorSkinContext);
   const [selected, setSelected] = useState(null);
   const [expandedPlayer, setExpandedPlayer] = useState(null);
-  const [newlyDealtIds, setNewlyDealtIds] = useState(() => new Set());
   const [fxItems, setFxItems] = useState([]);
   const [pulsedPlayers, setPulsedPlayers] = useState(() => new Set());
-  const prevMarketIdsRef = useRef(null);
   const prevFxSnapshotRef = useRef(null);
   const prevFxRectsRef = useRef(null);
   const tableRef = useRef(null);
@@ -1608,29 +1710,12 @@ function SplendorTable({
 
   useEffect(() => {
     if (!started) {
-      prevMarketIdsRef.current = null;
       prevFxSnapshotRef.current = null;
       prevFxRectsRef.current = null;
-      setNewlyDealtIds(new Set());
       setFxItems([]);
       setPulsedPlayers(new Set());
       return undefined;
     }
-    const currentIds = new Set(
-      (G.tiers ?? []).flat().filter(Boolean).map((card) => card.id),
-    );
-    const prevIds = prevMarketIdsRef.current;
-    prevMarketIdsRef.current = currentIds;
-    if (!prevIds) return undefined;
-    const added = [...currentIds].filter((id) => !prevIds.has(id));
-    if (!added.length) return undefined;
-    setNewlyDealtIds(new Set(added));
-    const timer = window.setTimeout(() => setNewlyDealtIds(new Set()), 1950);
-    return () => window.clearTimeout(timer);
-  }, [G.tiers, started]);
-
-  useEffect(() => {
-    if (!started) return undefined;
     const root = tableRef.current;
     const measureRects = () => {
       if (!root) return null;
@@ -1643,19 +1728,21 @@ function SplendorTable({
         };
       };
       const playersMap = {};
+      const goldMap = {};
       root.querySelectorAll('[data-fx-player]').forEach((el) => {
         const c = centerOf(el);
-        if (c) playersMap[el.dataset.fxPlayer] = c;
+        if (!c) return;
+        const id = el.dataset.fxPlayer;
+        playersMap[id] = c;
+        const gold = el.closest('.splendor-mobile-self')
+          ?.querySelector('.splendor-mobile-gem.is-gold') ??
+          el.querySelector('.splendor-player-chip-strip .is-gold');
+        if (gold) goldMap[id] = centerOf(gold);
       });
       const bankMap = {};
       root.querySelectorAll('[data-fx-bank]').forEach((el) => {
         const c = centerOf(el);
         if (c) bankMap[el.dataset.fxBank] = c;
-      });
-      const cardsMap = {};
-      root.querySelectorAll('[data-fx-card]').forEach((el) => {
-        const c = centerOf(el);
-        if (c) cardsMap[el.dataset.fxCard] = c;
       });
       const noblesMap = {};
       root.querySelectorAll('[data-fx-noble]').forEach((el) => {
@@ -1664,18 +1751,18 @@ function SplendorTable({
       });
       return {
         players: playersMap,
+        gold: goldMap,
         bank: bankMap,
-        cards: cardsMap,
         nobles: noblesMap,
       };
     };
 
     const prevSnap = prevFxSnapshotRef.current;
     const prevRects = prevFxRectsRef.current;
+    const rects = measureRects();
     const currentSnap = players.map((player) => ({
       id: String(player.id),
       tokens: { ...player.tokens },
-      cardsCount: player.cards.length,
       noblesIds: (player.nobles ?? []).map((noble) => noble.id),
     }));
 
@@ -1686,47 +1773,30 @@ function SplendorTable({
       players.forEach((player, idx) => {
         const id = String(player.id);
         const old = prevSnap.find((item) => item.id === id);
-        const to = prevRects.players[id];
+        const to = rects.players[id];
         if (!old || !to) return;
 
-        // 1. 拿取筹码飞向玩家动画
+        // 拿取筹码飞向玩家动画
         let gemIndex = 0;
         for (const color of RESOURCES) {
           const gained = (player.tokens[color] ?? 0) - (old.tokens[color] ?? 0);
-          const from = prevRects.bank[color];
+          const from = rects.bank[color];
           if (gained > 0 && from) {
             spawned.push({
               id: `gem-${nowKey}-${id}-${color}-${idx}`,
               kind: 'gem',
               color,
               count: gained,
-              delay: gemIndex * 110,
+              delay: color === 'gold' ? 90 : gemIndex * 110,
               from,
-              to,
+              to: color === 'gold' ? rects.gold[id] ?? to : to,
             });
             gemIndex++;
             hitPlayers.add(id);
           }
         }
 
-        // 2. 购买发展卡飞向玩家动画
-        if (player.cards.length > old.cardsCount && player.lastPurchase?.card) {
-          const card = player.lastPurchase.card;
-          const from = prevRects.cards[card.id];
-          if (from) {
-            spawned.push({
-              id: `card-${nowKey}-${id}-${card.id}`,
-              kind: 'card',
-              card,
-              delay: 0,
-              from,
-              to,
-            });
-            hitPlayers.add(id);
-          }
-        }
-
-        // 3. 接待贵族飞向玩家动画
+        // 接待贵族飞向玩家动画
         if ((player.nobles ?? []).length > old.noblesIds.length) {
           const gainedNoble = player.nobles.find(
             (noble) => !old.noblesIds.includes(noble.id),
@@ -1748,18 +1818,21 @@ function SplendorTable({
     }
 
     prevFxSnapshotRef.current = currentSnap;
-    prevFxRectsRef.current = measureRects();
+    prevFxRectsRef.current = rects;
 
     if (!spawned.length) return undefined;
     setFxItems((current) => [...current, ...spawned]);
     setPulsedPlayers(hitPlayers);
-    const ids = new Set(spawned.map((item) => item.id));
+  }, [started, players, G.tiers, G.nobles, G.tokens]);
+
+  useEffect(() => {
+    if (!fxItems.length) return undefined;
     const fxTimer = window.setTimeout(() => {
-      setFxItems((current) => current.filter((item) => !ids.has(item.id)));
+      setFxItems([]);
       setPulsedPlayers(new Set());
     }, 2150);
     return () => window.clearTimeout(fxTimer);
-  }, [started, players, G.tiers, G.nobles, G.tokens]);
+  }, [fxItems]);
 
   if (!started) {
     return (
@@ -1844,31 +1917,22 @@ function SplendorTable({
                   className={`splendor-fx-token is-${item.color}`}
                   style={style}
                 >
-                  {mobileColorName[item.color]}
                   {item.count > 1 ? `+${item.count}` : ''}
                 </span>
               );
             }
-            if (item.kind === 'card') {
-              return (
-                <span
-                  key={item.id}
-                  className={`splendor-fx-card is-level-${item.card.tier} is-bonus-${item.card.color}`}
-                  style={style}
-                >
-                  <span
-                    className="splendor-card-portrait splendor-fx-card-art"
-                    style={artPosition(item.card.id)}
-                  />
-                  <b>{item.card.points}分</b>
-                </span>
-              );
-            }
             return (
-              <span key={item.id} className="splendor-fx-noble" style={style}>
+              <span
+                key={item.id}
+                className={`splendor-fx-noble${skin.nobleImage(item.noble) ? ' has-original-art' : ''}`}
+                style={{
+                  ...style,
+                  ...originalImageStyle(skin.nobleImage(item.noble)?.image),
+                }}
+              >
                 <span
                   className="splendor-card-portrait splendor-fx-card-art"
-                  style={artPosition(item.noble.id)}
+                  style={noblePortrait(item.noble)}
                 />
                 <b>👑+{item.noble.points}</b>
               </span>
@@ -1913,6 +1977,7 @@ function SplendorTable({
               结束对局
             </button>
           )}
+        <SkinSelector />
         <button
           type="button"
           className={`splendor-sound-toggle${soundEnabled ? ' is-on' : ' is-off'}`}
@@ -2127,8 +2192,8 @@ function SplendorTable({
                 {player.nobles.map((noble) => (
                   <i
                     key={noble.id}
-                    className="splendor-card-portrait splendor-player-noble-badge"
-                    style={artPosition(noble.id)}
+                    className={`splendor-card-portrait splendor-player-noble-badge${skin.nobleImage(noble) ? ' has-original-art' : ''}`}
+                    style={originalImageStyle(skin.nobleImage(noble)?.image) ?? noblePortrait(noble)}
                     title={`贵族 ${noble.points}分`}
                   />
                 ))}
@@ -2150,6 +2215,7 @@ function SplendorTable({
               {splendorDiscountOrder.map((color) => (
                 <i
                   key={color}
+                  data-fx-bonus={`${player.id}-${color}`}
                   className={`splendor-player-mini-bonus is-${color}`}
                   title={colorName[color]}
                 >
@@ -2159,11 +2225,11 @@ function SplendorTable({
               ))}
               {String(player.id) !== String(playerID) ? (
                 <i
+                  data-fx-reserve={player.id}
                   className="splendor-player-mini-bonus is-reserve-slot"
                   title={`预留牌 ${player.reservedCount ?? 0}/3`}
                   aria-label={`预留 ${player.reservedCount ?? 0}/3`}
                 >
-                  <span className="splendor-reserve-prefix">留</span>
                   {player.reservedCount ?? 0}/3
                 </i>
               ) : (
@@ -2198,97 +2264,100 @@ function SplendorTable({
         );
         return (
           <>
-            <section className="splendor-mobile-nobles" aria-label="贵族">
-              <div className="splendor-mobile-section-label">
-                贵族{showNoble ? ' · 请选择' : ''}
-              </div>
-              <div className="splendor-mobile-noble-grid">
-                {nobleProgressList.map(({ noble, progress }, index) => (
-                  <MobileNoble
-                    key={noble.id}
-                    noble={noble}
-                    progress={progress}
-                    canClaim={showNoble && nobles.includes(noble)}
-                    onClaim={() => moves.claimNoble(index)}
-                  />
-                ))}
-              </div>
-            </section>
+            <div
+              className="splendor-mobile-tableau"
+              style={{ '--noble-slots': players.length + 1 }}
+            >
+              <section className="splendor-mobile-supply" aria-label="宝石供应">
+                <div className="splendor-mobile-section-label">
+                  宝石银行 · 点击选择筹码
+                </div>
+                <MobileTokens
+                  tokens={G.tokens}
+                  selectable
+                  fxBank
+                  chosen={chosen}
+                  canAdd={canAdd}
+                  onSelect={(color) => {
+                    setSelected(null);
+                    addGem(color);
+                  }}
+                  onBlockedSelect={(color) => {
+                    setSelected(null);
+                    addGem(color);
+                  }}
+                  order={splendorColorOrder}
+                />
+              </section>
 
-            <section className="splendor-mobile-supply" aria-label="宝石供应">
-              <div className="splendor-mobile-section-label">
-                宝石银行 · 点击选择筹码
-              </div>
-              <MobileTokens
-                tokens={G.tokens}
-                selectable
-                fxBank
-                chosen={chosen}
-                canAdd={canAdd}
-                onSelect={(color) => {
-                  setSelected(null);
-                  addGem(color);
-                }}
-                onBlockedSelect={(color) => {
-                  setSelected(null);
-                  addGem(color);
-                }}
-                order={splendorColorOrder}
-              />
-            </section>
-
-            <section className="splendor-mobile-market" aria-label="发展卡市场">
-              {G.tiers
-                .map((cards, tierIndex) => ({ cards, tierIndex }))
-                .reverse()
-                .map(({ cards, tierIndex }) => (
-                  <div className="splendor-mobile-market-row" key={tierIndex}>
-                    <div
-                      className={`splendor-mobile-tier-label is-level-${tierIndex + 1}`}
-                    >
-                      <strong>L{tierIndex + 1}</strong>
-                      <small>{G.decks[tierIndex].count}</small>
+              <section className="splendor-mobile-market" aria-label="发展卡市场">
+                {G.tiers
+                  .map((cards, tierIndex) => ({ cards, tierIndex }))
+                  .reverse()
+                  .map(({ cards, tierIndex }) => (
+                    <div className="splendor-mobile-market-row" key={tierIndex}>
                       <button
                         type="button"
+                        className={`splendor-mobile-tier-label is-level-${tierIndex + 1}${G.decks[tierIndex].count ? '' : ' is-empty'}`}
+                        data-fx-deck={tierIndex + 1}
+                        data-remaining={G.decks[tierIndex].count}
+                        style={{ '--deck-count': G.decks[tierIndex].count }}
                         disabled={!canReserve || !G.decks[tierIndex].count}
                         onClick={() => moves.reserveCard(tierIndex + 1, -1)}
-                        aria-label={`盲抽${tierIndex + 1}级发展卡`}
+                        aria-label={`预留${tierIndex + 1}级牌堆顶牌，剩余${G.decks[tierIndex].count}张`}
+                        title="点击牌背预留一张发展卡"
                       >
-                        盲抽
+                        <span className="splendor-mobile-tier-sprite" aria-hidden="true" />
                       </button>
+                      {cards.map((card, cardIndex) =>
+                        card ? (
+                          <MobileMarketCard
+                            key={card.id}
+                            card={card}
+                            affordable={affordableMarketCards.has(card.id)}
+                            payment={affordableMarketCards.get(card.id)}
+                            helpsNoble={wantedNobleColors.has(card.color)}
+                            selected={selected?.card.id === card.id}
+                            onSelect={() =>
+                              setSelected({
+                                card,
+                                source: 'market',
+                                tier: tierIndex + 1,
+                                index: cardIndex,
+                              })
+                            }
+                          />
+                        ) : (
+                          <div
+                            key={`empty-${tierIndex}-${cardIndex}`}
+                            className={`splendor-mobile-market-empty is-level-${tierIndex + 1}`}
+                            aria-label="该位置卡牌已售罄"
+                          >
+                            已售罄
+                          </div>
+                        ),
+                      )}
                     </div>
-                    {cards.map((card, cardIndex) =>
-                      card ? (
-                        <MobileMarketCard
-                          key={card.id}
-                          card={card}
-                          affordable={affordableMarketCards.has(card.id)}
-                          payment={affordableMarketCards.get(card.id)}
-                          newlyDealt={newlyDealtIds.has(card.id)}
-                          helpsNoble={wantedNobleColors.has(card.color)}
-                          selected={selected?.card.id === card.id}
-                          onSelect={() =>
-                            setSelected({
-                              card,
-                              source: 'market',
-                              tier: tierIndex + 1,
-                              index: cardIndex,
-                            })
-                          }
-                        />
-                      ) : (
-                        <div
-                          key={`empty-${tierIndex}-${cardIndex}`}
-                          className={`splendor-mobile-market-empty is-level-${tierIndex + 1}`}
-                          aria-label="该位置卡牌已售罄"
-                        >
-                          已售罄
-                        </div>
-                      ),
-                    )}
-                  </div>
-                ))}
-            </section>
+                  ))}
+              </section>
+
+              <section className="splendor-mobile-nobles" aria-label="贵族">
+                <div className="splendor-mobile-section-label">
+                  贵族{showNoble ? ' · 请选择' : ''}
+                </div>
+                <div className="splendor-mobile-noble-grid">
+                  {nobleProgressList.map(({ noble, progress }, index) => (
+                    <MobileNoble
+                      key={noble.id}
+                      noble={noble}
+                      progress={progress}
+                      canClaim={showNoble && nobles.includes(noble)}
+                      onClaim={() => moves.claimNoble(index)}
+                    />
+                  ))}
+                </div>
+              </section>
+            </div>
           </>
         );
       })()}
@@ -2334,10 +2403,8 @@ function SplendorTable({
                           }
                         }}
                         title={`取消归还 1 枚${colorName[color]}`}
+                        aria-label={`取消归还 1 枚${colorName[color]}`}
                       >
-                        <em className="splendor-cost-color">
-                          {mobileColorName[color]}
-                        </em>
                         <strong className="splendor-cost-num">{count}</strong>
                         <span className="splendor-chip-remove" aria-hidden="true">
                           ×
@@ -2366,6 +2433,18 @@ function SplendorTable({
           </>
         ) : selected || chosen.length ? (
           <>
+            {selected && skin.cardImage(selected.card) && (
+              <div className="splendor-selected-card-detail">
+                <img src={skin.cardImage(selected.card)} alt="" />
+                <span>
+                  <strong>
+                    {selected.card.tier}级 · {cardPointsText(selected.card, '分 · ')}
+                    {colorName[selected.card.color]}折扣
+                  </strong>
+                  <MobileCost requirements={selected.card.requirements} />
+                </span>
+              </div>
+            )}
             <div
               className={`splendor-mobile-confirm-row${selected ? ' is-card-action' : ''}`}
             >
@@ -2431,9 +2510,6 @@ function SplendorTable({
                               title={`点击移除 1 枚${colorName[color]}`}
                               aria-label={`移除 1 枚${colorName[color]}`}
                             >
-                              <em className="splendor-cost-color">
-                                {mobileColorName[color]}
-                              </em>
                               <strong className="splendor-cost-num">
                                 {count}
                               </strong>
@@ -2516,7 +2592,34 @@ function SplendorTable({
       <section className="splendor-mobile-self" aria-label="我的资源">
         <div className="splendor-mobile-self-heading">
           <span className="splendor-self-title-group">
-            <strong>我的资源</strong>
+            <button
+              type="button"
+              className={`splendor-self-player${
+                String(playerID) === String(ctx.currentPlayer) ? ' is-current' : ''
+              }${pulsedPlayers.has(String(playerID)) ? ' is-fx-pulse' : ''}`}
+              data-fx-player={playerID}
+              onClick={() => setExpandedPlayer(me)}
+              aria-label={`查看我的资源，${me.points}分${
+                me.nobles?.length ? `，${me.nobles.length}位贵族` : ''
+              }${
+                G.timeoutCounts?.[playerID]
+                  ? `，超时${G.timeoutCounts[playerID]}次`
+                  : ''
+              }${G.afkPlayers?.includes(String(playerID)) ? '，已跳过' : ''}`}
+            >
+              <span className="splendor-self-player-name">
+                {name(playerID)}·你
+              </span>
+              <strong>{me.points}分</strong>
+              {!!me.nobles?.length && <span>👑{me.nobles.length}</span>}
+              {!!G.timeoutCounts?.[playerID] && (
+                <span title={`超时 ${G.timeoutCounts[playerID]} 次`}>
+                  💩{G.timeoutCounts[playerID]}
+                </span>
+              )}
+              {G.afkPlayers?.includes(String(playerID)) && <span>已跳过</span>}
+            </button>
+            <strong className="splendor-self-title">我的资源</strong>
             <em
               className={`splendor-self-token-pill${tokenTotal > 10 ? ' is-over' : tokenTotal >= 8 ? ' is-near' : ''}`}
               title="手中筹码上限为 10 枚，超过需归还"
@@ -2542,20 +2645,20 @@ function SplendorTable({
           {splendorDiscountOrder.map((color) => (
             <span
               key={color}
+              data-fx-bonus={`${playerID}-${color}`}
               className={`splendor-mobile-mini-bonus is-${color}`}
+              title={`${colorName[color]}折扣 ${me.bonuses[color]}`}
+              aria-label={`${colorName[color]}折扣 ${me.bonuses[color]}`}
             >
-              <em>{mobileColorName[color]}</em>
               <strong>{me.bonuses[color]}</strong>
             </span>
           ))}
-          <span
-            className="splendor-self-bonus-tag"
-            title="已购发展卡提供的永久折扣"
-          >
-            卡折
-          </span>
         </div>
-        <div className="splendor-mobile-reserved-row" aria-label="预留牌">
+        <div
+          data-fx-reserve={playerID}
+          className="splendor-mobile-reserved-row"
+          aria-label="预留牌"
+        >
           {[0, 1, 2].map((index) => {
             const card = me.reserved[index];
             const reservedPayment = card
@@ -2565,7 +2668,11 @@ function SplendorTable({
             return card ? (
               <button
                 type="button"
-                className={`splendor-mobile-reserved is-level-${card.tier} is-bonus-${card.color}${reservedPayment ? ' is-affordable' : ''}${selected?.card.id === card.id ? ' is-selected' : ''}`}
+                {...cardFaceProps(
+                  skin,
+                  card,
+                  `splendor-mobile-reserved${reservedPayment ? ' is-affordable' : ''}${selected?.card.id === card.id ? ' is-selected' : ''}`,
+                )}
                 key={card.id}
                 onClick={() =>
                   setSelected({ card, source: 'reserved', tier: 0, index })
@@ -2574,11 +2681,10 @@ function SplendorTable({
               >
                 <span
                   className="splendor-card-portrait splendor-mobile-reserved-art"
-                  style={artPosition(card.id)}
                   aria-hidden="true"
                 />
                 <span className="splendor-mobile-reserved-head">
-                  <b>{card.points}分</b>
+                  <b>{cardPointsText(card)}</b>
                   {reservedPayment && (
                     <em className="splendor-reserved-buy-tag">
                       {reservedPayCount === 0
@@ -2589,9 +2695,8 @@ function SplendorTable({
                   <span
                     className={`splendor-mobile-bonus is-${card.color}`}
                     title={`${colorName[card.color]}折扣`}
-                  >
-                    {mobileColorName[card.color]}
-                  </span>
+                    aria-hidden="true"
+                  />
                 </span>
                 <MobileCost requirements={card.requirements} />
                 {reservedPayment && reservedPayCount > 0 && (

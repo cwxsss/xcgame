@@ -164,7 +164,7 @@
 .splendor-card-portrait {
   display: block;
   border-radius: 5px;
-  background: #fff8e6 url('./assets/splendor-card-art.jpg') no-repeat;
+  background: #fff8e6 url('./assets/storybook/resource-animals.webp') no-repeat;
   background-position: calc(var(--art-x, 0) * 33.333%)
     calc(var(--art-y, 0) * 33.333%);
   background-size: 400% 400%;
@@ -327,15 +327,12 @@
 }
 
 .splendor-mobile-tier-label {
-  display: grid;
-  grid-template-rows: 17px 12px 1fr;
-  align-items: center;
-  justify-items: center;
   min-width: 0;
   border-radius: 7px;
   background: #f2e3c8;
   color: #6e4d20;
-  padding: 2px;
+  padding: 0;
+  cursor: pointer;
 }
 
 .splendor-mobile-tier-label.is-level-2 {
@@ -348,28 +345,8 @@
   color: #65548b;
 }
 
-.splendor-mobile-tier-label strong {
-  font-size: 11px;
-}
-
-.splendor-mobile-tier-label small {
-  font-size: 8px;
-}
-
-.splendor-mobile-tier-label button {
-  min-width: 0;
-  border: 0;
-  border-radius: 4px;
-  background: #ffffffa8;
-  color: inherit;
-  padding: 1px 2px;
-  font-size: 8px;
-  cursor: pointer;
-}
-
-.splendor-mobile-tier-label button:disabled {
+.splendor-mobile-tier-label:disabled {
   cursor: not-allowed;
-  opacity: 0.42;
 }
 
 .splendor-mobile-market-card {
@@ -645,33 +622,32 @@
 
 .splendor-mobile-gem::before {
   content: '';
-  width: 8px;
-  height: 8px;
+  width: 16px;
+  height: 16px;
   flex: 0 0 auto;
-  transform: rotate(45deg) skew(-7deg, -7deg);
-  border-radius: 2px;
-  background: currentColor;
-  opacity: 0.7;
+  border-radius: 50%;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
 }
 
 .splendor-mobile-gem.is-white::before {
-  background: #e9eef2;
-  border: 1px solid #a7b4c0;
+  background-image: url('./assets/tokens/WhiteToken.png');
 }
 .splendor-mobile-gem.is-blue::before {
-  background: #4c8bd5;
+  background-image: url('./assets/tokens/BlueToken.png');
 }
 .splendor-mobile-gem.is-green::before {
-  background: #58a96a;
+  background-image: url('./assets/tokens/GreenToken.png');
 }
 .splendor-mobile-gem.is-red::before {
-  background: #d75c57;
+  background-image: url('./assets/tokens/RedToken.png');
 }
 .splendor-mobile-gem.is-black::before {
-  background: #3e4652;
+  background-image: url('./assets/tokens/BrownToken.png');
 }
 .splendor-mobile-gem.is-gold::before {
-  background: #e8b638;
+  background-image: url('./assets/tokens/GoldToken.png');
 }
 
 .splendor-mobile-gem.is-white {
@@ -1123,10 +1099,6 @@
 
   .splendor-mobile-market-row {
     grid-template-columns: 27px repeat(4, minmax(0, 1fr));
-  }
-
-  .splendor-mobile-tier-label button {
-    font-size: 7px;
   }
 
   .splendor-mobile-cost-token {
@@ -2050,27 +2022,24 @@
 }
 
 .splendor-mobile-tier-label.is-level-1 {
-  background: linear-gradient(170deg, #75532c, #493218);
+  background: url('./assets/card-backs/redraw/L1-green-redraw.png') center /
+    100% 100% no-repeat;
   border-color: #c99754;
   color: #fdecc8;
 }
 
 .splendor-mobile-tier-label.is-level-2 {
-  background: linear-gradient(170deg, #2b5485, #1a3557);
+  background: url('./assets/card-backs/redraw/L2-yellow-redraw.png') center /
+    100% 100% no-repeat;
   border-color: #699bd4;
   color: #e0f0ff;
 }
 
 .splendor-mobile-tier-label.is-level-3 {
-  background: linear-gradient(170deg, #5d3b87, #392257);
+  background: url('./assets/card-backs/redraw/L3-blue-redraw.png') center / 100%
+    100% no-repeat;
   border-color: #a986d9;
   color: #f3e8ff;
-}
-
-.splendor-mobile-tier-label button {
-  background: rgba(255, 255, 255, 0.18);
-  color: #fff;
-  font-weight: 700;
 }
 
 /* 发展卡卡面与等级/产出双维辨识 */
@@ -2083,31 +2052,6 @@
     transform 0.16s ease,
     box-shadow 0.16s ease,
     border-color 0.16s ease;
-}
-
-.splendor-mobile-market-card::before {
-  content: '';
-  position: absolute;
-  inset-block-start: 0;
-  inset-inline: 0;
-  height: 4px;
-  background: #c79a52;
-}
-
-.splendor-mobile-market-card.is-bonus-black::before {
-  background: linear-gradient(90deg, #272d38, #4b5563);
-}
-.splendor-mobile-market-card.is-bonus-red::before {
-  background: linear-gradient(90deg, #b91c1c, #ef4444);
-}
-.splendor-mobile-market-card.is-bonus-green::before {
-  background: linear-gradient(90deg, #15803d, #22c55e);
-}
-.splendor-mobile-market-card.is-bonus-blue::before {
-  background: linear-gradient(90deg, #1d4ed8, #3b82f6);
-}
-.splendor-mobile-market-card.is-bonus-white::before {
-  background: linear-gradient(90deg, #94a3b8, #e2e8f0);
 }
 
 .splendor-mobile-market-card.is-level-1 {
@@ -2357,10 +2301,6 @@
 }
 
 @media (max-width: 620px) {
-  .splendor-reserve-prefix {
-    display: none;
-  }
-
   .splendor-player-mini-bonus.is-reserve-slot {
     font-size: 8px;
     letter-spacing: -0.05em;
@@ -2373,8 +2313,8 @@
   }
 
   .splendor-mobile-gem::before {
-    width: 6px;
-    height: 6px;
+    width: clamp(11px, 3.6vw, 14px);
+    height: clamp(11px, 3.6vw, 14px);
   }
 
   .splendor-mobile-card-art {
@@ -2982,12 +2922,6 @@
   font-size: 9px;
 }
 
-.splendor-mobile-mini-bonus em {
-  font-style: normal;
-  font-size: 8px;
-  opacity: 0.88;
-}
-
 .splendor-mobile-mini-bonus strong {
   font-size: 10px;
   font-weight: 900;
@@ -3071,13 +3005,6 @@
   height: 15px;
   padding: 0 3px;
   font-size: 9px;
-}
-
-.splendor-cost-color {
-  font-style: normal;
-  font-size: 0.85em;
-  font-weight: 700;
-  opacity: 0.92;
 }
 
 .splendor-cost-num {
@@ -3202,31 +3129,6 @@
   border-color: #936fd1;
   background: linear-gradient(180deg, #fbf8ff, #ebe1fb);
   color: #4b287c;
-}
-
-.splendor-mobile-reserved:not(.is-empty)::before {
-  content: '';
-  position: absolute;
-  inset-block-start: 0;
-  inset-inline: 0;
-  height: 3px;
-  background: #c79a52;
-}
-
-.splendor-mobile-reserved.is-bonus-black::before {
-  background: linear-gradient(90deg, #272d38, #4b5563);
-}
-.splendor-mobile-reserved.is-bonus-red::before {
-  background: linear-gradient(90deg, #b91c1c, #ef4444);
-}
-.splendor-mobile-reserved.is-bonus-green::before {
-  background: linear-gradient(90deg, #15803d, #22c55e);
-}
-.splendor-mobile-reserved.is-bonus-blue::before {
-  background: linear-gradient(90deg, #1d4ed8, #3b82f6);
-}
-.splendor-mobile-reserved.is-bonus-white::before {
-  background: linear-gradient(90deg, #94a3b8, #e2e8f0);
 }
 
 .splendor-mobile-reserved.is-affordable {
@@ -3374,12 +3276,6 @@
   overflow: visible;
 }
 
-.splendor-mobile-market-card::before,
-.splendor-mobile-reserved:not(.is-empty)::before {
-  border-top-left-radius: inherit;
-  border-top-right-radius: inherit;
-}
-
 .splendor-payment-popover {
   display: none;
   position: absolute;
@@ -3425,23 +3321,7 @@
   }
 }
 
-/* 原位置新补卡牌入场动画与售罄占位槽 */
-.splendor-mobile-market-card.is-newly-dealt {
-  animation: splendor-card-deal 1.2s ease-out;
-}
-
-@keyframes splendor-card-deal {
-  0% {
-    transform: scale(0.92);
-    box-shadow:
-      0 0 0 2px #fde047,
-      0 0 18px rgba(253, 224, 71, 0.7);
-  }
-  100% {
-    transform: scale(1);
-  }
-}
-
+/* 售罄占位槽 */
 .splendor-mobile-market-empty {
   display: grid;
   place-items: center;
@@ -3924,7 +3804,7 @@
 }
 
 /* ==========================================================================
-   桌游动态效果：筹码/购卡/贵族飞向玩家 + 新牌3D翻牌抽入 + 玩家脉冲高亮
+   筹码和贵族飞向玩家，玩家栏显示接收反馈
    ========================================================================== */
 .splendor-fx-layer {
   position: fixed;
@@ -3935,7 +3815,6 @@
 }
 
 .splendor-fx-token,
-.splendor-fx-card,
 .splendor-fx-noble {
   position: fixed;
   transform: translate(-50%, -50%);
@@ -3981,9 +3860,10 @@
 .splendor-fx-token.is-gold {
   background: linear-gradient(180deg, #fde047, #d97706);
   color: #2d1800;
+  animation-duration: 550ms;
+  animation-fill-mode: both;
 }
 
-.splendor-fx-card,
 .splendor-fx-noble {
   display: inline-flex;
   align-items: center;
@@ -3996,16 +3876,6 @@
   font-size: 11px;
   font-weight: 900;
   box-shadow: 0 10px 26px rgba(0, 0, 0, 0.48);
-}
-
-.splendor-fx-card.is-level-2 {
-  background: linear-gradient(160deg, #f6faff, #dbeafe);
-  border-color: #60a5fa;
-}
-
-.splendor-fx-card.is-level-3 {
-  background: linear-gradient(160deg, #fbf8ff, #ede9fe);
-  border-color: #a78bfa;
 }
 
 .splendor-fx-noble {
@@ -4057,38 +3927,10 @@
   }
 }
 
-/* 升级原位新补卡牌动画：3D 翻牌滑入 + 鎏金光晕 */
-.splendor-mobile-market-card.is-newly-dealt {
-  animation: splendor-card-deal 1720ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-@keyframes splendor-card-deal {
-  0% {
-    opacity: 0.35;
-    transform: perspective(600px) rotateY(-78deg) translateX(-18px) scale(0.86);
-    box-shadow:
-      0 0 0 2px #fde047,
-      0 0 22px rgba(253, 224, 71, 0.72);
-  }
-  60% {
-    opacity: 1;
-    transform: perspective(600px) rotateY(8deg) translateX(0) scale(1.03);
-    box-shadow:
-      0 0 0 2px #fde047,
-      0 0 16px rgba(253, 224, 71, 0.45);
-  }
-  100% {
-    opacity: 1;
-    transform: perspective(600px) rotateY(0) translateX(0) scale(1);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .splendor-fx-token,
-  .splendor-fx-card,
   .splendor-fx-noble,
-  .splendor-mobile-players button.is-fx-pulse,
-  .splendor-mobile-market-card.is-newly-dealt {
+  .splendor-mobile-players button.is-fx-pulse {
     animation: none;
   }
 }
@@ -4204,6 +4046,9 @@
 
 .splendor-mobile-noble-progress {
   position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
   right: 4px;
   bottom: 3px;
   padding: 1px 5px;

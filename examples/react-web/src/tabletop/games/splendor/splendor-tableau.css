@@ -1,0 +1,184 @@
+/* Keep the market artwork in its original portrait proportions, with nobles
+   alongside it on both desktop and compact screens. */
+.splendor-mobile > .splendor-mobile-tableau {
+  order: 7;
+}
+
+.splendor-mobile-tableau {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(84px, 14vw, 126px);
+  align-items: start;
+  gap: 12px;
+  width: min(100%, 850px);
+  min-width: 0;
+  margin-inline: auto;
+}
+
+.splendor-mobile-tableau .splendor-mobile-market {
+  gap: 6px;
+}
+
+.splendor-mobile-tableau .splendor-mobile-market-row {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: center;
+  gap: 6px;
+}
+
+.splendor-mobile-tableau .splendor-mobile-tier-label,
+.splendor-mobile-tableau .splendor-mobile-market-card,
+.splendor-mobile-tableau .splendor-mobile-market-empty {
+  box-sizing: border-box;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  aspect-ratio: 5 / 7;
+}
+
+.splendor-mobile-tableau .splendor-mobile-tier-label {
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+}
+
+.splendor-mobile-tableau .splendor-mobile-market-card {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  align-content: stretch;
+}
+
+.splendor-mobile-tableau .splendor-mobile-card-art {
+  align-self: center;
+  width: min(65%, 80px);
+  height: auto;
+  aspect-ratio: 1;
+}
+
+.splendor-mobile-tableau .splendor-mobile-market-card > .splendor-mobile-cost {
+  grid-area: 2 / 1;
+  align-self: end;
+}
+
+.splendor-mobile-tableau .splendor-mobile-nobles {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+}
+
+.splendor-mobile-tableau
+  .splendor-mobile-nobles
+  > .splendor-mobile-section-label {
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.splendor-mobile-tableau .splendor-mobile-noble-grid {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+
+.splendor-mobile-tableau .splendor-mobile-noble {
+  position: relative;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  align-content: stretch;
+  min-height: 0;
+  aspect-ratio: 5 / 4;
+}
+
+.splendor-mobile-tableau .splendor-mobile-noble-art {
+  align-self: center;
+  width: min(50%, 48px);
+  height: auto;
+  aspect-ratio: 1;
+}
+
+.splendor-mobile-tableau .splendor-mobile-noble > strong {
+  align-self: start;
+  justify-self: start;
+}
+
+.splendor-mobile-tableau .splendor-mobile-noble > .splendor-mobile-cost {
+  grid-area: 2 / 1;
+  align-self: end;
+}
+
+.splendor-mobile-tableau .splendor-mobile-noble .splendor-mobile-cost-token {
+  min-width: 0;
+  height: clamp(14px, 2vw, 20px);
+  padding-inline: clamp(2px, 0.5vw, 5px);
+  font-size: clamp(8px, 1vw, 11px);
+}
+
+.splendor-mobile-tableau .splendor-mobile-noble-action {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+}
+
+.splendor-mobile-tableau .splendor-mobile-noble.is-near {
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  min-height: 90px;
+}
+
+.splendor-mobile-tableau .splendor-mobile-noble-progress {
+  position: static;
+  grid-area: 3 / 1;
+  justify-self: start;
+  max-width: 100%;
+}
+
+.splendor-mobile-tableau .splendor-mobile-noble-progress .splendor-mobile-cost {
+  flex-wrap: nowrap;
+  gap: 1px;
+}
+
+@media (max-width: 620px) {
+  .splendor-mobile-tableau {
+    grid-template-columns: minmax(0, 1fr) clamp(48px, 14vw, 70px);
+    gap: 4px;
+  }
+
+  .splendor-mobile-tableau .splendor-mobile-market {
+    gap: 4px;
+  }
+
+  .splendor-mobile-tableau .splendor-mobile-market-row {
+    grid-template-columns: minmax(0, 0.72fr) repeat(4, minmax(0, 1fr));
+    gap: 3px;
+  }
+
+  .splendor-mobile-tableau .splendor-mobile-noble-grid {
+    gap: 4px;
+  }
+
+  .splendor-mobile-tableau .splendor-mobile-noble {
+    aspect-ratio: 1 / 1;
+    padding: 2px;
+  }
+
+  .splendor-mobile-tableau .splendor-mobile-noble-art {
+    width: min(70%, 38px);
+  }
+
+  .splendor-mobile-tableau .splendor-mobile-noble .splendor-mobile-cost-token {
+    min-width: 0;
+    height: 14px;
+    padding-inline: 2px;
+    font-size: 8px;
+  }
+
+  .splendor-mobile-tableau .splendor-mobile-noble.is-near {
+    min-height: 62px;
+    aspect-ratio: auto;
+  }
+
+  .splendor-mobile-tableau .splendor-mobile-noble-progress {
+    padding: 0 2px;
+    font-size: 8px;
+  }
+
+  .splendor-mobile-tableau .splendor-mobile-card-noble-hint {
+    margin-right: 1px;
+    font-size: 8px;
+  }
+}

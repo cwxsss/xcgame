@@ -1,0 +1,942 @@
+.splendor-skin-selector {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 3px;
+  color: #ffe6a1;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.splendor-skin-selector select {
+  max-width: 112px;
+  height: 26px;
+  border: 1px solid rgba(228, 184, 91, 0.5);
+  border-radius: 999px;
+  background: #102b25;
+  color: #fff0be;
+  padding: 0 6px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.splendor-skin-selector select:focus-visible {
+  outline: 2px solid #f4cf6a;
+  outline-offset: 2px;
+}
+
+.splendor-mobile-tier-sprite {
+  display: none;
+}
+
+/* The same 5:7 back follows a card from the stack into a draw or flip. */
+.is-skin-classic .splendor-mobile-tier-label.is-level-1 {
+  --tier-x: 0%;
+  --tier-pips: '●';
+}
+
+.is-skin-classic .splendor-mobile-tier-label.is-level-2 {
+  --tier-x: 50%;
+  --tier-pips: '● ●';
+}
+
+.is-skin-classic .splendor-mobile-tier-label.is-level-3 {
+  --tier-x: 100%;
+  --tier-pips: '● ● ●';
+}
+
+.is-skin-classic button.splendor-mobile-tier-label {
+  position: relative;
+}
+
+.is-skin-classic .splendor-mobile-tier-label:not(.is-empty) {
+  background-image: none;
+  border-color: #f3d99a;
+}
+
+.is-skin-classic .splendor-mobile-tier-label:not(.is-empty)::after {
+  content: var(--tier-pips);
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  box-sizing: border-box;
+  padding-bottom: 4%;
+  border-radius: inherit;
+  background: url('../assets/storybook/animal-tiers.webp') var(--tier-x)
+    center / 300% 100% no-repeat;
+  box-shadow: inset 0 0 0 1px #ffe197a3;
+  color: #fff8db;
+  font:
+    bold clamp(10px, 1.3vh, 15px) / 1 Arial,
+    sans-serif;
+  text-shadow: 0 1px 3px #201304;
+  pointer-events: none;
+}
+
+.splendor-board
+  .splendor-mobile-self
+  > .splendor-mobile-bonus-row
+  > .splendor-mobile-mini-bonus {
+  box-sizing: border-box;
+  justify-self: center;
+  align-self: start;
+  width: min(100%, 30px);
+  min-width: 0;
+  height: auto;
+  aspect-ratio: 5 / 7;
+  padding: 0;
+  border-radius: 4px;
+}
+
+.splendor-board
+  .splendor-mobile-self
+  > .splendor-mobile-bonus-row
+  > .splendor-mobile-mini-bonus
+  > strong {
+  font-size: clamp(12px, 3.1vw, 15px);
+  line-height: 1;
+}
+
+/* Blend the sprite's pale paper into the actual card color. */
+.splendor-board.is-skin-classic
+  :is(
+    .splendor-mobile-market-card,
+    .splendor-mobile-reserved:not(.is-empty),
+    .splendor-dialog-card
+  ) {
+  isolation: isolate;
+}
+
+.splendor-board.is-skin-classic
+  :is(
+    .splendor-mobile-market-card > .splendor-mobile-card-art,
+    .splendor-mobile-reserved:not(.is-empty) > .splendor-mobile-reserved-art,
+    .splendor-dialog-card > .splendor-dialog-card-art
+  ) {
+  border-radius: 0;
+  background-color: transparent;
+  box-shadow: none;
+  filter: brightness(1.13) contrast(1.04) saturate(1.04);
+  mix-blend-mode: multiply;
+}
+
+.splendor-board.is-skin-classic .splendor-dialog-card.is-level-1 {
+  background-color: #fffcf4;
+}
+
+/* Each noble keeps its portrait in the market, player strip and claim flight. */
+.splendor-board.is-skin-classic
+  :is(
+    .splendor-mobile-noble-art,
+    .splendor-dialog-noble-art,
+    .splendor-player-noble-badge,
+    .splendor-fx-noble .splendor-fx-card-art
+  ) {
+  background-image: url('../assets/storybook/animal-nobles.webp');
+  background-size: 500% 200%;
+}
+
+.splendor-board.is-skin-classic
+  :is(.splendor-mobile-tableau .splendor-mobile-noble, .splendor-dialog-noble) {
+  position: relative;
+  display: block;
+  isolation: isolate;
+  box-sizing: border-box;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 1px solid #b69ad5;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #fbf8ff, #ebe1fb);
+  color: #4b287c;
+  box-shadow: 0 3px 10px rgba(4, 12, 10, 0.35);
+}
+
+.splendor-board.is-skin-classic
+  .splendor-mobile-tableau
+  .splendor-mobile-noble.is-near {
+  min-height: 0;
+}
+
+.splendor-board.is-skin-classic
+  .splendor-mobile-tableau
+  .splendor-mobile-noble.is-eligible {
+  border-color: #e6b943;
+  box-shadow:
+    0 0 0 1px #e6b943,
+    0 0 12px rgba(253, 224, 71, 0.35);
+}
+
+.splendor-board.is-skin-classic
+  :is(.splendor-mobile-tableau .splendor-mobile-noble, .splendor-dialog-noble)
+  > :is(.splendor-mobile-noble-art, .splendor-dialog-noble-art) {
+  position: absolute;
+  top: 45%;
+  left: 57%;
+  width: min(76%, 70px);
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 0;
+  background-color: transparent;
+  box-shadow: none;
+  filter: brightness(1.04) contrast(1.02);
+  clip-path: inset(0 1.5% 0 2.5% round 0 0 18% 18%);
+  mix-blend-mode: multiply;
+  transform: translate(-50%, -50%);
+}
+
+.splendor-board.is-skin-classic
+  :is(.splendor-mobile-tableau .splendor-mobile-noble, .splendor-dialog-noble)
+  > :is(strong, b) {
+  position: absolute;
+  top: 2px;
+  left: 3px;
+  z-index: 2;
+  border-radius: 0;
+  background: transparent;
+  color: #4b287c;
+  padding: 0;
+  font-size: clamp(15px, 4vw, 18px);
+  font-weight: 900;
+  line-height: 1;
+}
+
+.splendor-board.is-skin-classic
+  :is(.splendor-mobile-tableau .splendor-mobile-noble, .splendor-dialog-noble)
+  > .splendor-mobile-cost {
+  position: absolute;
+  bottom: 3px;
+  left: 3px;
+  z-index: 2;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 2px;
+  width: max-content;
+  max-width: calc(100% - 6px);
+}
+
+.splendor-board.is-skin-classic
+  :is(.splendor-mobile-tableau .splendor-mobile-noble, .splendor-dialog-noble)
+  > .splendor-mobile-cost
+  .splendor-mobile-cost-token {
+  box-sizing: border-box;
+  width: clamp(10px, 2.8vw, 14px);
+  min-width: 0;
+  height: clamp(10px, 2.8vw, 14px);
+  padding: 0;
+  border-radius: 4px;
+  font-size: clamp(8px, 2vw, 10px);
+  line-height: 1;
+}
+
+.splendor-board.is-skin-classic
+  .splendor-mobile-tableau
+  .splendor-mobile-noble
+  > .splendor-mobile-noble-action,
+.splendor-board.is-skin-classic
+  .splendor-mobile-tableau
+  .splendor-mobile-noble
+  > .splendor-mobile-noble-progress {
+  position: absolute;
+  z-index: 3;
+  right: 2px;
+  border-radius: 3px;
+  background: rgba(13, 32, 26, 0.9);
+  color: #ffe6a1;
+  padding: 1px 2px;
+  font-size: 8px;
+  line-height: 1;
+}
+
+.splendor-board.is-skin-classic
+  .splendor-mobile-tableau
+  .splendor-mobile-noble
+  > .splendor-mobile-noble-action {
+  top: 2px;
+}
+
+.splendor-board.is-skin-classic
+  .splendor-mobile-tableau
+  .splendor-mobile-noble
+  > .splendor-mobile-noble-progress {
+  top: auto;
+  bottom: 20px;
+  max-width: calc(100% - 4px);
+}
+
+.splendor-board
+  .splendor-mobile-market-card
+  .splendor-mobile-card-top
+  > strong {
+  font-size: clamp(17px, 4.4vw, 23px);
+  line-height: 1.05;
+}
+
+/* Market, reserved and owned cards share the transparent gem artwork. */
+.splendor-board :is(.has-animal-art, .has-landscape) .splendor-mobile-bonus {
+  position: relative;
+  width: 21px;
+  height: auto;
+  aspect-ratio: 1;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  filter: drop-shadow(0 1px 1px rgba(15, 23, 42, 0.25));
+}
+
+/* Rotate the artwork inside the fixed corner slot. */
+.splendor-board
+  :is(.has-animal-art, .has-landscape)
+  .splendor-mobile-bonus::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: center / contain no-repeat;
+}
+
+.splendor-board .splendor-mobile-gem.is-blue::before,
+.splendor-board
+  :is(.has-animal-art, .has-landscape)
+  .splendor-mobile-bonus.is-blue::before {
+  rotate: 15deg;
+}
+
+.splendor-board .splendor-mobile-bonus.is-white::before {
+  background-image: url('../assets/card-art/gems/white.webp');
+}
+.splendor-board .splendor-mobile-bonus.is-blue::before {
+  background-image: url('../assets/card-art/gems/blue.webp');
+}
+.splendor-board .splendor-mobile-bonus.is-green::before {
+  background-image: url('../assets/card-art/gems/green.webp');
+}
+.splendor-board .splendor-mobile-bonus.is-red::before {
+  background-image: url('../assets/card-art/gems/red.webp');
+}
+.splendor-board .splendor-mobile-bonus.is-black::before {
+  background-image: url('../assets/card-art/gems/black.webp');
+}
+
+.splendor-board
+  :is(.has-animal-art, .has-landscape)
+  .splendor-mobile-card-top
+  > .splendor-mobile-bonus {
+  /* Leave room for the crown hint on narrow cards. */
+  min-width: 0;
+  width: clamp(30px, 8.25vw, 42px);
+  margin: -4px -2px 0 0;
+}
+
+/* Portrait phones: nobles form a row above the bank and market. */
+@media (max-width: 620px) {
+  .splendor-board .splendor-mobile-status {
+    overflow: visible;
+  }
+
+  .splendor-skin-selector select {
+    max-width: 100px;
+    height: 23px;
+    font-size: 10px;
+  }
+
+  .splendor-board .splendor-mobile-tableau {
+    grid-template-areas: 'nobles' 'supply' 'market';
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+    gap: 5px;
+  }
+
+  .splendor-board .splendor-mobile-tableau .splendor-mobile-nobles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .splendor-board .splendor-mobile-tableau .splendor-mobile-noble-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px;
+  }
+
+  /* The exposed long edge spans 187 of the 240 pixels in a deck frame.
+     A 0.68 track puts it at about 95% of a face-up card's 5:7 height. */
+  .splendor-board .splendor-mobile-tableau .splendor-mobile-market-row {
+    grid-template-columns: minmax(0, 0.68fr) repeat(4, minmax(0, 1fr));
+    column-gap: clamp(2px, 0.6vw, 4px);
+    align-items: center;
+  }
+
+  .splendor-board
+    .splendor-mobile-tableau
+    .splendor-mobile-market-row
+    > .splendor-mobile-tier-label {
+    display: grid;
+    place-items: center;
+    height: auto;
+    aspect-ratio: 2 / 5;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  /* Each 96 × 240 frame includes the exposed long edge and the recessed slot.
+     Columns run from empty to full. Row two contains the redrawn backs. */
+  .splendor-mobile-tier-sprite {
+    display: block;
+    width: 100%;
+    aspect-ratio: 2 / 5;
+    background-repeat: no-repeat;
+    background-size: calc((var(--deck-last-frame) + 1) * 100%) 200%;
+    background-position: calc(
+        100% * clamp(0, var(--deck-count), var(--deck-last-frame)) /
+          var(--deck-last-frame)
+      )
+      100%;
+    pointer-events: none;
+  }
+
+  .is-level-1 > .splendor-mobile-tier-sprite {
+    --deck-last-frame: 36;
+    background-image: url('../assets/card-backs/mobile/deck-1-green.webp');
+  }
+
+  .is-level-2 > .splendor-mobile-tier-sprite {
+    --deck-last-frame: 26;
+    background-image: url('../assets/card-backs/mobile/deck-2-gold.webp');
+  }
+
+  .is-level-3 > .splendor-mobile-tier-sprite {
+    --deck-last-frame: 16;
+    background-image: url('../assets/card-backs/mobile/deck-3-blue.webp');
+  }
+
+  /* Keep the animal readable on a narrow phone stack. Only the exposed
+     paper edge changes thickness. At zero the original empty slot returns. */
+  .is-skin-classic
+    .splendor-mobile-tier-label:not(.is-empty)
+    > .splendor-mobile-tier-sprite {
+    background-image: none;
+  }
+
+  .is-skin-classic
+    .splendor-mobile-tier-label:not(.is-empty)
+    > .splendor-mobile-tier-sprite::before {
+    content: '';
+    position: absolute;
+    top: 6%;
+    right: 74%;
+    height: 79%;
+    width: calc(4% + 12% * var(--deck-count) / var(--deck-last-frame));
+    transform: skew(-3deg, 13deg);
+    transform-origin: top right;
+    border-radius: 2px 0 0 2px;
+    background: repeating-linear-gradient(
+      90deg,
+      #fff5d8 0 1px,
+      #e7cf9b 1px 2px
+    );
+    box-shadow: -1px 2px 3px #05140e80;
+  }
+
+  .is-skin-classic button.splendor-mobile-tier-label:not(.is-empty)::after {
+    inset: 6% auto auto 22%;
+    width: 72%;
+    height: 79%;
+    transform: skew(-3deg, 15deg);
+    transform-origin: top left;
+    /* Crop each third around the face to compensate for the narrow spine. */
+    background-size: 500% 100%;
+    background-position-x: clamp(8.3333%, var(--tier-x), 91.6667%);
+    border-radius: 3px;
+    font-size: clamp(7px, 2vw, 11px);
+    box-shadow:
+      inset 0 0 0 1px #ffe9b8,
+      1px 2px 2px #04160dcc;
+  }
+
+  /* Draw coin edges behind the existing skin image; the number remains exact. */
+  .splendor-board
+    :is(.splendor-mobile-supply, .splendor-mobile-self)
+    .splendor-mobile-gem {
+    position: relative;
+    display: block;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    padding: 0;
+  }
+
+  .splendor-board
+    :is(.splendor-mobile-supply, .splendor-mobile-self)
+    .splendor-mobile-gem::before,
+  .splendor-board
+    :is(.splendor-mobile-supply, .splendor-mobile-self)
+    .splendor-mobile-gem::after {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    border-radius: 50%;
+    translate: -50%;
+  }
+
+  .splendor-board
+    :is(.splendor-mobile-supply, .splendor-mobile-self)
+    .splendor-mobile-gem::before {
+    z-index: 1;
+    inset: 0 auto auto 50%;
+    opacity: 1;
+  }
+
+  .splendor-board
+    :is(.splendor-mobile-supply, .splendor-mobile-self)
+    .splendor-mobile-gem::after {
+    content: '';
+    z-index: 0;
+    background: var(--coin-body);
+  }
+
+  .splendor-board .splendor-mobile-gem.is-black {
+    --coin-body: #55372a;
+    --coin-edge: #241a16;
+  }
+  .splendor-board .splendor-mobile-gem.is-red {
+    --coin-body: #f14550;
+    --coin-edge: #9d1722;
+  }
+  .splendor-board .splendor-mobile-gem.is-green {
+    --coin-body: #35bf68;
+    --coin-edge: #0d743c;
+  }
+  .splendor-board .splendor-mobile-gem.is-blue {
+    --coin-body: #3184e5;
+    --coin-edge: #124c9d;
+  }
+  .splendor-board .splendor-mobile-gem.is-white {
+    --coin-body: #f4f6f4;
+    --coin-edge: #a6b0b1;
+  }
+  .splendor-board .splendor-mobile-gem.is-gold {
+    --coin-body: #f9d329;
+    --coin-edge: #ba8508;
+  }
+
+  .splendor-board
+    :is(.splendor-mobile-supply, .splendor-mobile-self)
+    .splendor-mobile-gem[data-stack='0']::after {
+    display: none;
+  }
+  .splendor-board
+    :is(.splendor-mobile-supply, .splendor-mobile-self)
+    .splendor-mobile-gem[data-stack='0']::before {
+    opacity: 0.35;
+  }
+  .splendor-board
+    :is(.splendor-mobile-supply, .splendor-mobile-self)
+    .splendor-mobile-gem[data-stack='2']::after {
+    box-shadow:
+      0 2px 0 var(--coin-body),
+      0 3px 0 var(--coin-edge);
+  }
+  .splendor-board
+    :is(.splendor-mobile-supply, .splendor-mobile-self)
+    .splendor-mobile-gem[data-stack='3']::after {
+    box-shadow:
+      0 2px 0 var(--coin-edge),
+      0 4px 0 var(--coin-body),
+      0 5px 0 var(--coin-edge);
+  }
+  .splendor-board
+    :is(.splendor-mobile-supply, .splendor-mobile-self)
+    .splendor-mobile-gem[data-stack='4']::after {
+    box-shadow:
+      0 2px 0 var(--coin-edge),
+      0 4px 0 var(--coin-body),
+      0 6px 0 var(--coin-body),
+      0 7px 0 var(--coin-edge);
+  }
+  .splendor-board
+    :is(.splendor-mobile-supply, .splendor-mobile-self)
+    .splendor-mobile-gem[data-stack='5']::after {
+    box-shadow:
+      0 2px 0 var(--coin-edge),
+      0 4px 0 var(--coin-body),
+      0 6px 0 var(--coin-body),
+      0 8px 0 var(--coin-body),
+      0 9px 0 var(--coin-edge);
+  }
+
+  .splendor-board .splendor-mobile-supply .splendor-mobile-gem {
+    --coin-size: clamp(34px, 10vw, 46px);
+    width: var(--coin-size);
+    height: calc(var(--coin-size) + 10px);
+    justify-self: center;
+  }
+
+  .splendor-board .splendor-mobile-supply .splendor-mobile-gem::before,
+  .splendor-board .splendor-mobile-supply .splendor-mobile-gem::after {
+    width: var(--coin-size);
+    height: var(--coin-size);
+  }
+
+  .splendor-board .splendor-mobile-supply .splendor-mobile-gem > strong {
+    z-index: 2;
+  }
+
+  .splendor-board .splendor-mobile-self {
+    grid-template-rows: auto 52px minmax(42px, 1fr);
+  }
+
+  .splendor-board .splendor-mobile-self .splendor-mobile-gem {
+    container-type: inline-size;
+    --self-coin-size: min(100cqw, 26px);
+    width: 100%;
+    height: 52px;
+  }
+
+  .splendor-board .splendor-mobile-self .splendor-mobile-gem::before,
+  .splendor-board .splendor-mobile-self .splendor-mobile-gem::after {
+    width: var(--self-coin-size);
+    height: auto;
+    aspect-ratio: 1;
+  }
+
+  .splendor-board .splendor-mobile-self .splendor-mobile-gem > strong {
+    position: absolute;
+    right: auto;
+    bottom: auto;
+    top: calc(var(--self-coin-size) - 12px);
+    left: calc(50% + var(--self-coin-size) / 2 - 12px);
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    width: 14px;
+    min-width: 14px;
+    height: 14px;
+    padding: 0;
+    border: 1px solid rgba(255, 235, 177, 0.55);
+    border-radius: 50%;
+    background: #132a23;
+    color: #fff;
+    font-size: 10px;
+    line-height: 1;
+    text-shadow: 0 1px 2px #071410;
+    transform: none;
+  }
+
+  .splendor-board
+    .splendor-mobile-tableau
+    .splendor-mobile-market-card
+    > .splendor-mobile-cost {
+    position: absolute;
+    bottom: 3px;
+    left: 3px;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    width: max-content;
+    gap: 1px;
+  }
+
+  .splendor-board.is-skin-classic
+    .splendor-mobile-tableau
+    .splendor-mobile-market-card
+    > .splendor-mobile-card-art {
+    position: absolute;
+    top: calc(50% + 10px);
+    left: calc(50% + 5px);
+    width: min(78%, calc(100% - 15px), 100px);
+    height: auto;
+    transform: translate(-50%, -50%);
+  }
+
+  .splendor-board .splendor-mobile-market-card .splendor-mobile-card-top {
+    gap: 0;
+  }
+
+  .splendor-board .splendor-mobile-market-card .splendor-card-noble-hint {
+    margin-right: 0;
+    font-size: 9px;
+  }
+
+  .splendor-board.is-skin-classic
+    .splendor-mobile-self
+    .splendor-mobile-reserved:not(.is-empty)
+    > .splendor-mobile-reserved-art {
+    width: min(100%, 38px);
+  }
+
+  .splendor-board
+    :is(.has-animal-art, .has-landscape)
+    .splendor-mobile-reserved-head
+    > .splendor-mobile-bonus {
+    margin: -3px -3px 0 auto;
+  }
+
+  .splendor-board
+    .splendor-mobile-tableau
+    .splendor-mobile-market-card
+    > .splendor-mobile-cost
+    .splendor-mobile-cost-token {
+    min-width: 0;
+    height: clamp(10px, 3.3vw, 14px);
+    padding-inline: 2px;
+    font-size: clamp(8px, 2.2vw, 10px);
+  }
+}
+
+/* The desktop noble column spans the bank and all three market rows. */
+@media (min-width: 621px) {
+  /* Three landscape rows need more height than the old stretched cards. */
+  .splendor-board > .splendor-mobile {
+    --table-width: min(
+      100vw - 48px,
+      clamp(700px, (100vh - 476px) * 2.1, 1120px)
+    );
+    width: var(--table-width);
+  }
+
+  .splendor-board
+    .splendor-mobile-tableau
+    .splendor-mobile-tier-label.is-empty {
+    border: 1px dashed rgba(228, 184, 91, 0.38);
+    background: rgba(7, 19, 17, 0.52);
+    box-shadow: none;
+  }
+
+  .splendor-board .splendor-mobile-tableau {
+    /* A deck and four 7:5 cards span 4.5 card widths, or 2.1 times
+       the height of three rows. Reserve the same column after a claim. */
+    --noble-size: calc(
+      (var(--table-width) + 64px) / (1 + 2.1 * var(--noble-slots))
+    );
+    --cost-height: clamp(16px, var(--table-width) * 0.028, 24px);
+    grid-template-areas: 'supply nobles' 'market nobles';
+    grid-template-columns: minmax(0, 1fr) var(--noble-size);
+    grid-template-rows: max-content auto;
+    width: 100%;
+    gap: 6px;
+  }
+
+  .splendor-board .splendor-mobile-tableau > .splendor-mobile-supply {
+    width: 100%;
+    margin: 0;
+  }
+
+  .splendor-board .splendor-mobile-tableau > .splendor-mobile-market {
+    align-self: stretch;
+    align-content: space-between;
+  }
+
+  .splendor-board .splendor-mobile-tableau > .splendor-mobile-nobles {
+    align-self: stretch;
+    grid-template-rows: auto 1fr;
+  }
+
+  .splendor-board .splendor-mobile-tableau .splendor-mobile-noble-grid {
+    grid-template-rows: repeat(var(--noble-slots), 1fr);
+    gap: 4px;
+  }
+
+  .splendor-board .splendor-mobile-tableau .splendor-mobile-market-row {
+    grid-template-columns: minmax(0, 0.5fr) repeat(4, minmax(0, 1fr));
+    align-items: stretch;
+    gap: clamp(4px, 0.6vw, 10px);
+  }
+
+  .splendor-board
+    .splendor-mobile-tableau
+    :is(.splendor-mobile-market-card, .splendor-mobile-market-empty) {
+    height: auto;
+    min-height: 0;
+    aspect-ratio: 7 / 5;
+  }
+
+  .splendor-board .splendor-mobile-tableau .splendor-mobile-tier-label {
+    height: auto;
+    align-self: stretch;
+    aspect-ratio: auto;
+  }
+
+  .splendor-board .splendor-mobile-self > .splendor-mobile-reserved-row {
+    grid-template-columns: repeat(3, minmax(0, 112px));
+    justify-content: end;
+    align-items: center;
+  }
+
+  .splendor-board .splendor-mobile-self .splendor-mobile-reserved {
+    width: 100%;
+    min-height: 0;
+    aspect-ratio: 7 / 5;
+    padding: 3px;
+  }
+
+  .splendor-board
+    .splendor-mobile-reserved:is(.has-animal-art, .has-landscape) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 1fr auto;
+    gap: 1px;
+  }
+
+  .splendor-board
+    .splendor-mobile-reserved:is(.has-animal-art, .has-landscape)
+    > .splendor-mobile-reserved-head {
+    grid-area: 1 / 1;
+    align-self: start;
+    z-index: 1;
+  }
+
+  .splendor-board.is-skin-classic
+    .splendor-mobile-reserved:not(.is-empty)
+    > .splendor-mobile-reserved-art {
+    grid-area: 1 / 1;
+    justify-self: center;
+    width: min(40%, 40px);
+    height: auto;
+    aspect-ratio: 1;
+  }
+
+  .splendor-board
+    .splendor-mobile-reserved:is(.has-animal-art, .has-landscape)
+    > .splendor-mobile-cost {
+    grid-area: 2 / 1;
+    flex-wrap: nowrap;
+  }
+
+  .splendor-board
+    .splendor-mobile-self
+    .splendor-mobile-reserved
+    .splendor-mobile-cost-token {
+    min-width: 0;
+    width: 20%;
+    height: 15px;
+    padding: 0;
+    font-size: 10px;
+  }
+
+  .splendor-board.is-skin-classic
+    .splendor-mobile-tableau
+    .splendor-mobile-noble {
+    --noble-cost-size: clamp(10px, var(--noble-size) * 0.2, 18px);
+    min-height: 0;
+    aspect-ratio: 1;
+    padding: 2px;
+  }
+
+  .splendor-board.is-skin-classic
+    .splendor-mobile-tableau
+    .splendor-mobile-noble
+    > .splendor-mobile-noble-art {
+    width: 76%;
+  }
+
+  .splendor-board.is-skin-classic
+    .splendor-mobile-tableau
+    .splendor-mobile-noble
+    > strong {
+    font-size: clamp(18px, var(--noble-size) * 0.26, 24px);
+  }
+
+  .splendor-board.is-skin-classic
+    .splendor-mobile-tableau
+    .splendor-mobile-noble
+    > .splendor-mobile-noble-progress {
+    bottom: calc(var(--noble-cost-size) + 6px);
+  }
+
+  .splendor-board.is-skin-classic
+    .splendor-mobile-tableau
+    .splendor-mobile-noble
+    > .splendor-mobile-cost {
+    flex-wrap: nowrap;
+    gap: 1px;
+  }
+
+  .splendor-board.is-skin-classic
+    .splendor-mobile-tableau
+    .splendor-mobile-noble
+    > .splendor-mobile-cost
+    .splendor-mobile-cost-token {
+    box-sizing: border-box;
+    width: var(--noble-cost-size);
+    min-width: 0;
+    height: var(--noble-cost-size);
+    padding: 0;
+    font-size: clamp(8px, var(--noble-size) * 0.15, 13px);
+    line-height: 1;
+    text-align: center;
+  }
+
+  .splendor-board .splendor-mobile-tableau .splendor-mobile-card-top {
+    position: relative;
+    z-index: 2;
+    inset: auto;
+  }
+
+  .splendor-board
+    :is(.has-animal-art, .has-landscape)
+    .splendor-mobile-card-top
+    > .splendor-mobile-bonus {
+    width: clamp(31px, 31%, 42px);
+    margin-right: -4px;
+  }
+
+  .splendor-board .splendor-mobile-tableau .splendor-mobile-card-art {
+    position: static;
+    z-index: 1;
+    align-self: center;
+    justify-self: center;
+    width: auto;
+    max-width: 60%;
+    height: min(100%, 54px);
+    aspect-ratio: 1;
+    transform: none;
+  }
+
+  .splendor-board.is-skin-classic
+    .splendor-mobile-tableau
+    .splendor-mobile-card-art {
+    height: min(100%, var(--table-width) * 0.076, 76px);
+    margin-right: 6%;
+  }
+
+  .splendor-board
+    .splendor-mobile-tableau
+    .splendor-mobile-market-card
+    > .splendor-mobile-cost {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    width: auto;
+    gap: 3px;
+  }
+
+  .splendor-board
+    .splendor-mobile-tableau
+    .splendor-mobile-market-card
+    > .splendor-mobile-cost
+    .splendor-mobile-cost-token {
+    box-sizing: border-box;
+    width: min(21%, 28px);
+    min-width: 0;
+    height: var(--cost-height);
+    padding-inline: 1px;
+    font-size: clamp(10px, var(--table-width) * 0.015, 13px);
+  }
+
+  .splendor-board .splendor-mobile-market-card .splendor-affordable-badge {
+    inset-block-end: calc(var(--cost-height) + 8px);
+    padding: 2px 4px;
+    font-size: clamp(8px, var(--table-width) * 0.011, 10px);
+  }
+}

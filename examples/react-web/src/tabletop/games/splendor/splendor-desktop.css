@@ -82,20 +82,6 @@
 
   .splendor-mobile-tier-label {
     border-radius: 10px;
-    padding: 6px;
-  }
-
-  .splendor-mobile-tier-label strong {
-    font-size: 16px;
-  }
-
-  .splendor-mobile-tier-label small {
-    font-size: 11px;
-  }
-
-  .splendor-mobile-tier-label button {
-    padding: 4px 5px;
-    font-size: 11px;
   }
 
   .splendor-mobile-market-card,
@@ -183,6 +169,12 @@
   .splendor-mobile-supply .splendor-mobile-gem strong,
   .splendor-mobile-self .splendor-mobile-gem strong {
     font-size: 15px;
+  }
+
+  .splendor-mobile-supply .splendor-mobile-gem::before,
+  .splendor-mobile-self .splendor-mobile-gem::before {
+    width: 24px;
+    height: 24px;
   }
 
   .splendor-mobile-action-panel {
