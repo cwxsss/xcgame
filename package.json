@@ -297,6 +297,7 @@
       "node_modules/(?!\\.pnpm/)(?!(boardgame.io|flatted|nanoid|p-queue|p-timeout|svelte|svelte-json-tree-auto|esm-env|devalue|zimmerframe|@testing-library/(svelte|svelte-core))/)"
     ],
     "testPathIgnorePatterns": [
+      "avalon-custom/",
       "examples/",
       "integration/",
       "node_modules/",

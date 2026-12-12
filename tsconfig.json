@@ -16,6 +16,7 @@
   },
   "exclude": [
     "dist",
+    "avalon-custom",
     "integration/type-tests"
   ]
 }

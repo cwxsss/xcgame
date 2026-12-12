@@ -12,6 +12,7 @@ module.exports = [
   // Formerly .eslintignore.
   {
     ignores: [
+      'avalon-custom/',
       'examples/',
       'dist/',
       'node_modules/',
