@@ -248,7 +248,7 @@ async function main() {
           metrics.rowRight <= width + 1,
           `action row exceeds ${width}px: ${JSON.stringify(metrics)}`,
         );
-        assert.deepEqual(metrics.labels, ['取消', '购买', '预留']);
+        assert.deepEqual(metrics.labels, ['预留', '取消', '购买']);
         assert.equal(metrics.visible, true);
       }
       await pages[0].click('.splendor-mobile-confirm-row .is-reserve');

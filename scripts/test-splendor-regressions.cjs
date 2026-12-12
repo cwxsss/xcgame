@@ -142,9 +142,9 @@ function testSplendorEndIfReturnsAllThreeWinners() {
       finished: true,
       afkPlayers: [],
       players: [
-        { id: '0', points: 15, cards: [{ id: 'a' }] },
-        { id: '1', points: 15, cards: [{ id: 'b' }] },
-        { id: '2', points: 15, cards: [{ id: 'c' }] },
+        { id: '0', points: 15, cards: [{ id: 'a' }], nobles: [] },
+        { id: '1', points: 15, cards: [{ id: 'b' }], nobles: [] },
+        { id: '2', points: 15, cards: [{ id: 'c' }], nobles: [] },
       ],
     },
   });
@@ -154,8 +154,8 @@ function testSplendorEndIfReturnsAllThreeWinners() {
 function testRematchIDsCanBeChainedWithoutReusingTheRoom() {
   const first = replayMatchID('finished-room');
   const second = replayMatchID(first);
-  assert.match(first, /^replay-[a-f0-9]{64}$/);
-  assert.match(second, /^replay-[a-f0-9]{64}$/);
+  assert.match(first, /^[A-Za-z0-9]{10}$/);
+  assert.match(second, /^[A-Za-z0-9]{10}$/);
   assert.notEqual(first, second);
   assert.equal(replayMatchID('finished-room'), first);
 }
@@ -235,7 +235,7 @@ function testSeatRecoveryRotatesCredentialsAndCannotBeReplayed() {
     },
     '0',
     'old-secret',
-    'ABCDEF0123',
+    '0123',
     1000,
   );
   assert.ok(issued);
@@ -267,7 +267,7 @@ function testSeatRecoveryRejectsRotatedCredentialsAndExpiredCodes() {
     },
     '1',
     'old-secret',
-    '0123456789',
+    '6789',
     1000,
   );
   assert.equal(
