@@ -30,6 +30,7 @@ import { Guandan } from './src/tabletop/games/guandan/guandan';
 import { cardEngines } from './src/tabletop/shared/card-engines';
 import { Mahjong } from './src/tabletop/games/mahjong/mahjong';
 import { chooseMiniGameBotMove } from './src/tabletop/shared/mini-games-bots';
+import { chooseDdzServerMove } from './tabletop-douzero';
 import { registerTabletopVoice } from './tabletop-voice';
 import { registerTabletopAccess } from './tabletop-access';
 import { replayMatchID } from './tabletop-rematch';
@@ -228,12 +229,19 @@ function runGameMove(gameName, matchID, state, { playerID, name, args = [] }) {
   );
 }
 
-function botMove(gameName, state) {
+function botMove(gameName, state, checkOnly = false) {
   const { G } = state;
   if (!G.bots?.length || state.ctx.gameover) return null;
   if (gameName === 'splendor' && G.pause?.status === 'paused') return null;
   if (isWaiting(gameName, G) && G.ready.every(Boolean))
     return { playerID: '0', name: 'startGame' };
+  if (gameName === 'doudizhu') {
+    const pid = String(state.ctx.currentPlayer);
+    if (!G.started || G.stage === 'double' || !G.bots.includes(pid))
+      return null;
+    // Scheduling must not run a second inference just to check for work.
+    return checkOnly || chooseDdzServerMove(G, pid);
+  }
   if (gameName === 'splendor') return chooseSplendorBotMove(state);
   if (gameName === 'avalon') {
     return chooseAvalonBotMove(G, (playerID) =>
@@ -286,7 +294,7 @@ function scheduleRoom(gameName, matchID, delay = botDelay(gameName)) {
                     : '0',
                   name: 'markActionTimeouts',
                 }
-            : botMove(gameName, state);
+            : await botMove(gameName, state);
         if (move) {
           const before = state._stateID;
           await runGameMove(gameName, matchID, state, move);
@@ -305,6 +313,7 @@ function scheduleRoom(gameName, matchID, delay = botDelay(gameName)) {
                   G: { ...state.G, settings: { difficulty: 'normal' } },
                 }
               : state,
+            true,
           )
             ? botDelay(gameName)
             : Infinity,
@@ -492,6 +501,7 @@ async function rematch(ctx, matchID) {
       game,
       numPlayers: state.ctx.numPlayers,
       unlisted: true,
+      ...(game.name === 'doudizhu' ? { setupData: state.G.options } : {}),
     });
     for (const [id, seat] of Object.entries(metadata.players)) {
       if (seat.credentials) {
