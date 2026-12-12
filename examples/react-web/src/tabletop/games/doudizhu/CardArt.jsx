@@ -95,8 +95,10 @@ export function CardArt({ card, compact = false }) {
               x="17"
               y="29"
               textAnchor="middle"
-              fontSize={card.rank === 10 ? 27 : 33}
-              letterSpacing={card.rank === 10 ? -3 : -1}
+              fontSize={33}
+              letterSpacing="-1"
+              textLength={card.rank === 10 ? 30 : undefined}
+              lengthAdjust="spacingAndGlyphs"
             >
               {card.label}
             </text>

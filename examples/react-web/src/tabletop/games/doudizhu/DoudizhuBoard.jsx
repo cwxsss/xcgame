@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   SharedGameLobby,
-  SharedResultBanner,
   playerNameFromMatch,
 } from '../../shared/SharedGameLobby';
 import {
@@ -25,6 +24,7 @@ import {
 } from './TableInteractions';
 import { PlayEffect } from './PlayEffect';
 import { usePlayFeedback } from './usePlayFeedback';
+import Settlement from './Settlement';
 import { CardArt, CardArtFilters } from './CardArt';
 
 const rankLabels = new Map(DDZ_COUNTER_RANKS.map(({ rank, label }) => [rank, label]));
@@ -347,6 +347,14 @@ export function DoudizhuBoard({
     };
   }, [me?.hand, selectedIds, G.wildRank, activePrevPlay]);
 
+  const replies = useMemo(
+    () => isMyTurn && G.stage === 'play' && activePrevPlay && me
+      ? findAllDdzHints(me.hand, activePrevPlay, G.wildRank)
+      : null,
+    [isMyTurn, G.stage, me?.hand, activePrevPlay, G.wildRank],
+  );
+  const passOnly = replies?.length === 0;
+
   const musicPicker = (
     <TableMusic
       player={music}
@@ -416,7 +424,7 @@ export function DoudizhuBoard({
   const canPass = isMyTurn && G.stage === 'play' && Boolean(activePrevPlay);
 
   function toggleCard(index, startDrag = false) {
-    if (!isMyTurn || G.stage !== 'play') return;
+    if (passOnly || !isMyTurn || G.stage !== 'play') return;
     hintIdxRef.current = 0;
     const id = me.hand[index].id;
     const ids = new Set(selectedIds);
@@ -457,7 +465,7 @@ export function DoudizhuBoard({
   }
 
   function handleHint() {
-    const all = findAllDdzHints(me.hand, activePrevPlay, G.wildRank);
+    const all = replies ?? findAllDdzHints(me.hand, activePrevPlay, G.wildRank);
     if (all.length > 0) {
       const pick = all[hintIdxRef.current % all.length];
       hintIdxRef.current += 1;
@@ -626,16 +634,16 @@ export function DoudizhuBoard({
         </div>
       </div>
 
-      <SharedResultBanner
-        ctx={ctx}
-        matchData={matchData}
-        summaryText={bonusText}
-        canRestart={myId === '0'}
-        onRestart={() => moves.restartMatch?.()}
-        onRematch={onRematch}
-        rematchBusy={rematchBusy}
-        rematchError={rematchError}
-      />
+      {G.winners && (
+        <Settlement
+          G={G}
+          myId={myId}
+          displayName={displayName}
+          onRematch={onRematch ?? (myId === '0' ? moves.restartMatch : null)}
+          busy={rematchBusy}
+          error={rematchError}
+        />
+      )}
 
       <section className="ddz-felt-table">
         {effect && (
@@ -721,7 +729,14 @@ export function DoudizhuBoard({
         </div>
       )}
 
-      {isMyTurn && G.stage === 'play' && (
+      {passOnly && (
+        <div className="ddz-action-row">
+          <button type="button" className="mg-btn" onClick={() => moves.passTurn()}>
+            不出
+          </button>
+        </div>
+      )}
+      {isMyTurn && G.stage === 'play' && !passOnly && (
         <div className="ddz-action-wrap">
           <div className={`ddz-sel-preview${selection ? '' : ' is-hidden'}`} role="status">
             {selection
@@ -813,7 +828,7 @@ export function DoudizhuBoard({
               card={c}
               wildRank={G.wildRank}
               selected={selectedIds.has(c.id)}
-              disabled={!isMyTurn || G.stage !== 'play'}
+              disabled={passOnly || !isMyTurn || G.stage !== 'play'}
               onClick={(event) => {
                 if (event.detail === 0) toggleCard(index);
               }}

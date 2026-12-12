@@ -164,7 +164,6 @@
     --ddz-hand: calc(var(--ddz-card) * 1.4 + 18px);
     --ddz-info: clamp(21px, 6.5cqh, 28px);
     --ddz-actions: clamp(38px, 12cqh, 50px);
-    --ddz-mini-card: 46px;
     position: relative;
     width: 100%;
     max-width: none;
@@ -403,10 +402,12 @@
   }
 
   .ddz-mini-fan {
+    /* 按各自出牌区放大短牌组，长牌组至少露出完整点数和花色。 */
     --mini: min(
-      var(--ddz-mini-card),
-      69cqh,
-      100% / (1 + 0.36 * var(--ddz-gaps))
+      138px,
+      34cqw,
+      65cqh,
+      (100% - 2px) / (1 + 0.38 * var(--ddz-gaps))
     );
     width: 100%;
     overflow: visible;
@@ -428,7 +429,7 @@
   .ddz-mini-fan .ddz-card.is-mini + .ddz-card.is-mini {
     margin-left: min(
       -8px,
-      (100% - var(--mini)) / var(--ddz-gaps) - var(--mini)
+      (100% - 2px - var(--mini)) / var(--ddz-gaps) - var(--mini)
     );
   }
 
@@ -538,7 +539,6 @@
 @container ddz-landscape (min-height: 541px) and (min-width: 800px) {
   body.tt-in-game .tt-site:has(.ddz-arena) .tt-main {
     --ddz-card: clamp(78px, min(8cqw, 15cqh), 146px);
-    --ddz-mini-card: clamp(52px, min(5.5cqw, 10cqh), 96px);
     --ddz-actions: clamp(52px, 7.6cqh, 70px);
     --ddz-info: clamp(30px, 4.4cqh, 44px);
   }

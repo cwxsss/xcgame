@@ -208,7 +208,26 @@ export function RevealHand({
                     clipPath: 'inset(0 0 0 calc(var(--rh-progress, 0) * 100%))',
                   }}
                   aria-label="未翻开"
-                />
+                >
+                  {mode === 'scratch' && (
+                    <svg
+                      className="rh-gesture"
+                      viewBox="0 0 32 32"
+                      aria-hidden="true"
+                    >
+                      <path
+                        fill="currentColor"
+                        d="M10 18V6a2 2 0 0 1 4 0v9h1v-4a2 2 0 0 1 4 0v5h1v-3a2 2 0 0 1 4 0v5h1v-2a2 2 0 0 1 4 0v4q0 5-4 9H13L4 19a2.3 2.3 0 0 1 3-3.4Z"
+                      />
+                      <path
+                        d="M4 6h3M2 10h5"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                      />
+                    </svg>
+                  )}
+                </span>
               )}
               {mode === 'sequence' && index === revealed && amount < 1 && (
                 <button

@@ -1,0 +1,109 @@
+.ddz-settlement {
+  position: absolute;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  container-type: size;
+  background: #031118a6;
+  color: #fff6de;
+}
+.ddz-settlement section {
+  --pad: clamp(5px, 1.65cqh, 16px);
+  width: min(calc(100% - 100px), 620px);
+  max-height: 95%;
+  overflow: auto;
+  box-sizing: border-box;
+  padding: var(--pad) clamp(14px, 4cqw, 32px);
+  background:
+    radial-gradient(ellipse at 50% 0, #26544f, transparent 66%), #0a242b;
+  border: 1px solid #cfab62;
+  border-radius: 18px;
+  box-shadow: 0 14px 50px #0007;
+  font-size: clamp(13px, 3.6cqh, 18px);
+}
+.ddz-settlement header,
+.ddz-settlement footer,
+.ddz-settlement th div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ddz-settlement header {
+  justify-content: space-between;
+}
+.ddz-settlement strong,
+.ddz-settlement header b {
+  font-size: clamp(21px, 6cqh, 32px);
+}
+.ddz-settlement strong {
+  color: #ffda82;
+}
+.ddz-settlement small {
+  display: block;
+  color: #e3cfa5;
+}
+.ddz-settlement p {
+  margin: var(--pad) 0;
+  color: #c1dedb;
+  font-size: 0.9em;
+}
+.ddz-settlement table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: inherit;
+  color: inherit;
+}
+.ddz-settlement th,
+.ddz-settlement td {
+  padding: var(--pad) 5px;
+  text-align: center;
+  border-bottom: 1px solid #ffffff22;
+}
+.ddz-settlement th:first-child {
+  width: 39%;
+  text-align: left;
+}
+.ddz-settlement tr > :last-child {
+  text-align: right;
+  font-weight: 800;
+}
+.ddz-settlement thead {
+  font-size: 0.88em;
+  color: #b5cecc;
+}
+.ddz-settlement .is-win {
+  color: #ffdc88;
+  background: #ffca4c0c;
+}
+.ddz-settlement header b {
+  background: none;
+  color: #ffaba0;
+}
+.ddz-settlement header .is-win {
+  color: #ffdc88;
+}
+.ddz-settlement th span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ddz-settlement em {
+  font-style: normal;
+  background: #23565c;
+  color: white;
+  border-radius: 5px;
+  padding: 1px 5px;
+  font-size: 0.8em;
+}
+.ddz-settlement footer {
+  justify-content: center;
+  padding-top: var(--pad);
+  gap: 14px;
+}
+.ddz-settlement footer .mg-btn {
+  min-height: 36px;
+  padding: 6px 22px;
+  font-size: inherit;
+}

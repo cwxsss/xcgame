@@ -211,9 +211,31 @@
     transition: none;
   }
 }
-.rh-scratch .rh-card {
+.rh-scratch .rh-card:has(.rh-cover) {
   touch-action: none;
-  cursor: ew-resize;
+  cursor: grab;
+}
+
+.rh-scratch .rh-card.is-dragging {
+  cursor: grabbing;
+}
+
+.rh-scratch .rh-cover::after {
+  content: none;
+}
+
+.rh-gesture {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 46%;
+  height: auto;
+  color: #f5d78a;
+  filter: drop-shadow(0 1px 2px #0009);
+}
+
+.rh-card.is-dragging .rh-gesture {
+  visibility: hidden;
 }
 .rh-hand .rh-cover {
   transition: clip-path 80ms ease-out;

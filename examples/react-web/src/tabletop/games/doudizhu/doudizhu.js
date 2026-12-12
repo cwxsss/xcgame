@@ -168,6 +168,11 @@ function updateDdzActionClocks({ G, ctx }) {
   });
 }
 
+export function roundPoints(G, id) {
+  const stake = id === G.landlord ? 2 : 1;
+  return (G.winners.includes(id) ? 1 : -1) * stake * G.multiplier;
+}
+
 export const Doudizhu = {
   name: 'doudizhu',
   minPlayers: 3,
@@ -387,10 +392,7 @@ export const Doudizhu = {
               }
               G.winners = landlordWon ? [G.landlord] : farmers.map((p) => p.id);
               for (const p of G.players) {
-                p.score +=
-                  p.id === G.landlord
-                    ? (landlordWon ? 2 : -2) * G.multiplier
-                    : (landlordWon ? -1 : 1) * G.multiplier;
+                p.score += roundPoints(G, p.id);
               }
               G.lastAction = `${landlordWon ? '地主获胜' : '农民获胜'}${isSpring ? ' · 🌸 春天 ×2' : ''}`;
               return;
