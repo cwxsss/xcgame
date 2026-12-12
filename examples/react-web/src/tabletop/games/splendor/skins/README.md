@@ -36,3 +36,31 @@
 | 一级         | 白兔 | 翠鸟 | 陆龟 | 松鼠 | 刺猬 |
 | 二级 1～2 分 | 雪鸮 | 水獭 | 大象 | 赤狐 | 乌鸦 |
 | 三级         | 白虎 | 虎鲸 | 金雕 | 雄狮 | 黑豹 |
+
+## 同一局牌的显示效果
+
+| 古典写实 · 手机                                | 萌兽绘本 · 手机                               |
+| ---------------------------------------------- | --------------------------------------------- |
+| ![古典写实手机牌桌](previews/original-390.png) | ![萌兽绘本手机牌桌](previews/classic-390.png) |
+
+![萌兽绘本桌面牌桌](previews/classic-1920.png)
+
+## 本地验证
+
+先在仓库根目录按照项目说明构建引擎和桌游应用。安装了 Playwright 与 Chromium 后，
+可以用下面的 PowerShell 命令检查两套皮肤。使用外部安装时，将
+`PLAYWRIGHT_MODULE_DIR` 指向 Playwright 模块目录，
+`PLAYWRIGHT_EXECUTABLE_PATH` 指向 Chromium 可执行文件。
+
+```powershell
+pnpm exec node scripts/test-splendor-original-art.cjs
+$env:TABLETOP_TEST_DIST = (Resolve-Path 'examples/react-web/dist/tabletop').Path
+foreach ($count in 2, 3, 4) {
+  $env:SPLENDOR_TEST_PLAYERS = "$count"
+  pnpm run test:tabletop:splendor:skins
+  if ($LASTEXITCODE) { throw "$count 人房间测试失败" }
+}
+```
+
+浏览器检查会启动临时本地服务。双人局检查盲抽、预留、购买与补牌动画。
+四人局检查连续的对手操作、牌堆耗尽、贵族接待以及减少动态效果设置。
