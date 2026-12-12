@@ -1,5 +1,6 @@
 /* 五子棋 */
 .gomoku-board {
+  position: relative;
   width: min(100%, 540px);
   aspect-ratio: 1;
   margin: 0 auto;
@@ -24,43 +25,17 @@
   cursor: default;
 }
 
-.gomoku-cell::before,
-.gomoku-cell::after {
-  content: '';
+.gomoku-grid {
   position: absolute;
-  background: rgba(58, 35, 10, 0.68);
+  inset: 8px;
+  image-rendering: pixelated;
+  width: calc(100% - 16px);
+  height: calc(100% - 16px);
   pointer-events: none;
-}
-
-.gomoku-cell::before {
-  left: 0;
-  right: 0;
-  top: 50%;
-  height: 1px;
-}
-
-.gomoku-cell::after {
-  top: 0;
-  bottom: 0;
-  left: 50%;
-  width: 1px;
 }
 
 .gomoku-cell.is-clickable {
   cursor: pointer;
-}
-
-.gomoku-cell:nth-child(15n + 1)::before {
-  left: 50%;
-}
-.gomoku-cell:nth-child(15n)::before {
-  right: 50%;
-}
-.gomoku-cell:nth-child(-n + 15)::after {
-  top: 50%;
-}
-.gomoku-cell:nth-last-child(-n + 15)::after {
-  bottom: 50%;
 }
 
 .gomoku-board .gomoku-cell:disabled {

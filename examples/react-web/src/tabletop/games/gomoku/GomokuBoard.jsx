@@ -9,6 +9,42 @@ import {
 
 const STAR_POINTS = new Set(['3,3', '3,11', '7,7', '11,3', '11,11']);
 
+function BoardGrid() {
+  const ref = React.useRef(null);
+  React.useLayoutEffect(() => {
+    const canvas = ref.current;
+    // 在设备像素上对齐全部交叉线，避免分数缩放时部分线条变粗。
+    function draw() {
+      const rect = canvas.getBoundingClientRect();
+      const ratio = window.devicePixelRatio || 1;
+      canvas.width = Math.round(rect.width * ratio);
+      canvas.height = Math.round(rect.height * ratio);
+      const pen = canvas.getContext('2d');
+      if (!pen) return;
+      const weight = Math.max(1, Math.floor(ratio));
+      const offset = (size, i) =>
+        Math.round(((i + 0.5) * size) / 15 - weight / 2);
+      const x = (i) => offset(canvas.width, i);
+      const y = (i) => offset(canvas.height, i);
+      pen.fillStyle = 'rgba(58, 35, 10, 0.68)';
+      for (let i = 0; i < 15; i++) {
+        pen.rect(x(i), y(0), weight, y(14) - y(0) + weight);
+        pen.rect(x(0), y(i), x(14) - x(0) + weight, weight);
+      }
+      pen.fill();
+    }
+    draw();
+    const observer = new ResizeObserver(draw);
+    observer.observe(canvas);
+    window.addEventListener('resize', draw);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', draw);
+    };
+  }, []);
+  return <canvas className="gomoku-grid" aria-hidden="true" ref={ref} />;
+}
+
 export function GomokuBoard({
   G,
   ctx,
@@ -139,6 +175,7 @@ export function GomokuBoard({
       </div>
 
       <div className="gomoku-board" role="grid" aria-label="15乘15五子棋盘">
+        <BoardGrid />
         {G.board.map((rowArr, r) =>
           rowArr.map((cell, c) => {
             const key = `${r},${c}`;
