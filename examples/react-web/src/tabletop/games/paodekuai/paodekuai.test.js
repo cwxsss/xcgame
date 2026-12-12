@@ -1,0 +1,43 @@
+import {
+  canBeatPaodekuai,
+  classifyPaodekuai,
+  createPaodekuaiDeck,
+} from './paodekuai';
+
+const c = (rank, n = 1) =>
+  Array.from({ length: n }, (_, i) => ({ id: rank * 4 + i, rank, suit: '♠' }));
+
+test('uses the 48-card deck and removes three twos plus ace of spades', () => {
+  const deck = createPaodekuaiDeck();
+  expect(deck).toHaveLength(48);
+  expect(deck.filter((x) => x.rank === 15)).toHaveLength(1);
+  expect(deck.some((x) => x.rank === 14 && x.suit === '♠')).toBe(false);
+});
+
+test('recognizes standard Paodekuai patterns', () => {
+  expect(classifyPaodekuai(c(3))).toMatchObject({ type: 'single' });
+  expect(classifyPaodekuai(c(4, 2))).toMatchObject({ type: 'pair' });
+  expect(
+    classifyPaodekuai([3, 4, 5, 6, 7].map((rank, i) => ({ id: i, rank }))),
+  ).toMatchObject({ type: 'straight' });
+  expect(
+    classifyPaodekuai([...c(5, 3), ...c(6, 3), ...c(9, 2), ...c(10, 2)]),
+  ).toMatchObject({ type: 'plane' });
+});
+
+test('bomb beats a non-bomb and same pattern compares high card', () => {
+  expect(
+    canBeatPaodekuai(c(8), { type: 'single', high: 7, length: 1, groups: 1 }),
+  ).toBe(true);
+  expect(
+    canBeatPaodekuai(c(8, 4), { type: 'pair', high: 9, length: 2, groups: 1 }),
+  ).toBe(true);
+  expect(
+    canBeatPaodekuai(c(10, 4), {
+      type: 'single',
+      high: 14,
+      length: 1,
+      groups: 1,
+    }),
+  ).toBe(true);
+});

@@ -6,7 +6,7 @@ import {
   renameSync,
   statSync,
 } from 'node:fs';
-import { randomInt, randomUUID } from 'node:crypto';
+import { createHash, randomInt, randomUUID } from 'node:crypto';
 import { stat } from 'node:fs/promises';
 import { basename, extname, join, resolve, sep } from 'node:path';
 import { bodyParser } from '@koa/bodyparser';
@@ -27,7 +27,7 @@ import { ImTheBoss } from './src/tabletop/games/im-the-boss/im-the-boss';
 import { Lifeboat } from './src/tabletop/games/lifeboat/lifeboat';
 import { Doudizhu } from './src/tabletop/games/doudizhu/doudizhu';
 import { Guandan } from './src/tabletop/games/guandan/guandan';
-import { NiuNiu } from './src/tabletop/games/niuniu/niuniu';
+import { cardEngines } from './src/tabletop/shared/card-engines';
 import { Mahjong } from './src/tabletop/games/mahjong/mahjong';
 import { chooseMiniGameBotMove } from './src/tabletop/shared/mini-games-bots';
 import { registerTabletopVoice } from './tabletop-voice';
@@ -37,6 +37,15 @@ import {
   consumeSeatRecovery,
   issueSeatRecovery,
 } from './tabletop-seat-recovery';
+
+import { setProofSigner } from './src/tabletop/shared/card-proof';
+setProofSigner((payload) => {
+  const salt = randomUUID();
+  const digest = createHash('sha256')
+    .update(JSON.stringify([salt, payload]))
+    .digest('hex');
+  return { salt, digest };
+});
 
 const isWaiting = (gameName, G) =>
   gameName === 'avalon' ? G.phase === 'waiting' : !G.started;
@@ -133,7 +142,7 @@ const games = [
   withLobbyBots(Lifeboat),
   withLobbyBots(Doudizhu),
   withLobbyBots(Guandan),
-  withLobbyBots(NiuNiu),
+  ...Object.values(cardEngines).map(({ Game }) => withLobbyBots(Game)),
   withLobbyBots(Mahjong),
 ];
 
@@ -235,6 +244,7 @@ function botMove(gameName, state) {
 }
 
 function nextDeadline(gameName, G) {
+  if (Object.hasOwn(cardEngines, gameName)) return G.cardDeadline ?? Infinity;
   if (gameName === 'splendor' && G.pause?.status === 'paused') return Infinity;
   const legacySplendor = gameName === 'splendor' && G.afkPlayers == null;
   const clocks = G.actionClocks;
@@ -258,12 +268,23 @@ function scheduleRoom(gameName, matchID, delay = 400) {
         if (!state || state.ctx.gameover) return;
         const move =
           nextDeadline(gameName, state.G) <= Date.now()
-            ? {
-                playerID: ['splendor', 'rummikub', 'gomoku'].includes(gameName)
-                  ? state.ctx.currentPlayer
-                  : '0',
-                name: 'markActionTimeouts',
-              }
+            ? Object.hasOwn(cardEngines, gameName)
+              ? cardEngines[gameName].bot({
+                  ...state,
+                  G: {
+                    ...state.G,
+                    bots: state.ctx.playOrder,
+                    settings: { ...state.G.settings, difficulty: 'normal' },
+                  },
+                })
+              : {
+                  playerID: ['splendor', 'rummikub', 'gomoku'].includes(
+                    gameName,
+                  )
+                    ? state.ctx.currentPlayer
+                    : '0',
+                  name: 'markActionTimeouts',
+                }
             : botMove(gameName, state);
         if (move) {
           const before = state._stateID;
@@ -273,7 +294,19 @@ function scheduleRoom(gameName, matchID, delay = 400) {
         }
         const delay = Math.min(
           nextDeadline(gameName, state.G) - Date.now(),
-          botMove(gameName, state) ? 400 : Infinity,
+          // Scheduling only needs to know whether a bot can move. Avoid
+          // running an equity simulation twice for the same poker decision.
+          botMove(
+            gameName,
+            gameName === 'holdem'
+              ? {
+                  ...state,
+                  G: { ...state.G, settings: { difficulty: 'normal' } },
+                }
+              : state,
+          )
+            ? 400
+            : Infinity,
         );
         if (Number.isFinite(delay))
           scheduleRoom(gameName, matchID, Math.max(1, delay));
@@ -1399,14 +1432,17 @@ server
     setInterval(() => {
       void pruneUnstartedMatches();
     }, 60_000).unref();
-    for (const gName of ['splendor', 'rummikub']) {
+    for (const gName of ['splendor', 'rummikub', ...Object.keys(cardEngines)]) {
       const matches = await server.db.listMatches({
         gameName: gName,
         where: { isGameover: false },
       });
       for (const matchID of matches) {
         const { state } = await server.db.fetch(matchID, { state: true });
-        if (state?.G.started && state.G.afkPlayers != null) {
+        if (
+          state?.G.started &&
+          (state.G.afkPlayers != null || state.G.cardDeadline != null)
+        ) {
           scheduleRoom(gName, matchID);
         }
       }

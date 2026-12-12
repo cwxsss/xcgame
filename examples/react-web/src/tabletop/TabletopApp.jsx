@@ -29,8 +29,7 @@ import { Doudizhu } from './games/doudizhu/doudizhu';
 import { DoudizhuBoard } from './games/doudizhu/DoudizhuBoard';
 import { Guandan } from './games/guandan/guandan';
 import { GuandanBoard } from './games/guandan/GuandanBoard';
-import { NiuNiu } from './games/niuniu/niuniu';
-import { NiuNiuBoard } from './games/niuniu/NiuNiuBoard';
+import { cardRooms, CardArt } from './shared/CardRoom';
 import { Mahjong } from './games/mahjong/mahjong';
 import { MahjongBoard } from './games/mahjong/MahjongBoard';
 import { VoicePanel } from './VoicePanel';
@@ -39,6 +38,7 @@ import { BrandLogo } from './BrandLogo';
 import './lobby.css';
 import './tabletop.css';
 import './mini-games.css';
+import './shared/card-room.css';
 
 const games = {
   splendor: {
@@ -160,17 +160,7 @@ const games = {
     board: GuandanBoard,
     isWaiting: (G) => !G.started,
   },
-  niuniu: {
-    title: '抢庄牛牛',
-    kind: '扑克竞技',
-    category: 'board',
-    symbol: '🐂',
-    counts: [2, 3, 4, 5, 6],
-    description: '2–6 人经典抢庄牛牛，看前4张抢庄、闲家下注、第5张亮牌自动算牛比大小。',
-    game: NiuNiu,
-    board: NiuNiuBoard,
-    isWaiting: (G) => !G.started,
-  },
+  ...cardRooms,
   mahjong: {
     title: '经典麻将',
     kind: '麻将棋牌',
@@ -469,6 +459,7 @@ function Home() {
     if (!q) return true;
     return (
       item.title.toLowerCase().includes(q) ||
+      item.alias?.toLowerCase().includes(q) ||
       item.kind.toLowerCase().includes(q) ||
       item.description.toLowerCase().includes(q)
     );
@@ -595,7 +586,7 @@ function Home() {
                     onClick={() => selectGame(key)}
                   >
                     <span className="tt-game-art" aria-hidden="true">
-                      <span>{item.symbol}</span>
+                      {item.art ? <CardArt game={key} /> : <span>{item.symbol}</span>}
                       <em className="tt-game-count-badge">
                         {playerCount(item.counts)}
                       </em>

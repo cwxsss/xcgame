@@ -21,6 +21,11 @@ const games = [
   ['doudizhu', 3, '.mg-lobby'],
   ['guandan', 4, '.mg-lobby'],
   ['niuniu', 2, '.mg-lobby'],
+  ['holdem', 2, '.mg-lobby'],
+  ['zjh', 2, '.mg-lobby'],
+  ['paigow', 2, '.mg-lobby'],
+  ['paodekuai', 3, '.mg-lobby'],
+  ['colorcards', 2, '.mg-lobby'],
   ['mahjong', 4, '.mg-lobby'],
 ];
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -166,6 +171,81 @@ async function main() {
           html.slice(0, 1500),
         );
         throw error;
+      }
+      if (
+        process.env.TABLETOP_TEST_CARDS &&
+        [
+          'holdem',
+          'zjh',
+          'niuniu',
+          'paigow',
+          'paodekuai',
+          'colorcards',
+        ].includes(game)
+      ) {
+        page.setDefaultTimeout(8000);
+        await page.getByRole('button', { name: /AI补齐开局/ }).click();
+        await page.locator('.cr-table').waitFor();
+        assert.ok(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth <= window.innerWidth,
+          ),
+          game + ' overflow',
+        );
+        console.log(
+          game,
+          await page
+            .locator('.cr-table')
+            .innerText()
+            .then((t) => t.slice(-155)),
+        );
+        if (process.env.TABLETOP_SCREEN_DIR)
+          await page.screenshot({
+            path: path.join(process.env.TABLETOP_SCREEN_DIR, game + '.png'),
+          });
+        for (let step = 0; step < 180; step++) {
+          const over = page.locator('.mg-result-banner');
+          await page
+            .locator('.cr-me.cr-active,.mg-result-banner')
+            .first()
+            .waitFor({ timeout: 16000 });
+          if (await over.count()) break;
+          const last = await page.locator('.cr-me').innerText();
+          const click = async (sel) =>
+            page.locator(sel).first().click({ timeout: 3000 });
+          if (game === 'paodekuai') {
+            if (await page.locator('[data-move=hint]').count()) {
+              await click('[data-move=hint]');
+              await click('[data-move=playCards]');
+            } else await click('[data-move=passTurn]');
+          } else if (game === 'colorcards') {
+            const legal = '.cr-hand button:not(.cr-dim)';
+            if (await page.locator(legal).count()) {
+              await click(legal);
+              await click('[data-move=playCard]');
+            } else await click('[data-move=drawCard],[data-move=pass]');
+          } else if (
+            game === 'zjh' &&
+            (await page.getByText('看牌', { exact: true }).count())
+          ) {
+            await page.getByText('看牌', { exact: true }).click();
+          } else await click('.cr-actions .cr-primary');
+          await page.waitForFunction(
+            (s) =>
+              document.querySelector('.cr-me').innerText !== s ||
+              !!document.querySelector('.mg-result-banner'),
+            last,
+            { timeout: 3500 },
+          );
+        }
+        await page.locator('.mg-result-banner').waitFor();
+        console.log(
+          game,
+          'finished',
+          await page.locator('.mg-result-banner').innerText(),
+        );
+        await page.getByText('再来一局', { exact: true }).click();
+        await page.locator('.mg-lobby').waitFor();
       }
       assert.deepEqual(pageErrors, [], game);
       await context.close();

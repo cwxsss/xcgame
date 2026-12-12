@@ -7,7 +7,7 @@ import { chooseImTheBossMove } from '../games/im-the-boss/bot';
 import { chooseLifeboatMove } from '../games/lifeboat/bot';
 import { chooseDoudizhuMove } from '../games/doudizhu/bot';
 import { chooseGuandanMove } from '../games/guandan/bot';
-import { chooseNiuNiuMove } from '../games/niuniu/bot';
+import { cardEngines } from './card-engines';
 import { chooseMahjongMove } from '../games/mahjong/bot';
 
 export function chooseMiniGameBotMove(gameName, state) {
@@ -17,7 +17,8 @@ export function chooseMiniGameBotMove(gameName, state) {
 
   if (gameName === 'codenames') return chooseCodenamesMove(G);
   if (gameName === 'im-the-boss') return chooseImTheBossMove(G);
-  if (gameName === 'niuniu') return chooseNiuNiuMove(G);
+  if (Object.hasOwn(cardEngines, gameName))
+    return G.started ? cardEngines[gameName].bot(state) : null;
   if (gameName === 'mahjong') return chooseMahjongMove(G, ctx);
 
   const pid = String(ctx.currentPlayer);

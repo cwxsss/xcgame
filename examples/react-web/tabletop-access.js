@@ -1,3 +1,4 @@
+import { cardCatalog } from './src/tabletop/shared/card-games';
 import {
   createHash,
   createHmac,
@@ -34,7 +35,7 @@ const GAME_CATALOG = [
   { id: 'lifeboat', title: '海浪求生' },
   { id: 'doudizhu', title: '斗地主' },
   { id: 'guandan', title: '掼蛋' },
-  { id: 'niuniu', title: '抢庄牛牛' },
+  ...Object.entries(cardCatalog).map(([id, { title }]) => ({ id, title })),
   { id: 'mahjong', title: '经典麻将' },
 ];
 const VALID_GAME_IDS = new Set(GAME_CATALOG.map((g) => g.id));
@@ -44,7 +45,11 @@ function sanitizeAllowedGames(value) {
   if (!Array.isArray(value)) return null;
   const list = [];
   for (const item of value) {
-    if (typeof item === 'string' && VALID_GAME_IDS.has(item) && !list.includes(item)) {
+    if (
+      typeof item === 'string' &&
+      VALID_GAME_IDS.has(item) &&
+      !list.includes(item)
+    ) {
       list.push(item);
     }
   }
@@ -122,9 +127,12 @@ export function registerTabletopAccess(server) {
       }
       const parsed = JSON.parse(readFileSync(storePath, 'utf8'));
       return {
-        users: parsed?.users && typeof parsed.users === 'object' ? parsed.users : {},
+        users:
+          parsed?.users && typeof parsed.users === 'object' ? parsed.users : {},
         invites:
-          parsed?.invites && typeof parsed.invites === 'object' ? parsed.invites : {},
+          parsed?.invites && typeof parsed.invites === 'object'
+            ? parsed.invites
+            : {},
         defaultAllowedGames: sanitizeAllowedGames(parsed?.defaultAllowedGames),
       };
     } catch {
@@ -161,23 +169,35 @@ export function registerTabletopAccess(server) {
     const parts = token.split('.');
     if (parts.length === 2) {
       const [expires, sig] = parts;
-      if (!/^[0-9]{10,12}$/.test(expires) || Number(expires) <= Date.now() / 1000) {
+      if (
+        !/^[0-9]{10,12}$/.test(expires) ||
+        Number(expires) <= Date.now() / 1000
+      ) {
         return null;
       }
       const candidate = Buffer.from(sig, 'base64url');
-      if (candidate.length === 32 && timingSafeEqual(candidate, signature(expires))) {
+      if (
+        candidate.length === 32 &&
+        timingSafeEqual(candidate, signature(expires))
+      ) {
         return { username: null };
       }
       return null;
     }
     if (parts.length === 3) {
       const [expires, userB64, sig] = parts;
-      if (!/^[0-9]{10,12}$/.test(expires) || Number(expires) <= Date.now() / 1000) {
+      if (
+        !/^[0-9]{10,12}$/.test(expires) ||
+        Number(expires) <= Date.now() / 1000
+      ) {
         return null;
       }
       const payload = `${expires}.${userB64}`;
       const candidate = Buffer.from(sig, 'base64url');
-      if (candidate.length === 32 && timingSafeEqual(candidate, signature(payload))) {
+      if (
+        candidate.length === 32 &&
+        timingSafeEqual(candidate, signature(payload))
+      ) {
         const username = Buffer.from(userB64, 'base64url').toString('utf8');
         const userRecord = authStore.users[username];
         if (userRecord?.disabled) return null;
@@ -368,7 +388,11 @@ export function registerTabletopAccess(server) {
             return;
           }
           const user = authStore.users[username];
-          if (user && !user.disabled && verifyUserPassword(candidate, user.passwordHash)) {
+          if (
+            user &&
+            !user.disabled &&
+            verifyUserPassword(candidate, user.passwordHash)
+          ) {
             failures.delete(ip);
             user.lastLoginAt = new Date().toISOString();
             saveStore();
@@ -377,7 +401,9 @@ export function registerTabletopAccess(server) {
             return;
           }
           recordFailure(ip, ctx, {
-            message: user?.disabled ? '该账号已被停用，请联系管理员。' : '账号或密码不正确。',
+            message: user?.disabled
+              ? '该账号已被停用，请联系管理员。'
+              : '账号或密码不正确。',
           });
           return;
         }
@@ -419,12 +445,21 @@ export function registerTabletopAccess(server) {
 
         if (!/^[A-Za-z0-9_\u4e00-\u9fa5]{2,20}$/.test(username)) {
           ctx.status = 400;
-          ctx.body = { allowed: false, message: '用户名需为 2–20 位中英文、数字或下划线。' };
+          ctx.body = {
+            allowed: false,
+            message: '用户名需为 2–20 位中英文、数字或下划线。',
+          };
           return;
         }
-        if (username.toLowerCase() === adminUser.toLowerCase() || authStore.users[username]) {
+        if (
+          username.toLowerCase() === adminUser.toLowerCase() ||
+          authStore.users[username]
+        ) {
           ctx.status = 409;
-          ctx.body = { allowed: false, message: '该用户名已被注册，请换一个。' };
+          ctx.body = {
+            allowed: false,
+            message: '该用户名已被注册，请换一个。',
+          };
           return;
         }
         if (userPassword.length < 6 || userPassword.length > 64) {
@@ -441,7 +476,10 @@ export function registerTabletopAccess(server) {
         const usedCount = Number(invite.usedCount ?? 0);
         if (maxUses > 0 && usedCount >= maxUses) {
           ctx.status = 400;
-          ctx.body = { allowed: false, message: '该邀请码已达到使用次数上限。' };
+          ctx.body = {
+            allowed: false,
+            message: '该邀请码已达到使用次数上限。',
+          };
           return;
         }
 
@@ -483,7 +521,10 @@ export function registerTabletopAccess(server) {
       ctx.set('Cache-Control', 'no-store');
       if (ctx.method !== 'GET') ctx.throw(405);
       const isAdmin = validAdminCookie(ctx.req);
-      ctx.body = { authenticated: isAdmin, ...(isAdmin ? { username: adminUser } : {}) };
+      ctx.body = {
+        authenticated: isAdmin,
+        ...(isAdmin ? { username: adminUser } : {}),
+      };
       return;
     }
 
@@ -515,7 +556,10 @@ export function registerTabletopAccess(server) {
           ctx.body = { authenticated: true, username: adminUser };
           return;
         }
-        recordFailure(ip, ctx, { authenticated: false, message: '管理员账号或密码错误。' });
+        recordFailure(ip, ctx, {
+          authenticated: false,
+          message: '管理员账号或密码错误。',
+        });
       });
       return;
     }
@@ -543,7 +587,9 @@ export function registerTabletopAccess(server) {
         );
         const users = Object.values(authStore.users)
           .map(({ passwordHash: _h, ...rest }) => rest)
-          .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+          .sort((a, b) =>
+            String(b.createdAt).localeCompare(String(a.createdAt)),
+          );
         ctx.body = {
           invites,
           users,
@@ -561,7 +607,9 @@ export function registerTabletopAccess(server) {
             typeof ctx.request.body?.username === 'string'
               ? ctx.request.body.username.trim()
               : '';
-          const nextGames = sanitizeAllowedGames(ctx.request.body?.allowedGames);
+          const nextGames = sanitizeAllowedGames(
+            ctx.request.body?.allowedGames,
+          );
           if (username === '__default__') {
             authStore.defaultAllowedGames = nextGames;
             saveStore();
@@ -586,10 +634,15 @@ export function registerTabletopAccess(server) {
         if (origin && ctx.get('Origin') && ctx.get('Origin') !== origin)
           ctx.throw(403);
         await parse(ctx, () => {
-          const count = Math.min(20, Math.max(1, Number(ctx.request.body?.count) || 1));
+          const count = Math.min(
+            20,
+            Math.max(1, Number(ctx.request.body?.count) || 1),
+          );
           const maxUsesRaw = Number(ctx.request.body?.maxUses);
           const maxUses =
-            Number.isFinite(maxUsesRaw) && maxUsesRaw >= 0 ? Math.min(999, maxUsesRaw) : 1;
+            Number.isFinite(maxUsesRaw) && maxUsesRaw >= 0
+              ? Math.min(999, maxUsesRaw)
+              : 1;
           const note =
             typeof ctx.request.body?.note === 'string'
               ? ctx.request.body.note.trim().slice(0, 40)
