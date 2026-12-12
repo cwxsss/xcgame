@@ -296,6 +296,7 @@ export function SplendorBoard({
   onAcceptSwap,
   onSeatSwapped,
   onVoteAbandon,
+  onPauseAction,
   onRename,
   onRefreshRoom,
   serverPlayers,
@@ -388,7 +389,8 @@ export function SplendorBoard({
     Boolean(
       effectiveMatchData?.find(({ id: seat }) => String(seat) === id)?.name,
     );
-  const canAct = isActive && isConnected && !ctx.gameover;
+  const canAct =
+    isActive && isConnected && !ctx.gameover && G.pause?.status !== 'paused';
   const ownTurn =
     started && canAct && String(ctx.currentPlayer) === String(playerID)
       ? ctx.turn
@@ -732,6 +734,7 @@ export function SplendorBoard({
         onShuffleSeats={onShuffleSeats}
         onAcceptSwap={onAcceptSwap}
         onVoteAbandon={onVoteAbandon}
+        onPauseAction={onPauseAction}
         onRename={onRename}
         seatBusy={seatBusy}
         matchData={effectiveMatchData}
@@ -885,14 +888,14 @@ const mobileColorName = {
   gold: '金',
 };
 
-function MobileClock({ clock, actionSeconds, compact = false }) {
+function MobileClock({ clock, actionSeconds, compact = false, pausedAt }) {
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
-    if (!clock?.endsAt) return undefined;
+    if (!clock?.endsAt || pausedAt != null) return undefined;
     setNow(Date.now());
     const interval = window.setInterval(() => setNow(Date.now()), 250);
     return () => window.clearInterval(interval);
-  }, [clock?.endsAt]);
+  }, [clock?.endsAt, pausedAt]);
 
   if (!clock?.endsAt)
     return (
@@ -907,7 +910,7 @@ function MobileClock({ clock, actionSeconds, compact = false }) {
     );
   const seconds = Math.min(
     actionSeconds ?? 60,
-    Math.max(0, Math.ceil((clock.endsAt - now) / 1000)),
+    Math.max(0, Math.ceil((clock.endsAt - (pausedAt ?? now)) / 1000)),
   );
   return (
     <span
@@ -1580,6 +1583,7 @@ function SplendorTable({
   onShuffleSeats,
   onAcceptSwap,
   onVoteAbandon,
+  onPauseAction,
   onRename,
   seatBusy,
   matchData,
@@ -1806,6 +1810,12 @@ function SplendorTable({
     : [];
 
   const abandonVotes = G.abandonVotes ?? [];
+  const pause = G.pause;
+  const canManagePause =
+    isConnected &&
+    onPauseAction &&
+    !G.bots?.includes(String(playerID)) &&
+    !G.afkPlayers?.includes(String(playerID));
   const hasMyAbandonVote = abandonVotes.includes(String(playerID));
   const onlineHumanCount = players.filter(
     (player) =>
@@ -1873,8 +1883,21 @@ function SplendorTable({
         <span>
           {ctx.gameover
             ? '本局结束'
+            : pause?.status === 'paused'
+              ? '对局已暂停'
             : `轮到 ${currentPlayer ? name(currentPlayer.id) : '—'}`}
         </span>
+        {started && !ctx.gameover && canManagePause && !pause && (
+          <button
+            type="button"
+            className="splendor-pause-btn"
+            disabled={seatBusy}
+            onClick={() => onPauseAction('request')}
+            title="申请暂停，其他真人同意后生效"
+          >
+            申请暂停
+          </button>
+        )}
         {started &&
           !ctx.gameover &&
           isConnected &&
@@ -1916,6 +1939,40 @@ function SplendorTable({
           <span className="is-warn">最后一轮</span>
         )}
       </div>
+
+      {started && !ctx.gameover && pause && (
+        <div className="splendor-pause-banner" role="status" aria-live="polite">
+          <span>
+            {pause.status === 'paused'
+              ? `⏸ 对局已暂停 · ${name(pause.requestedBy)} 发起`
+              : `⏳ ${name(pause.requestedBy)} 申请暂停 · 已同意 ${pause.approvals.length}/${pause.required.length}，等待其他真人确认`}
+          </span>
+          {canManagePause && (
+            <div className="splendor-swap-actions">
+              {pause.status === 'paused' ? (
+                <button type="button" disabled={seatBusy} onClick={() => onPauseAction('resume')}>
+                  恢复游戏
+                </button>
+              ) : pause.requestedBy === String(playerID) ? (
+                <button type="button" disabled={seatBusy} onClick={() => onPauseAction('cancel')}>
+                  撤回申请
+                </button>
+              ) : (
+                <>
+                  {!pause.approvals.includes(String(playerID)) && (
+                    <button type="button" disabled={seatBusy} onClick={() => onPauseAction('agree')}>
+                      同意暂停
+                    </button>
+                  )}
+                  <button type="button" disabled={seatBusy} onClick={() => onPauseAction('reject')}>
+                    拒绝
+                  </button>
+                </>
+              )}
+            </div>
+          )}
+        </div>
+      )}
 
       {started && !ctx.gameover && abandonVotes.length > 0 && (
         <div
@@ -2044,6 +2101,7 @@ function SplendorTable({
                     label: '操作',
                   }}
                   actionSeconds={G.actionSeconds}
+                  pausedAt={pause?.status === 'paused' ? pause.pausedAt : null}
                   compact
                 />
               )}
@@ -2447,7 +2505,11 @@ function SplendorTable({
         )}
         </div>
         <span className="splendor-mobile-turn-clock splendor-action-clock">
-          <MobileClock clock={statusClock} actionSeconds={G.actionSeconds} />
+          <MobileClock
+            clock={statusClock}
+            actionSeconds={G.actionSeconds}
+            pausedAt={pause?.status === 'paused' ? pause.pausedAt : null}
+          />
         </span>
       </section>
 

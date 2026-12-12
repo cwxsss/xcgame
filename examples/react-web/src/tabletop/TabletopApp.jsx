@@ -1107,6 +1107,23 @@ function Room({ room }) {
     }
   }
 
+  async function changePause(action) {
+    if (busy || !seat || room.game !== 'splendor') return;
+    setBusy(true);
+    setError('');
+    try {
+      await request(`${roomPath(room)}/pause`, {
+        playerID: seat.playerID,
+        credentials: seat.credentials,
+        action,
+      });
+    } catch (cause) {
+      setError(cause.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function acceptSwap() {
     if (busy || !seat || room.game !== 'splendor') return;
     setBusy(true);
@@ -1628,6 +1645,7 @@ function Room({ room }) {
                     onAcceptSwap: waiting ? acceptSwap : undefined,
                     onSeatSwapped: handleSeatSwapped,
                     onVoteAbandon: voteAbandon,
+                    onPauseAction: changePause,
                     onRename: renamePlayer,
                     onRefreshRoom: () => setRetry((value) => value + 1),
                     serverPlayers: info?.players,

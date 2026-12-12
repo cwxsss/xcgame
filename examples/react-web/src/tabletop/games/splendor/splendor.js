@@ -58,6 +58,7 @@ function initialState({ ctx }) {
     reserveCounts: {},
     actionLog: [],
     afkPlayers: [],
+    pause: null,
   };
 }
 
@@ -69,6 +70,7 @@ function pushActionLog(G, entry) {
 }
 
 function updateSplendorActionClocks({ G, ctx }) {
+  if (G.pause?.status === 'paused') return G;
   const finished = G.finished === true;
   const unlimited = G.actionSeconds === 0;
   const label =
@@ -188,6 +190,7 @@ function finishAction(context) {
 
 function timeoutTurn(context) {
   const { G, ctx, playerID } = context;
+  if (G.pause?.status === 'paused') return INVALID_MOVE;
   if (String(ctx.currentPlayer) !== String(playerID)) return INVALID_MOVE;
   if (!markSplendorTimeout(G, String(playerID))) return INVALID_MOVE;
 
@@ -603,6 +606,7 @@ export const Splendor = {
               client: false,
               move(context, ...args) {
                 const { G, playerID } = context;
+                if (G.pause?.status === 'paused') return INVALID_MOVE;
                 const deadline = G.actionClocks?.deadlines?.[playerID];
                 if (deadline != null && deadline <= Date.now())
                   return INVALID_MOVE;
@@ -615,6 +619,31 @@ export const Splendor = {
           client: false,
           noLimit: true,
           move: timeoutTurn,
+        },
+        setPauseState: {
+          client: false,
+          noLimit: true,
+          move({ G, ctx, playerID }, pause) {
+            if (
+              String(playerID) !== String(ctx.currentPlayer) ||
+              !G.started ||
+              G.finished
+            )
+              return INVALID_MOVE;
+            if (
+              G.pause?.status === 'paused' &&
+              pause == null &&
+              G.actionClocks
+            ) {
+              const pausedDuration = Math.max(0, Date.now() - G.pause.pausedAt);
+              G.actionClocks.deadlines = Object.fromEntries(
+                Object.entries(G.actionClocks.deadlines ?? {}).map(
+                  ([id, deadline]) => [id, deadline + pausedDuration],
+                ),
+              );
+            }
+            G.pause = pause;
+          },
         },
         setAbandonVotes: {
           client: false,

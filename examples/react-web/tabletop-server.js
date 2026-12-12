@@ -222,6 +222,7 @@ function runGameMove(gameName, matchID, state, { playerID, name, args = [] }) {
 function botMove(gameName, state) {
   const { G } = state;
   if (!G.bots?.length || state.ctx.gameover) return null;
+  if (gameName === 'splendor' && G.pause?.status === 'paused') return null;
   if (isWaiting(gameName, G) && G.ready.every(Boolean))
     return { playerID: '0', name: 'startGame' };
   if (gameName === 'splendor') return chooseSplendorBotMove(state);
@@ -234,6 +235,7 @@ function botMove(gameName, state) {
 }
 
 function nextDeadline(gameName, G) {
+  if (gameName === 'splendor' && G.pause?.status === 'paused') return Infinity;
   const legacySplendor = gameName === 'splendor' && G.afkPlayers == null;
   const clocks = G.actionClocks;
   return Math.min(
@@ -318,6 +320,7 @@ class TabletopTransport extends SocketIO {
                 'recordSwap',
                 'recordShuffle',
                 'setAbandonVotes',
+                'setPauseState',
                 'abandonGame',
               ].includes(args[0].payload?.type) ||
               typeof args[3] !== 'string' ||
@@ -712,6 +715,98 @@ async function voteSplendorAbandon(ctx, matchID) {
     args: allAgreed ? [] : [nextVotes],
   });
   ctx.body = { ok: true, abandoned: allAgreed };
+}
+
+async function changeSplendorPause(ctx, matchID) {
+  const { playerID, credentials, action } = ctx.request.body ?? {};
+  if (typeof playerID !== 'string' || !/^\d+$/.test(playerID)) {
+    ctx.throw(400, 'playerID is invalid');
+  }
+  if (!['request', 'agree', 'reject', 'cancel', 'resume'].includes(action)) {
+    ctx.throw(400, '暂停操作无效');
+  }
+  let { metadata, state } = await server.db.fetch(matchID, {
+    metadata: true,
+    state: true,
+  });
+  if (metadata?.gameName !== 'splendor' || !state) ctx.throw(404);
+  if (
+    !(await server.auth.authenticateCredentials({
+      playerID,
+      credentials,
+      metadata,
+    }))
+  ) {
+    ctx.throw(403, 'Invalid credentials');
+  }
+  if (!state.G.started || state.ctx.gameover) ctx.throw(409, '当前不在对局中');
+
+  // Resolve an already expired turn before handling the request, so a late
+  // pause vote cannot hide a timeout from the room scheduler.
+  if (nextDeadline('splendor', state.G) <= Date.now()) {
+    await runGameMove('splendor', matchID, state, {
+      playerID: state.ctx.currentPlayer,
+      name: 'markActionTimeouts',
+    });
+    ({ state } = await server.db.fetch(matchID, { state: true }));
+    if (!state || state.ctx.gameover) ctx.throw(409, '对局已结束');
+  }
+
+  const humans = state.G.players
+    .map(({ id }) => String(id))
+    .filter(
+      (id) =>
+        metadata.players?.[id]?.credentials &&
+        !state.G.bots?.includes(id) &&
+        !state.G.afkPlayers?.includes(id),
+    );
+  if (!humans.includes(playerID)) ctx.throw(403, '当前座位无法申请或确认暂停');
+
+  const current = state.G.pause;
+  let pause;
+  if (action === 'request') {
+    if (current) ctx.throw(409, '已有暂停申请');
+    pause = {
+      status: humans.length === 1 ? 'paused' : 'pending',
+      requestedBy: playerID,
+      approvals: [playerID],
+      required: humans,
+      ...(humans.length === 1 ? { pausedAt: Date.now() } : {}),
+    };
+  } else if (action === 'resume') {
+    if (current?.status !== 'paused') ctx.throw(409, '对局尚未暂停');
+    pause = null;
+  } else {
+    if (current?.status !== 'pending') ctx.throw(409, '没有待确认的暂停申请');
+    if (action === 'cancel' && current.requestedBy !== playerID) {
+      ctx.throw(403, '只有申请人可以撤回');
+    }
+    if (action === 'reject' || action === 'cancel') {
+      pause = null;
+    } else {
+      const approvals = [...new Set([...current.approvals, playerID])];
+      const agreed = humans.every((id) => approvals.includes(id));
+      pause = {
+        ...current,
+        approvals,
+        required: humans,
+        status: agreed ? 'paused' : 'pending',
+        ...(agreed ? { pausedAt: Date.now() } : {}),
+      };
+    }
+  }
+
+  const before = state._stateID;
+  await runGameMove('splendor', matchID, state, {
+    playerID: state.ctx.currentPlayer,
+    name: 'setPauseState',
+    args: [pause],
+  });
+  const { state: updated } = await server.db.fetch(matchID, { state: true });
+  if (!updated || updated._stateID <= before)
+    ctx.throw(409, '暂停状态更新失败');
+  scheduleRoom('splendor', matchID);
+  ctx.body = { ok: true, pause: updated.G.pause };
 }
 
 async function resolveMatchSeat(ctx, gameName, matchID) {
@@ -1148,6 +1243,17 @@ server.app.use(async (ctx, next) => {
         server.transport
           .getMatchQueue(matchID)
           .add(() => voteSplendorAbandon(ctx, matchID)),
+      );
+    }
+    if (
+      ctx.method === 'POST' &&
+      gameName === 'splendor' &&
+      action === 'pause'
+    ) {
+      return parseRoomRequest(ctx, () =>
+        server.transport
+          .getMatchQueue(matchID)
+          .add(() => changeSplendorPause(ctx, matchID)),
       );
     }
     if (ctx.method === 'POST' && action === 'resolve-seat') {
