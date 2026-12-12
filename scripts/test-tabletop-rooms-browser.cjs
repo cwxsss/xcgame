@@ -176,8 +176,11 @@ async function main() {
     console.log(`${selectedGames.length} rooms and dynamic assets passed`);
   } finally {
     if (browser) await browser.close();
-    server.kill();
-    await once(server, 'exit');
+    if (server.exitCode === null && server.signalCode === null) {
+      const exited = once(server, 'exit');
+      server.kill();
+      await exited;
+    }
     assert.equal(path.dirname(storage), path.resolve(os.tmpdir()));
     rmSync(storage, { recursive: true, force: true });
   }

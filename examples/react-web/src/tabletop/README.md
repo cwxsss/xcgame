@@ -6,7 +6,7 @@
 
 `tabletop.css` 和 `mini-games.css` 按原有覆盖顺序引入公共及各游戏样式；调整样式文件时请保持导入顺序。大厅封面直接引用对应游戏的资源。
 
-执行 `pnpm --dir examples/react-web run tabletop:build` 构建桌游应用。构建脚本会把运行时动态选择的音频和图片复制到发布目录，保留 `/audio/` 和 `/images/` 的原有访问路径；其他静态资源由 Parcel 根据引用打包。
+执行 `pnpm --dir examples/react-web run tabletop:build` 构建桌游应用。此命令禁用 Parcel 缓存，避免增量构建复用旧的 HTML，导致新增的图片模块无法解析。构建脚本会把动态选择的音频和图片复制到发布目录，保留 `/audio/` 和 `/images/` 的原有访问路径。其他静态资源由 Parcel 根据引用打包。
 
 构建后可从仓库根目录运行 `pnpm run test:tabletop:rooms`，在本地临时服务上检查各游戏房间及动态资源。该检查需要可用的 Playwright 和 Chromium；也可通过 `PLAYWRIGHT_MODULE_DIR` 指定已有的 Playwright 安装目录。
 
