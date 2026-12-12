@@ -1,4 +1,5 @@
 import {
+  paodekuaiHints,
   TYPE_LABEL,
   Paodekuai,
   canBeatPaodekuai,
@@ -55,7 +56,7 @@ export function validateSelection(G, ctx, playerID, ids) {
   return null;
 }
 
-export function view(G, ctx, playerID) {
+export function view(G, ctx, playerID, picked = []) {
   const id = String(playerID ?? '');
   const active = String(ctx?.currentPlayer ?? '') === id && !ctx?.gameover;
   const phase = ctx?.gameover ? '已结束' : !G?.started ? '等待开始' : '出牌';
@@ -94,9 +95,17 @@ export function view(G, ctx, playerID) {
     });
     if (G.lastPlay && G.lastPlayer !== id)
       actions.push({ label: '不出', name: 'passTurn' });
-    const suggestion = findPaodekuaiHint(G, id);
-    if (suggestion)
-      actions.push({ label: '提示', name: 'hint', suggest: suggestion });
+    const hints = paodekuaiHints(G, id);
+    const current = hints.findIndex(
+      (ids) =>
+        ids.length === picked.length && ids.every((i) => picked.includes(i)),
+    );
+    if (hints.length)
+      actions.push({
+        label: '提示',
+        name: 'hint',
+        suggest: hints[(current + 1) % hints.length],
+      });
   }
   return {
     phase,

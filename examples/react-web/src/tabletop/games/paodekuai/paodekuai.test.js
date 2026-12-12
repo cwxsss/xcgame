@@ -1,3 +1,4 @@
+import { view } from './index';
 import {
   canBeatPaodekuai,
   classifyPaodekuai,
@@ -40,4 +41,29 @@ test('bomb beats a non-bomb and same pattern compares high card', () => {
       groups: 1,
     }),
   ).toBe(true);
+});
+
+test('提示轮换合法的压牌方案，没牌可压时可直接不出', () => {
+  const G = {
+    started: true,
+    players: [
+      { id: '0', hand: [...c(5), ...c(7), ...c(9)] },
+      { id: '1', handCount: 3 },
+      { id: '2', handCount: 2 },
+    ],
+    played: [{ playerID: '1' }],
+    lastPlay: { type: 'single', high: 6, length: 1, groups: 1 },
+    lastPlayer: '1',
+  };
+  const actions = (picked = []) =>
+    view(G, { currentPlayer: '0' }, '0', picked).actions;
+  const hint = (picked) =>
+    actions(picked).find((a) => a.name === 'hint')?.suggest;
+  const first = hint(),
+    second = hint(first);
+  expect([first, second]).toEqual([[28], [36]]);
+  expect(hint(second)).toEqual(first);
+  G.lastPlay.high = 10;
+  expect(hint()).toBeUndefined();
+  expect(actions().some((a) => a.name === 'passTurn')).toBe(true);
 });

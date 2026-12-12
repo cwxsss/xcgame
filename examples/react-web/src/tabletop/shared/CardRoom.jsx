@@ -1,3 +1,5 @@
+import { PaodekuaiHand } from './PaodekuaiHand';
+import { RevealHand } from './RevealHand';
 import { CardTools, Clock, RoundResult, CardSettings } from './CardTools';
 import React, { useState } from 'react';
 import {
@@ -21,10 +23,17 @@ import crest6 from 'url:../games/splendor/assets/web/card-art/nobles/20007.webp'
 import crest7 from 'url:../games/splendor/assets/web/card-art/nobles/20008.webp';
 const crests = [crest0, crest1, crest2, crest3, crest4, crest5, crest6, crest7];
 
-function Portrait({ id, dealer }) {
+function Portrait({ id, dealer, active, G }) {
   return (
     <span className="cr-avatar">
       <img alt="" src={crests[+id]} />
+      {active && (
+        <TurnRing
+          key={G.cardDeadline}
+          deadline={G.cardDeadline}
+          seconds={G.settings?.seconds}
+        />
+      )}
       <small>{+id + 1}</small>
       {dealer && <b aria-label="庄家">庄</b>}
     </span>
@@ -54,14 +63,79 @@ function seatsAround(players, me) {
   const seats = [...players.slice(start), ...players.slice(0, start)].filter(
     (p) => p !== me,
   );
-  const side = seats.length < 3 ? 0 : Math.floor((seats.length - 1) / 2);
-  const left = Math.min(side, 2),
-    right = seats.length === 8 ? 3 : left;
-  return [
-    seats.slice(0, left).reverse(),
-    seats.slice(left, seats.length - right),
-    seats.slice(seats.length - right),
-  ];
+  return seats;
+}
+// 从左下向右下沿桌边排位，预留桌心的公共牌和底部自己的操作区。
+const layouts = [
+  [],
+  [[50, 14]],
+  [
+    [20, 18],
+    [80, 18],
+  ],
+  [
+    [10, 55],
+    [50, 14],
+    [90, 55],
+  ],
+  [
+    [12, 72],
+    [26, 15],
+    [74, 15],
+    [88, 72],
+  ],
+  [
+    [11, 77],
+    [13, 24],
+    [50, 13],
+    [87, 24],
+    [89, 77],
+  ],
+  [
+    [11, 82],
+    [10, 47],
+    [26, 14],
+    [74, 14],
+    [90, 47],
+    [89, 82],
+  ],
+  [
+    [11, 83],
+    [10, 50],
+    [16, 17],
+    [50, 13],
+    [84, 17],
+    [90, 50],
+    [89, 83],
+  ],
+  [
+    [11, 83],
+    [10, 50],
+    [15, 17],
+    [38, 13],
+    [62, 13],
+    [85, 17],
+    [90, 50],
+    [89, 83],
+  ],
+];
+function TurnRing({ deadline, seconds }) {
+  const [delay] = useState(() => deadline - Date.now() - seconds * 1000);
+  if (!deadline || !seconds) return null;
+  return (
+    <svg className="cr-ring" viewBox="0 0 40 40" aria-hidden="true">
+      <circle
+        cx="20"
+        cy="20"
+        r="19"
+        pathLength="100"
+        style={{
+          animationDuration: seconds + 's',
+          animationDelay: Math.min(0, delay) + 'ms',
+        }}
+      />
+    </svg>
+  );
 }
 
 const spots = ['', '5', '19', '159', '1379', '13579', '134679'];
@@ -133,7 +207,10 @@ export function CardArt({ game }) {
 
 function Row({ cards, marked }) {
   return (
-    <div className="cr-row">
+    <div
+      className="cr-row"
+      style={{ '--steps': Math.max(cards.length - 1, 1) }}
+    >
       {cards.map((card, i) => (
         <Face key={i} card={card} won={marked.has(card)} />
       ))}
@@ -191,11 +268,17 @@ function CardTable({
   const winners = ctx.gameover?.winners || [];
   const marked = winningCards(game, winners, board, players);
   const dealer = G.banker ?? G.dealer;
-  const [left, top, right] = seatsAround(players, me);
-  const seat = (p) => (
+  const others = seatsAround(players, me);
+  const draw = actions.find((a) => a.name === 'drawCard');
+  const reveal = game === 'zjh' || game === 'niuniu';
+  const seat = (p, index) => (
     <article
       key={p.id}
       data-seat={p.id}
+      style={{
+        left: layouts[others.length][index][0] + '%',
+        top: layouts[others.length][index][1] + '%',
+      }}
       className={[
         p.active && 'cr-active',
         winners.includes(p.id) && 'cr-winner',
@@ -204,7 +287,12 @@ function CardTable({
         .join(' ')}
     >
       <div className="cr-profile">
-        <Portrait id={p.id} dealer={dealer === p.id} />
+        <Portrait
+          G={G}
+          active={p.active && !over}
+          id={p.id}
+          dealer={dealer === p.id}
+        />
         <div>
           <strong title={name(p.id)}>{name(p.id)}</strong>
           <b>{p.score} 分</b>
@@ -325,11 +413,50 @@ function CardTable({
           )}
         </div>
       )}
-      <div className={'cr-seats' + (left.length ? ' cr-sides' : '')}>
-        <div className="cr-north">{top.map(seat)}</div>
-        <div className="cr-west">{left.map(seat)}</div>
-        <div className="cr-east">{right.map(seat)}</div>
+      <div className="cr-seats" data-count={others.length}>
+        {others.map(seat)}
         <div className="cr-center">
+          {game === 'colorcards' && (
+            <>
+              <div className="cr-piles">
+                <button
+                  type="button"
+                  className="cr-deck"
+                  disabled={!draw || over || !isConnected}
+                  aria-label="从牌堆摸一张"
+                  onClick={() => act(draw)}
+                >
+                  <span>摸牌</span>
+                  <small>{G.remaining} 张</small>
+                </button>
+                <Row marked={marked} cards={board} />
+              </div>
+              <div className="cr-direction">
+                <i data-color={phase[0]} />
+                {G.direction === 1 ? '↻' : '↺'} {phase}
+              </div>
+            </>
+          )}
+          {(game === 'niuniu' || game === 'paigow') && (
+            <>
+              <div className="cr-emblem">
+                {game === 'paigow' ? '骨牌' : '牛牛'}
+              </div>
+              <strong className="cr-stage">{phase}</strong>
+              {!over && (
+                <div className="cr-progress">
+                  {players.map((p) => (
+                    <i key={p.id} data-done={!p.active} />
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+          {game === 'paodekuai' && !board.length && (
+            <strong className="cr-stage">
+              {me?.active ? '请先出牌' : '等待出牌'}
+            </strong>
+          )}
           {pot != null && (
             <div className="cr-pot">
               底池 <strong>{pot}</strong>
@@ -341,12 +468,16 @@ function CardTable({
               cards={Array.from({ length: 5 }, (_, i) => board[i])}
             />
           )}
-          {game !== 'holdem' && board.length > 0 && (
+          {game !== 'holdem' && game !== 'colorcards' && board.length > 0 && (
             <Row marked={marked} cards={board} />
           )}
           {!over && (
             <div className="cr-hint" role="status">
-              {hint}
+              {game === 'paodekuai' &&
+              me?.active &&
+              !actions.some((a) => a.name === 'hint')
+                ? '没有能压过上一手的牌，请选择不出'
+                : hint}
             </div>
           )}
           {over && (
@@ -386,32 +517,67 @@ function CardTable({
           }
         >
           <div className="cr-line">
-            <Portrait id={me.id} dealer={dealer === me.id} />
+            <Portrait
+              G={G}
+              active={me.active && !over}
+              id={me.id}
+              dealer={dealer === me.id}
+            />
             <strong>{name(me.id)}（你）</strong>
             <span>{me.status}</span>
             <b>{me.score} 分</b>
           </div>
-          <div className={'cr-hand ' + (me.cards.length > 8 ? 'cr-many' : '')}>
-            {me.cards.map((card, i) =>
-              selectable && card ? (
-                <button
-                  key={card.id}
-                  type="button"
-                  aria-pressed={picked.includes(card.id)}
-                  className={
-                    (card.disabled ? 'cr-dim ' : '') +
-                    (card.fresh ? 'cr-fresh' : '')
-                  }
-                  onClick={() => choose(card.id)}
-                >
-                  <Face card={card} />
-                </button>
-              ) : (
-                <Face key={i} card={card} won={marked.has(card)} />
-              ),
-            )}
-          </div>
-          {me.detail && <em>{me.detail}</em>}
+          {reveal ? (
+            <RevealHand
+              cards={me.cards}
+              detail={me.detail}
+              {...{ game, Face, marked, over }}
+            />
+          ) : game === 'paodekuai' ? (
+            <PaodekuaiHand
+              cards={me.cards}
+              {...{ picked, setPicked, selectable, setError, marked, Face }}
+            />
+          ) : (
+            <div
+              className="cr-hand cr-fan"
+              style={{ '--steps': Math.max(me.cards.length - 1, 1) }}
+            >
+              {me.cards.map((card, i) =>
+                selectable && card ? (
+                  <button
+                    key={card.id}
+                    style={{
+                      '--angle':
+                        Math.max(
+                          -5,
+                          Math.min(5, i - (me.cards.length - 1) / 2),
+                        ) *
+                          1.4 +
+                        'deg',
+                      '--arc':
+                        Math.min(5, Math.abs(i - (me.cards.length - 1) / 2)) **
+                          2 *
+                          0.5 +
+                        'px',
+                    }}
+                    type="button"
+                    aria-pressed={picked.includes(card.id)}
+                    className={
+                      (card.disabled ? 'cr-dim ' : '') +
+                      (card.fresh ? 'cr-fresh' : '')
+                    }
+                    onClick={() => choose(card.id)}
+                  >
+                    <Face card={card} />
+                  </button>
+                ) : (
+                  <Face key={i} card={card} won={marked.has(card)} />
+                ),
+              )}
+            </div>
+          )}
+          {!reveal && me.detail && <em>{me.detail}</em>}
           {error && <p role="alert">{error}</p>}
           {!over && (
             <div className="cr-actions">

@@ -167,6 +167,9 @@ export function playerCanPlay(G, playerID, cards) {
 }
 
 export function findPaodekuaiHint(G, id, difficulty = 'normal') {
+  return paodekuaiHints(G, id, difficulty)[0] ?? null;
+}
+export function paodekuaiHints(G, id, difficulty = 'normal') {
   const hand = sortPaodekuaiHand(G.players[id].hand);
   const groups = Array.from({ length: 16 }, (_, r) =>
     hand.filter((c) => c.rank === r),
@@ -203,7 +206,7 @@ export function findPaodekuaiHint(G, id, difficulty = 'normal') {
   const candidates = options
     .map((cards) => cards.map((c) => c.id))
     .filter((ids) => playerCanPlay(G, id, ids));
-  if (difficulty === 'easy') return candidates[0] ?? null;
+  if (difficulty === 'easy') return candidates;
   const urgent = G.players.some(
     (p) => p.id !== id && (p.handCount ?? p.hand.length) <= 2,
   );
@@ -227,7 +230,10 @@ export function findPaodekuaiHint(G, id, difficulty = 'normal') {
           : 0) -
         ids.length +
         tactical(ids);
-  return candidates.sort((a, b) => cost(a) - cost(b))[0] ?? null;
+  const unique = new Map(
+    candidates.map((ids) => [[...ids].sort().join(','), ids]),
+  );
+  return [...unique.values()].sort((a, b) => cost(a) - cost(b));
 }
 
 export const Paodekuai = {
