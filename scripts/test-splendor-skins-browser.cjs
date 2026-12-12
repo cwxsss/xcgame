@@ -1320,11 +1320,24 @@ async function main() {
       });
     }
     assert.equal(await guest.getByLabel('牌桌皮肤').inputValue(), 'original');
+    await guest.emulateMedia({ reducedMotion: 'no-preference' });
     for (const color of ['red', 'blue', 'green'])
       await guest
         .locator(`.splendor-mobile-supply .splendor-mobile-gem.is-${color}`)
         .click();
     await guest.locator('.splendor-mobile-confirm-row .is-confirm').click();
+    await guest.waitForFunction(() =>
+      ['red', 'blue', 'green'].every((color) => {
+        const token = document.querySelector('.splendor-fx-token.is-' + color);
+        return (
+          token &&
+          getComputedStyle(token, '::before').backgroundImage.includes(
+            '/' + color + '.',
+          )
+        );
+      }),
+    );
+    await guest.emulateMedia({ reducedMotion: 'reduce' });
     await guest.waitForFunction(
       () =>
         document.querySelector(

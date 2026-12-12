@@ -307,18 +307,23 @@
   rotate: 15deg;
 }
 
+.splendor-fx-token.is-white::before,
 .splendor-board .splendor-mobile-bonus.is-white::before {
   background-image: url('../assets/card-art/gems/white.webp');
 }
+.splendor-fx-token.is-blue::before,
 .splendor-board .splendor-mobile-bonus.is-blue::before {
   background-image: url('../assets/card-art/gems/blue.webp');
 }
+.splendor-fx-token.is-green::before,
 .splendor-board .splendor-mobile-bonus.is-green::before {
   background-image: url('../assets/card-art/gems/green.webp');
 }
+.splendor-fx-token.is-red::before,
 .splendor-board .splendor-mobile-bonus.is-red::before {
   background-image: url('../assets/card-art/gems/red.webp');
 }
+.splendor-fx-token.is-black::before,
 .splendor-board .splendor-mobile-bonus.is-black::before {
   background-image: url('../assets/card-art/gems/black.webp');
 }

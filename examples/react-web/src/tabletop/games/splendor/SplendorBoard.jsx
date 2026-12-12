@@ -1918,7 +1918,7 @@ function SplendorTable({
                   className={`splendor-fx-token is-${item.color}`}
                   style={style}
                 >
-                  {item.count > 1 ? `+${item.count}` : ''}
+                  {item.count > 1 && <b>+{item.count}</b>}
                 </span>
               );
             }

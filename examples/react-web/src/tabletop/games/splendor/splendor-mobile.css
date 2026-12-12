@@ -3823,45 +3823,39 @@
 }
 
 .splendor-fx-token {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 28px;
-  height: 28px;
-  padding: 0 7px;
-  border-radius: 999px;
-  border: 1.5px solid rgba(255, 255, 255, 0.75);
-  font-size: 11px;
-  font-weight: 900;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  width: clamp(32px, 3vw, 44px);
+  aspect-ratio: 1;
+  animation-fill-mode: both;
 }
 
-.splendor-fx-token.is-black {
-  background: linear-gradient(180deg, #3c4452, #1f242d);
-  color: #ffffff;
+.splendor-fx-token::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: center / contain no-repeat;
+  filter: drop-shadow(0 0 1px #fff) drop-shadow(0 3px 4px #0009);
 }
-.splendor-fx-token.is-red {
-  background: linear-gradient(180deg, #e11d48, #9f1239);
-  color: #ffffff;
-}
-.splendor-fx-token.is-green {
-  background: linear-gradient(180deg, #22c55e, #15803d);
-  color: #ffffff;
-}
-.splendor-fx-token.is-blue {
-  background: linear-gradient(180deg, #3b82f6, #1d4ed8);
-  color: #ffffff;
-}
-.splendor-fx-token.is-white {
-  background: linear-gradient(180deg, #ffffff, #e2e8f0);
-  color: #0f172a;
-  border-color: #64748b;
-}
+
 .splendor-fx-token.is-gold {
-  background: linear-gradient(180deg, #fde047, #d97706);
-  color: #2d1800;
   animation-duration: 550ms;
-  animation-fill-mode: both;
+}
+
+.splendor-fx-token.is-gold::before {
+  background-image: url('./assets/card-art/gems/white.webp');
+  filter: sepia(1) saturate(5) drop-shadow(0 1px 4px #ffbf36);
+}
+
+.splendor-fx-token > b {
+  position: absolute;
+  right: -5px;
+  bottom: -2px;
+  padding: 1px 4px;
+  border-radius: 5px;
+  background: #102b25;
+  color: white;
+  font:
+    bold 13px/1.2 system-ui,
+    sans-serif;
 }
 
 .splendor-fx-noble {
