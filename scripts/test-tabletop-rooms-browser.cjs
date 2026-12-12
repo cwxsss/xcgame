@@ -196,7 +196,7 @@ async function main() {
           game,
           await page
             .locator('.cr-table')
-            .innerText()
+            .textContent()
             .then((t) => t.slice(-155)),
         );
         if (process.env.TABLETOP_SCREEN_DIR)
@@ -208,9 +208,9 @@ async function main() {
           await page
             .locator('.cr-me.cr-active,.mg-result-banner')
             .first()
-            .waitFor({ timeout: 16000 });
+            .waitFor({ timeout: 16_000 });
           if (await over.count()) break;
-          const last = await page.locator('.cr-me').innerText();
+          const last = await page.locator('.cr-me').textContent();
           const click = async (sel) =>
             page.locator(sel).first().click({ timeout: 3000 });
           if (game === 'paodekuai') {
@@ -232,7 +232,7 @@ async function main() {
           } else await click('.cr-actions .cr-primary');
           await page.waitForFunction(
             (s) =>
-              document.querySelector('.cr-me').innerText !== s ||
+              document.querySelector('.cr-me').textContent !== s ||
               !!document.querySelector('.mg-result-banner'),
             last,
             { timeout: 3500 },
@@ -242,7 +242,7 @@ async function main() {
         console.log(
           game,
           'finished',
-          await page.locator('.mg-result-banner').innerText(),
+          await page.locator('.mg-result-banner').textContent(),
         );
         await page.getByText('再来一局', { exact: true }).click();
         await page.locator('.mg-lobby').waitFor();
