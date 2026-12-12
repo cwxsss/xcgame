@@ -1,3 +1,5 @@
+import { useStoneSound } from './useStoneSound';
+import { MatchClock, Opening, StepLimit } from './MatchControls';
 import React from 'react';
 import {
   SharedGameLobby,
@@ -5,13 +7,7 @@ import {
   playerNameFromMatch,
 } from '../../shared/SharedGameLobby';
 
-const STAR_POINTS = new Set([
-  '3,3',
-  '3,11',
-  '7,7',
-  '11,3',
-  '11,11',
-]);
+const STAR_POINTS = new Set(['3,3', '3,11', '7,7', '11,3', '11,11']);
 
 export function GomokuBoard({
   G,
@@ -27,11 +23,17 @@ export function GomokuBoard({
   rematchBusy,
   rematchError,
 }) {
+  useStoneSound(G);
+  const name = (id) =>
+    G.bots?.includes(id)
+      ? 'AI 玩家 ' + (Number(id) + 1)
+      : playerNameFromMatch(matchData, id);
+  const blackID = G.blackID ?? '0';
   if (!G.started) {
     return (
       <SharedGameLobby
         title="五子棋"
-        subtitle="2 人对弈 · 黑先白后"
+        subtitle="2 人对弈 · 开局协商先手"
         symbol="●"
         G={G}
         ctx={ctx}
@@ -42,7 +44,24 @@ export function GomokuBoard({
         isConnected={isConnected}
         onStartWithAI={onStartWithAI}
         startingWithAI={startingWithAI}
-        seatLabel={(idx) => (idx === 0 ? '1号 · 执黑先手' : '2号 · 执白后手')}
+      >
+        <StepLimit
+          seconds={G.stepSeconds ?? 60}
+          canEdit={playerID === '0' && isConnected}
+          save={moves.setStepSeconds}
+        />
+      </SharedGameLobby>
+    );
+  }
+
+  if (ctx.phase === 'opening') {
+    return (
+      <Opening
+        G={G}
+        name={name}
+        playerID={playerID}
+        choose={moves.chooseFirst}
+        connected={isConnected}
       />
     );
   }
@@ -52,39 +71,23 @@ export function GomokuBoard({
     isActive &&
     isConnected &&
     String(ctx.currentPlayer) === String(playerID);
-  const winSet = new Set(
-    (G.winLine ?? []).map(([r, c]) => `${r},${c}`),
-  );
-  const currentName = playerNameFromMatch(matchData, ctx.currentPlayer);
-
-  const isBlackTurn = String(ctx.currentPlayer) === '0' && !ctx.gameover;
-  const isWhiteTurn = String(ctx.currentPlayer) === '1' && !ctx.gameover;
+  const winSet = new Set((G.winLine ?? []).map(([r, c]) => `${r},${c}`));
+  const currentName = name(ctx.currentPlayer);
+  const blackTurn = ctx.currentPlayer === blackID;
 
   return (
     <div className="mg-board-wrap gm-arena">
-      <div className="gm-top-bar">
-        <span className={`mg-pill ${isConnected ? 'is-live' : 'is-warn'}`}>
-          {isConnected ? '在线' : '重连中'}
-        </span>
-        <div className="gm-duel-bar">
-          <div className={`gm-player-pill is-black${isBlackTurn ? ' is-turn' : ''}`}>
-            <span className="gm-stone-dot is-black" aria-hidden="true" />
-            <span>{playerNameFromMatch(matchData, '0')}{String(playerID) === '0' ? ' (你)' : ''}</span>
-          </div>
-          <span className="gm-vs">VS</span>
-          <div className={`gm-player-pill is-white${isWhiteTurn ? ' is-turn' : ''}`}>
-            <span className="gm-stone-dot is-white" aria-hidden="true" />
-            <span>{playerNameFromMatch(matchData, '1')}{String(playerID) === '1' ? ' (你)' : ''}</span>
-          </div>
-        </div>
-        <span className="gm-move-count">第 {G.history.length} 手</span>
-      </div>
+      <MatchClock
+        G={G}
+        ctx={ctx}
+        name={name}
+        playerID={playerID}
+        connected={isConnected}
+      />
 
       <SharedResultBanner
         ctx={ctx}
         matchData={matchData}
-        canRestart={String(playerID) === '0'}
-        onRestart={() => moves.restartMatch?.()}
         onRematch={onRematch}
         rematchBusy={rematchBusy}
         rematchError={rematchError}
@@ -99,7 +102,8 @@ export function GomokuBoard({
             ) : (
               <>
                 <span>
-                  <b>{playerNameFromMatch(matchData, G.undoRequest)}</b> 请求悔棋
+                  <b>{playerNameFromMatch(matchData, G.undoRequest)}</b>{' '}
+                  请求悔棋
                 </span>
                 <div className="mg-banner-actions">
                   <button
@@ -122,9 +126,14 @@ export function GomokuBoard({
           </div>
         ) : (
           <div className="gm-banner-idle">
+            {G.dice && G.history.length < 2 && !ctx.gameover && (
+              <b>
+                1号掷出 {G.dice[0]} 点，2号掷出 {G.dice[1]} 点 ·{' '}
+              </b>
+            )}
             {ctx.gameover
-              ? '本局已分胜负，可在上方查看结果或再来一局'
-              : `轮到 ${currentName}（${String(ctx.currentPlayer) === '0' ? '黑棋 ●' : '白棋 ○'}）落子`}
+              ? '本局已结束，可在上方查看结果或再来一局'
+              : `轮到 ${currentName}（${blackTurn ? '黑棋 ●' : '白棋 ○'}）落子`}
           </div>
         )}
       </div>
@@ -133,8 +142,7 @@ export function GomokuBoard({
         {G.board.map((rowArr, r) =>
           rowArr.map((cell, c) => {
             const key = `${r},${c}`;
-            const isLast =
-              G.lastMove?.row === r && G.lastMove?.col === c;
+            const isLast = G.lastMove?.row === r && G.lastMove?.col === c;
             const isWin = winSet.has(key);
             const isStar = STAR_POINTS.has(key);
             const canClick = isMyTurn && cell === null;
@@ -145,11 +153,19 @@ export function GomokuBoard({
                 className={`gomoku-cell${isStar ? ' is-star' : ''}${canClick ? ' is-clickable' : ''}${isWin ? ' is-win' : ''}`}
                 disabled={!canClick}
                 onClick={() => moves.placeStone(r, c)}
-                aria-label={`${r + 1}行${c + 1}列${cell === '0' ? '黑子' : cell === '1' ? '白子' : '空位'}`}
+                aria-label={`${r + 1}行${c + 1}列${cell === null ? '空位' : cell === blackID ? '黑子' : '白子'}`}
               >
+                {canClick && (
+                  <span
+                    aria-hidden="true"
+                    className={
+                      'gm-preview ' + (blackTurn ? 'is-black' : 'is-white')
+                    }
+                  />
+                )}
                 {cell !== null && (
                   <span
-                    className={`gomoku-stone ${cell === '0' ? 'is-black' : 'is-white'}${isLast ? ' is-last' : ''}${isWin ? ' is-win' : ''}`}
+                    className={`gomoku-stone ${cell === blackID ? 'is-black' : 'is-white'}${isLast ? ' is-last' : ''}${isWin ? ' is-win' : ''}`}
                   />
                 )}
               </button>
@@ -165,7 +181,10 @@ export function GomokuBoard({
             <button
               type="button"
               className="mg-btn"
-              disabled={!G.history.length || Boolean(G.undoRequest)}
+              disabled={
+                !G.history.some((move) => move.playerID === playerID) ||
+                Boolean(G.undoRequest)
+              }
               onClick={() => moves.requestUndo()}
             >
               请求悔棋

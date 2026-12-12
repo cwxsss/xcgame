@@ -23,7 +23,8 @@ export function chooseMiniGameBotMove(gameName, state) {
   const pid = String(ctx.currentPlayer);
   if (!bots.includes(pid)) return null;
 
-  if (gameName === 'gomoku') return chooseGomokuMove(G, pid);
+  if (gameName === 'gomoku' && ctx.phase === 'play')
+    return chooseGomokuMove(G, pid);
   if (gameName === 'xiangqi') return chooseXiangqiMove(G, pid);
   if (gameName === 'love-letter') return chooseLoveLetterMove(G, pid);
   if (gameName === 'rummikub') return chooseRummikubMove(G, pid);

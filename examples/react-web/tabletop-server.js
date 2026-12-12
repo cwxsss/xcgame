@@ -259,10 +259,9 @@ function scheduleRoom(gameName, matchID, delay = 400) {
         const move =
           nextDeadline(gameName, state.G) <= Date.now()
             ? {
-                playerID:
-                  gameName === 'splendor' || gameName === 'rummikub'
-                    ? state.ctx.currentPlayer
-                    : '0',
+                playerID: ['splendor', 'rummikub', 'gomoku'].includes(gameName)
+                  ? state.ctx.currentPlayer
+                  : '0',
                 name: 'markActionTimeouts',
               }
             : botMove(gameName, state);

@@ -50,14 +50,48 @@
   cursor: pointer;
 }
 
-.gomoku-cell.is-clickable:hover::before {
-  background: rgba(15, 23, 42, 0.9);
+.gomoku-cell:nth-child(15n + 1)::before {
+  left: 50%;
+}
+.gomoku-cell:nth-child(15n)::before {
+  right: 50%;
+}
+.gomoku-cell:nth-child(-n + 15)::after {
+  top: 50%;
+}
+.gomoku-cell:nth-last-child(-n + 15)::after {
+  bottom: 50%;
 }
 
-.gomoku-cell.is-star::before {
-  box-shadow: 0 0 0 0 transparent;
+.gomoku-board .gomoku-cell:disabled {
+  opacity: 1;
 }
 
+.gomoku-cell.is-star {
+  background: radial-gradient(
+    circle closest-side,
+    #241708 21%,
+    transparent 25%
+  );
+}
+
+.gomoku-cell .gm-preview {
+  opacity: 0;
+  transition: opacity 100ms;
+  pointer-events: none;
+}
+
+@media (hover: hover) {
+  .gomoku-cell.is-clickable:hover .gm-preview {
+    opacity: 0.42;
+  }
+}
+
+.gomoku-cell.is-clickable:focus-visible .gm-preview {
+  opacity: 0.42;
+}
+
+.gm-preview,
 .gomoku-stone {
   position: relative;
   z-index: 2;
@@ -67,10 +101,12 @@
   box-shadow: 0 2px 5px rgba(0, 0, 0, 0.45);
 }
 
+.gm-preview.is-black,
 .gomoku-stone.is-black {
   background: radial-gradient(circle at 32% 32%, #4b5563, #0f172a 75%);
 }
 
+.gm-preview.is-white,
 .gomoku-stone.is-white {
   background: radial-gradient(circle at 32% 32%, #ffffff, #cbd5e1 85%);
 }
