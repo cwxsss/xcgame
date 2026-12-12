@@ -1,0 +1,8 @@
+.mj-claim-bar {
+  min-height: 46px;
+  align-items: center;
+}
+
+.mj-ting-strip.is-empty {
+  visibility: hidden;
+}

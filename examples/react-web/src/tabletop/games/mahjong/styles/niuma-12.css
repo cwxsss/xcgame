@@ -1,0 +1,12 @@
+.mj-arena .mj-felt-table {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 4px 2px;
+}
+
+.mj-arena .mj-my-dock {
+  background: rgba(6, 24, 19, 0.56);
+  border: 1px solid rgba(251, 191, 36, 0.28);
+  backdrop-filter: blur(4px);
+}

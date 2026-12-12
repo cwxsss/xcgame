@@ -1,0 +1,42 @@
+/* ============================================================================
+ * 扑克 / 麻将 / 牛牛 / 拉密 / 准备室 手机端深度触控与空间优化
+ * ============================================================================ */
+@media (max-width: 620px) {
+  /* 经典麻将：提升麻将牌可读性与碰杠胡点击热区 */
+  .mj-arena {
+    height: auto !important;
+    min-height: 0 !important;
+    padding: 8px 6px 10px;
+  }
+
+  .mj-mid-seats {
+    grid-template-columns: 62px minmax(0, 1fr) 62px !important;
+    gap: 4px !important;
+  }
+
+  .mj-hand-row {
+    overflow-x: auto;
+    justify-content: flex-start;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .mj-hand-row::-webkit-scrollbar {
+    display: none;
+  }
+
+  .mj-tile {
+    min-width: 26px;
+    height: 42px;
+  }
+
+  .mj-tile-sub {
+    font-size: 10px !important;
+  }
+
+  .mj-img-btn {
+    width: 58px !important;
+    height: 34px !important;
+  }
+}

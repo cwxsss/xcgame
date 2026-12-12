@@ -1,0 +1,20 @@
+/* ==========================================================================
+   固定四款游戏操作槽位高度防止牌桌忽高忽低，并用 CSS 背景修复图标裂图
+   ========================================================================== */
+.ddz-role-flag {
+  display: inline-block;
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  background-position: center;
+  background-size: contain;
+  background-repeat: no-repeat;
+}
+
+.ddz-role-flag.is-dizhu {
+  background-image: url('../assets/niuma/ddz_flag_dizhu.png');
+}
+
+.ddz-role-flag.is-farmer {
+  background-image: url('../assets/niuma/ddz_flag_farmer.png');
+}

@@ -99,6 +99,9 @@ async function main() {
     { cwd: examples, encoding: 'utf8' },
   );
   assert.equal(build.status, 0, build.stderr || build.stdout);
+  require('../examples/react-web/copy-tabletop-assets.cjs').copyTabletopAssets(
+    dist,
+  );
 
   const babelRegister = require.resolve('@babel/register', {
     paths: [require.resolve('@babel/node/package.json')],
@@ -245,7 +248,7 @@ async function main() {
           metrics.rowRight <= width + 1,
           `action row exceeds ${width}px: ${JSON.stringify(metrics)}`,
         );
-        assert.deepEqual(metrics.labels, ['取消', '购买', '预留']);
+        assert.deepEqual(metrics.labels, ['预留', '取消', '购买']);
         assert.equal(metrics.visible, true);
       }
       await pages[0].click('.splendor-mobile-confirm-row .is-reserve');

@@ -1,0 +1,8 @@
+/* 抢庄牛牛一体化牌桌 */
+.nn-arena {
+  background: url('../assets/niuma/nn_bg.jpg') center / cover no-repeat;
+  border-radius: 18px;
+  border: 2.5px solid #8a5a2b;
+  padding: 10px 12px 12px;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.36);
+}

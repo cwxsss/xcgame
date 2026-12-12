@@ -1,0 +1,14 @@
+/* 经典麻将一体化牌桌 */
+.mj-arena {
+  background:
+    radial-gradient(
+      ellipse at 50% 45%,
+      rgba(16, 88, 68, 0.78) 0%,
+      rgba(7, 45, 36, 0.88) 85%
+    ),
+    url('../assets/niuma/mj_bg.png') repeat;
+  border-radius: 18px;
+  border: 2.5px solid #8a5a2b;
+  padding: 10px 12px 12px;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.36);
+}

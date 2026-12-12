@@ -50,7 +50,7 @@ async function enterAccessGate() {
     playerID: original.playerID,
     credentials: original.playerCredentials,
   });
-  assert.match(issued.recoveryCode, /^[A-F0-9]{10}$/);
+  assert.match(issued.recoveryCode, /^\d{4}$/);
   const room = await request(path);
   assert.equal('seatRecovery' in room, false);
   assert.equal('_seatRecovery' in room, false);

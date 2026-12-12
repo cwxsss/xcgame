@@ -1,0 +1,11 @@
+@import './fragments/mini-responsive-01.css';
+@import '../../games/codenames/styles/mini-responsive-02.css';
+@import '../../games/im-the-boss/styles/mini-responsive-03.css';
+@import '../../games/lifeboat/styles/mini-responsive-04.css';
+@import '../../games/love-letter/styles/mini-responsive-05.css';
+@import './fragments/mini-responsive-06.css';
+@import '../../games/gomoku/styles/mini-responsive-07.css';
+@import './fragments/mini-responsive-08.css';
+@import '../../games/codenames/styles/mini-responsive-09.css';
+@import '../../games/gomoku/styles/mini-responsive-10.css';
+@import '../../games/xiangqi/styles/mini-responsive-11.css';

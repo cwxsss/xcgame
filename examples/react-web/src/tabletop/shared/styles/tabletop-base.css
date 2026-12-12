@@ -1,0 +1,136 @@
+.tabletop-shell {
+  width: min(1180px, 100%);
+  margin: 0 auto;
+  color: #1b2638;
+  font-family: 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+}
+
+.tabletop-shell .tabletop-pregame-actions > button {
+  font-size: 0.875rem;
+}
+
+.tabletop-hero {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 22px;
+}
+
+.tabletop-hero h1 {
+  margin: 0 0 8px;
+  font-size: clamp(1.8rem, 4vw, 2.7rem);
+}
+.tabletop-hero p {
+  margin: 0;
+  color: #637083;
+}
+.tabletop-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.tabletop-shell > .splendor-layout {
+  margin-top: 18px;
+}
+.avalon-player .tabletop-button {
+  display: block;
+  margin-top: 8px;
+  font-size: 0.82rem;
+}
+.splendor-tier + .splendor-tier {
+  margin-top: 20px;
+}
+.splendor-tier-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.splendor-tier-heading h3 {
+  margin: 0;
+}
+.splendor-card .tabletop-actions,
+.splendor-player .tabletop-button {
+  margin-top: 12px;
+}
+.tabletop-pill {
+  border-radius: 999px;
+  background: #eef3f8;
+  padding: 8px 12px;
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+.tabletop-pill.is-live {
+  background: #e3f6ed;
+  color: #0d7044;
+}
+.tabletop-pill.is-warn {
+  background: #fff3da;
+  color: #8b5b00;
+}
+
+.tabletop-card {
+  background: #fff;
+  border: 1px solid #dfe6ef;
+  border-radius: 16px;
+  box-shadow: 0 10px 28px rgba(34, 56, 80, 0.08);
+  padding: 18px;
+}
+.tabletop-card h2,
+.tabletop-card h3 {
+  margin: 0 0 12px;
+}
+.tabletop-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(250px, 0.6fr);
+  gap: 18px;
+  align-items: start;
+}
+.tabletop-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tabletop-actions button,
+.tabletop-button {
+  border: 0;
+  border-radius: 10px;
+  background: #204d83;
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
+  padding: 9px 13px;
+}
+.tabletop-actions button:hover,
+.tabletop-button:hover {
+  background: #163962;
+}
+.tabletop-actions button:disabled,
+.tabletop-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+.tabletop-button.secondary {
+  background: #eef3f8;
+  color: #243a54;
+}
+.tabletop-button.danger {
+  background: #ad3a42;
+}
+.tabletop-note {
+  border-radius: 10px;
+  background: #f7f9fc;
+  color: #596b7f;
+  padding: 10px 12px;
+  font-size: 0.92rem;
+}
+.tabletop-error {
+  border-radius: 10px;
+  background: #fff0f0;
+  color: #a0212c;
+  padding: 10px 12px;
+}

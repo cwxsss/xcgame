@@ -8,8 +8,8 @@ import assert from 'node:assert/strict';
 import {
   Avalon,
   canAssassinAct,
-} from '../examples/react-web/src/tabletop/avalon.js';
-import { resolveAvalonOptions } from '../examples/react-web/src/tabletop/avalon-options.js';
+} from '../examples/react-web/src/tabletop/games/avalon/avalon.js';
+import { resolveAvalonOptions } from '../examples/react-web/src/tabletop/games/avalon/avalon-options.js';
 
 const identityRandom = {
   Shuffle: (value) => [...value],

@@ -2,37 +2,37 @@ import React, { useContext, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Client } from 'boardgame.io/react';
 import { SocketIO } from 'boardgame.io/multiplayer';
-import { Avalon } from './avalon';
-import { Splendor } from './splendor';
-import { AvalonBoard } from './AvalonBoard';
+import { Avalon } from './games/avalon/avalon';
+import { Splendor } from './games/splendor/splendor';
+import { AvalonBoard } from './games/avalon/AvalonBoard';
 import {
   AVALON_MODES,
   AVALON_ROLE_OPTIONS,
   resolveAvalonOptions,
-} from './avalon-options';
-import { SplendorBoard } from './SplendorBoard';
-import { Gomoku } from './gomoku';
-import { GomokuBoard } from './GomokuBoard';
-import { Xiangqi } from './xiangqi';
-import { XiangqiBoard } from './XiangqiBoard';
-import { Codenames } from './codenames';
-import { CodenamesBoard } from './CodenamesBoard';
-import { LoveLetter } from './love-letter';
-import { LoveLetterBoard } from './LoveLetterBoard';
-import { Rummikub } from './rummikub';
-import { RummikubBoard } from './RummikubBoard';
-import { ImTheBoss } from './im-the-boss';
-import { ImTheBossBoard } from './ImTheBossBoard';
-import { Lifeboat } from './lifeboat';
-import { LifeboatBoard } from './LifeboatBoard';
-import { Doudizhu } from './doudizhu';
-import { DoudizhuBoard } from './DoudizhuBoard';
-import { Guandan } from './guandan';
-import { GuandanBoard } from './GuandanBoard';
-import { NiuNiu } from './niuniu';
-import { NiuNiuBoard } from './NiuNiuBoard';
-import { Mahjong } from './mahjong';
-import { MahjongBoard } from './MahjongBoard';
+} from './games/avalon/avalon-options';
+import { SplendorBoard } from './games/splendor/SplendorBoard';
+import { Gomoku } from './games/gomoku/gomoku';
+import { GomokuBoard } from './games/gomoku/GomokuBoard';
+import { Xiangqi } from './games/xiangqi/xiangqi';
+import { XiangqiBoard } from './games/xiangqi/XiangqiBoard';
+import { Codenames } from './games/codenames/codenames';
+import { CodenamesBoard } from './games/codenames/CodenamesBoard';
+import { LoveLetter } from './games/love-letter/love-letter';
+import { LoveLetterBoard } from './games/love-letter/LoveLetterBoard';
+import { Rummikub } from './games/rummikub/rummikub';
+import { RummikubBoard } from './games/rummikub/RummikubBoard';
+import { ImTheBoss } from './games/im-the-boss/im-the-boss';
+import { ImTheBossBoard } from './games/im-the-boss/ImTheBossBoard';
+import { Lifeboat } from './games/lifeboat/lifeboat';
+import { LifeboatBoard } from './games/lifeboat/LifeboatBoard';
+import { Doudizhu } from './games/doudizhu/doudizhu';
+import { DoudizhuBoard } from './games/doudizhu/DoudizhuBoard';
+import { Guandan } from './games/guandan/guandan';
+import { GuandanBoard } from './games/guandan/GuandanBoard';
+import { NiuNiu } from './games/niuniu/niuniu';
+import { NiuNiuBoard } from './games/niuniu/NiuNiuBoard';
+import { Mahjong } from './games/mahjong/mahjong';
+import { MahjongBoard } from './games/mahjong/MahjongBoard';
 import { VoicePanel } from './VoicePanel';
 import { EntryAccessContext } from './EntryGate';
 import { BrandLogo } from './BrandLogo';
@@ -1107,6 +1107,23 @@ function Room({ room }) {
     }
   }
 
+  async function changePause(action) {
+    if (busy || !seat || room.game !== 'splendor') return;
+    setBusy(true);
+    setError('');
+    try {
+      await request(`${roomPath(room)}/pause`, {
+        playerID: seat.playerID,
+        credentials: seat.credentials,
+        action,
+      });
+    } catch (cause) {
+      setError(cause.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function acceptSwap() {
     if (busy || !seat || room.game !== 'splendor') return;
     setBusy(true);
@@ -1628,6 +1645,7 @@ function Room({ room }) {
                     onAcceptSwap: waiting ? acceptSwap : undefined,
                     onSeatSwapped: handleSeatSwapped,
                     onVoteAbandon: voteAbandon,
+                    onPauseAction: changePause,
                     onRename: renamePlayer,
                     onRefreshRoom: () => setRetry((value) => value + 1),
                     serverPlayers: info?.players,

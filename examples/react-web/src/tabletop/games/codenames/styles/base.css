@@ -1,0 +1,115 @@
+/* 行动代号 */
+.cn-lobby-team-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cn-turn-banner {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(15, 42, 37, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  font-size: 13px;
+}
+
+.cn-clue-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #f59e0b;
+  color: #231400;
+  margin: 0 4px;
+}
+
+.cn-clue-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cn-clue-form input,
+.cn-clue-form select {
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(15, 23, 42, 0.85);
+  color: #fff;
+  font-size: 13px;
+}
+
+.cn-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+}
+
+.cn-card {
+  min-height: 62px;
+  padding: 6px 4px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(226, 232, 240, 0.25);
+  background: linear-gradient(160deg, #f8fafc, #e2e8f0);
+  color: #0f172a;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  cursor: pointer;
+}
+
+.cn-card:disabled {
+  cursor: default;
+}
+
+.cn-card-word {
+  font-size: clamp(12px, 2.5vw, 15px);
+  font-weight: 900;
+}
+
+.cn-card-role {
+  font-size: 10px;
+  font-weight: 800;
+  opacity: 0.85;
+}
+
+.cn-card.is-role-red.is-revealed {
+  background: linear-gradient(155deg, #ef4444, #991b1b);
+  color: #fff;
+  border-color: #fca5a5;
+}
+
+.cn-card.is-role-blue.is-revealed {
+  background: linear-gradient(155deg, #3b82f6, #1e40af);
+  color: #fff;
+  border-color: #93c5fd;
+}
+
+.cn-card.is-role-neutral.is-revealed {
+  background: linear-gradient(155deg, #d6d3d1, #a8a29e);
+  color: #1c1917;
+}
+
+.cn-card.is-role-assassin.is-revealed {
+  background: linear-gradient(155deg, #1e293b, #020617);
+  color: #f87171;
+  border-color: #ef4444;
+}
+
+.cn-card.is-spy-peek.is-role-red {
+  border: 2.5px solid #ef4444;
+  background: #fee2e2;
+}
+.cn-card.is-spy-peek.is-role-blue {
+  border: 2.5px solid #3b82f6;
+  background: #dbeafe;
+}
+.cn-card.is-spy-peek.is-role-neutral {
+  border: 2px dashed #78716c;
+}
+.cn-card.is-spy-peek.is-role-assassin {
+  border: 2.5px solid #020617;
+  background: #334155;
+  color: #fca5a5;
+}

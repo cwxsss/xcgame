@@ -12,7 +12,9 @@ require(
 const { InitializeGame } = require('../src/core/initialize');
 const { CreateGameReducer } = require('../src/core/reducer');
 const { makeMove } = require('../src/core/action-creators');
-const { Splendor } = require('../examples/react-web/src/tabletop/splendor');
+const {
+  Splendor,
+} = require('../examples/react-web/src/tabletop/games/splendor/splendor');
 
 const reducer = CreateGameReducer({ game: Splendor });
 let state = InitializeGame({ game: Splendor, numPlayers: 2 });

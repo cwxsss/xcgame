@@ -1,0 +1,8 @@
+.nn-banker-flag {
+  display: inline-block;
+  width: 20px;
+  height: 20px;
+  vertical-align: middle;
+  margin-right: 4px;
+  background: url('../assets/niuma/nn_banker.png') center / contain no-repeat;
+}

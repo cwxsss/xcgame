@@ -1,0 +1,11 @@
+.ddz-action-slot {
+  min-height: 62px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.ddz-sel-preview.is-hidden {
+  visibility: hidden;
+}

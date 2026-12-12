@@ -1,0 +1,14 @@
+/* 我是大老板 & 海浪求生 */
+.boss-deal-card,
+.lb-secret-bar {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(15, 36, 32, 0.9);
+  border: 1px solid rgba(251, 191, 36, 0.4);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}

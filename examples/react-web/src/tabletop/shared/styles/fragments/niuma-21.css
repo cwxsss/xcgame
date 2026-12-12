@@ -1,0 +1,8 @@
+@media (max-width: 680px), (max-height: 540px) {
+  .ddz-arena,
+  .gd-arena,
+  .nn-arena,
+  .mj-arena {
+    min-height: 410px;
+  }
+}

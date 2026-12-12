@@ -1,0 +1,10 @@
+.nn-table-felt {
+  background: url('../assets/niuma/nn_bg.jpg') center / cover no-repeat;
+}
+
+.nn-banker-img {
+  width: 20px;
+  height: 20px;
+  vertical-align: middle;
+  margin-right: 4px;
+}

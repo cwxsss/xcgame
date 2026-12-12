@@ -8,7 +8,7 @@
 
 ```powershell
 pnpm install --frozen-lockfile
-pnpm --dir examples/react-web install --frozen-lockfile
+pnpm --dir examples/react-web install --ignore-workspace --frozen-lockfile
 pnpm run build
 pnpm --dir examples/react-web run tabletop:build
 $env:TABLETOP_ACCESS_PASSWORD = '设置一个本地入口密码'

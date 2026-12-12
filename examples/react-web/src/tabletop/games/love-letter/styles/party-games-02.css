@@ -1,0 +1,39 @@
+.ll-discard-row,
+.ll-burn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  font-size: 11.5px;
+}
+
+.ll-mini-tag {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.12);
+  font-size: 11px;
+}
+
+.ll-badge {
+  padding: 1px 6px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.ll-badge.is-shield {
+  background: rgba(56, 189, 248, 0.25);
+  color: #bae6fd;
+}
+
+.ll-badge.is-out {
+  background: rgba(239, 68, 68, 0.25);
+  color: #fecaca;
+}
+
+.ll-section-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: #fde68a;
+  margin-bottom: 6px;
+}

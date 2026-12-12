@@ -1,0 +1,22 @@
+.gd-side-desk {
+  height: 70px;
+  min-height: 70px;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+}
+
+.gd-center-desk {
+  height: 92px;
+  min-height: 92px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.gd-action-capsule {
+  height: 44px;
+  min-height: 44px;
+}

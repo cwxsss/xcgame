@@ -1,4 +1,11 @@
-import { createReadStream, mkdirSync, readdirSync, readFileSync, renameSync, statSync } from 'node:fs';
+import {
+  createReadStream,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  statSync,
+} from 'node:fs';
 import { randomInt, randomUUID } from 'node:crypto';
 import { stat } from 'node:fs/promises';
 import { basename, extname, join, resolve, sep } from 'node:path';
@@ -7,22 +14,22 @@ import { INVALID_MOVE } from 'boardgame.io/core';
 import { createMatch } from 'boardgame.io/internal';
 import { Master } from 'boardgame.io/master';
 import { Origins, Server, SocketIO } from 'boardgame.io/server';
-import { Avalon } from './src/tabletop/avalon';
-import { chooseAvalonBotMove } from './src/tabletop/avalon-bots';
-import { Splendor } from './src/tabletop/splendor';
-import { chooseSplendorBotMove } from './src/tabletop/splendor-bots';
-import { Gomoku } from './src/tabletop/gomoku';
-import { Xiangqi } from './src/tabletop/xiangqi';
-import { Codenames } from './src/tabletop/codenames';
-import { LoveLetter } from './src/tabletop/love-letter';
-import { Rummikub } from './src/tabletop/rummikub';
-import { ImTheBoss } from './src/tabletop/im-the-boss';
-import { Lifeboat } from './src/tabletop/lifeboat';
-import { Doudizhu } from './src/tabletop/doudizhu';
-import { Guandan } from './src/tabletop/guandan';
-import { NiuNiu } from './src/tabletop/niuniu';
-import { Mahjong } from './src/tabletop/mahjong';
-import { chooseMiniGameBotMove } from './src/tabletop/mini-games-bots';
+import { Avalon } from './src/tabletop/games/avalon/avalon';
+import { chooseAvalonBotMove } from './src/tabletop/games/avalon/avalon-bots';
+import { Splendor } from './src/tabletop/games/splendor/splendor';
+import { chooseSplendorBotMove } from './src/tabletop/games/splendor/splendor-bots';
+import { Gomoku } from './src/tabletop/games/gomoku/gomoku';
+import { Xiangqi } from './src/tabletop/games/xiangqi/xiangqi';
+import { Codenames } from './src/tabletop/games/codenames/codenames';
+import { LoveLetter } from './src/tabletop/games/love-letter/love-letter';
+import { Rummikub } from './src/tabletop/games/rummikub/rummikub';
+import { ImTheBoss } from './src/tabletop/games/im-the-boss/im-the-boss';
+import { Lifeboat } from './src/tabletop/games/lifeboat/lifeboat';
+import { Doudizhu } from './src/tabletop/games/doudizhu/doudizhu';
+import { Guandan } from './src/tabletop/games/guandan/guandan';
+import { NiuNiu } from './src/tabletop/games/niuniu/niuniu';
+import { Mahjong } from './src/tabletop/games/mahjong/mahjong';
+import { chooseMiniGameBotMove } from './src/tabletop/shared/mini-games-bots';
 import { registerTabletopVoice } from './tabletop-voice';
 import { registerTabletopAccess } from './tabletop-access';
 import { replayMatchID } from './tabletop-rematch';
@@ -215,6 +222,7 @@ function runGameMove(gameName, matchID, state, { playerID, name, args = [] }) {
 function botMove(gameName, state) {
   const { G } = state;
   if (!G.bots?.length || state.ctx.gameover) return null;
+  if (gameName === 'splendor' && G.pause?.status === 'paused') return null;
   if (isWaiting(gameName, G) && G.ready.every(Boolean))
     return { playerID: '0', name: 'startGame' };
   if (gameName === 'splendor') return chooseSplendorBotMove(state);
@@ -227,6 +235,7 @@ function botMove(gameName, state) {
 }
 
 function nextDeadline(gameName, G) {
+  if (gameName === 'splendor' && G.pause?.status === 'paused') return Infinity;
   const legacySplendor = gameName === 'splendor' && G.afkPlayers == null;
   const clocks = G.actionClocks;
   return Math.min(
@@ -311,6 +320,7 @@ class TabletopTransport extends SocketIO {
                 'recordSwap',
                 'recordShuffle',
                 'setAbandonVotes',
+                'setPauseState',
                 'abandonGame',
               ].includes(args[0].payload?.type) ||
               typeof args[3] !== 'string' ||
@@ -355,8 +365,13 @@ function quarantineCorruptStorageFiles(storageDir) {
         }
       } catch (err) {
         mkdirSync(quarantineDir, { recursive: true });
-        renameSync(filePath, join(quarantineDir, `${entry.name}.${Date.now()}`));
-        console.warn(`quarantined corrupt storage file ${entry.name}: ${err.message}`);
+        renameSync(
+          filePath,
+          join(quarantineDir, `${entry.name}.${Date.now()}`),
+        );
+        console.warn(
+          `quarantined corrupt storage file ${entry.name}: ${err.message}`,
+        );
       }
     }
   } catch (err) {
@@ -391,7 +406,10 @@ const server = Server({
       credentials && seat?.credentials && credentials === seat.credentials,
     ),
 });
-const tabletopVoiceService = registerTabletopVoice(server.transport.io, server.db);
+const tabletopVoiceService = registerTabletopVoice(
+  server.transport.io,
+  server.db,
+);
 registerTabletopAccess(server);
 const webRoot = resolve(
   process.env.BOARDGAME_WEB_ROOT || resolve(__dirname, 'dist/tabletop'),
@@ -449,7 +467,9 @@ async function rematch(ctx, matchID) {
     const bots = state.G.bots ?? [];
     initialState.G = {
       ...initialState.G,
-      ...(state.G.actionSeconds != null ? { actionSeconds: state.G.actionSeconds } : {}),
+      ...(state.G.actionSeconds != null
+        ? { actionSeconds: state.G.actionSeconds }
+        : {}),
       bots,
       ...(Array.isArray(initialState.G.ready)
         ? {
@@ -631,10 +651,7 @@ async function renameMatchPlayer(ctx, gameName, matchID) {
   await server.db.setMetadata(matchID, nextMetadata);
   server.transport.createTransportAPI(matchID).sendAll({
     type: 'matchData',
-    args: [
-      matchID,
-      publicMatchData(matchID, nextMetadata, state).players,
-    ],
+    args: [matchID, publicMatchData(matchID, nextMetadata, state).players],
   });
   ctx.body = { ok: true, name: trimmed };
 }
@@ -698,6 +715,98 @@ async function voteSplendorAbandon(ctx, matchID) {
     args: allAgreed ? [] : [nextVotes],
   });
   ctx.body = { ok: true, abandoned: allAgreed };
+}
+
+async function changeSplendorPause(ctx, matchID) {
+  const { playerID, credentials, action } = ctx.request.body ?? {};
+  if (typeof playerID !== 'string' || !/^\d+$/.test(playerID)) {
+    ctx.throw(400, 'playerID is invalid');
+  }
+  if (!['request', 'agree', 'reject', 'cancel', 'resume'].includes(action)) {
+    ctx.throw(400, '暂停操作无效');
+  }
+  let { metadata, state } = await server.db.fetch(matchID, {
+    metadata: true,
+    state: true,
+  });
+  if (metadata?.gameName !== 'splendor' || !state) ctx.throw(404);
+  if (
+    !(await server.auth.authenticateCredentials({
+      playerID,
+      credentials,
+      metadata,
+    }))
+  ) {
+    ctx.throw(403, 'Invalid credentials');
+  }
+  if (!state.G.started || state.ctx.gameover) ctx.throw(409, '当前不在对局中');
+
+  // Resolve an already expired turn before handling the request, so a late
+  // pause vote cannot hide a timeout from the room scheduler.
+  if (nextDeadline('splendor', state.G) <= Date.now()) {
+    await runGameMove('splendor', matchID, state, {
+      playerID: state.ctx.currentPlayer,
+      name: 'markActionTimeouts',
+    });
+    ({ state } = await server.db.fetch(matchID, { state: true }));
+    if (!state || state.ctx.gameover) ctx.throw(409, '对局已结束');
+  }
+
+  const humans = state.G.players
+    .map(({ id }) => String(id))
+    .filter(
+      (id) =>
+        metadata.players?.[id]?.credentials &&
+        !state.G.bots?.includes(id) &&
+        !state.G.afkPlayers?.includes(id),
+    );
+  if (!humans.includes(playerID)) ctx.throw(403, '当前座位无法申请或确认暂停');
+
+  const current = state.G.pause;
+  let pause;
+  if (action === 'request') {
+    if (current) ctx.throw(409, '已有暂停申请');
+    pause = {
+      status: humans.length === 1 ? 'paused' : 'pending',
+      requestedBy: playerID,
+      approvals: [playerID],
+      required: humans,
+      ...(humans.length === 1 ? { pausedAt: Date.now() } : {}),
+    };
+  } else if (action === 'resume') {
+    if (current?.status !== 'paused') ctx.throw(409, '对局尚未暂停');
+    pause = null;
+  } else {
+    if (current?.status !== 'pending') ctx.throw(409, '没有待确认的暂停申请');
+    if (action === 'cancel' && current.requestedBy !== playerID) {
+      ctx.throw(403, '只有申请人可以撤回');
+    }
+    if (action === 'reject' || action === 'cancel') {
+      pause = null;
+    } else {
+      const approvals = [...new Set([...current.approvals, playerID])];
+      const agreed = humans.every((id) => approvals.includes(id));
+      pause = {
+        ...current,
+        approvals,
+        required: humans,
+        status: agreed ? 'paused' : 'pending',
+        ...(agreed ? { pausedAt: Date.now() } : {}),
+      };
+    }
+  }
+
+  const before = state._stateID;
+  await runGameMove('splendor', matchID, state, {
+    playerID: state.ctx.currentPlayer,
+    name: 'setPauseState',
+    args: [pause],
+  });
+  const { state: updated } = await server.db.fetch(matchID, { state: true });
+  if (!updated || updated._stateID <= before)
+    ctx.throw(409, '暂停状态更新失败');
+  scheduleRoom('splendor', matchID);
+  ctx.body = { ok: true, pause: updated.G.pause };
 }
 
 async function resolveMatchSeat(ctx, gameName, matchID) {
@@ -969,11 +1078,16 @@ async function recoverSplendorSeat(ctx, matchID) {
     playerCredentials,
   );
   if (!consumed) ctx.throw(403, '回座码无效或已过期');
-  const previousCredentials = metadata.players?.[consumed.playerID]?.credentials;
+  const previousCredentials =
+    metadata.players?.[consumed.playerID]?.credentials;
   const { _seatRecovery, ...nextMetadata } = consumed.metadata;
   await server.db.setMetadata(matchID, nextMetadata);
   if (typeof previousCredentials === 'string') {
-    server.transport.revokePlayer(matchID, consumed.playerID, previousCredentials);
+    server.transport.revokePlayer(
+      matchID,
+      consumed.playerID,
+      previousCredentials,
+    );
     tabletopVoiceService.disconnectPlayer(
       metadata.gameName,
       matchID,
@@ -981,7 +1095,8 @@ async function recoverSplendorSeat(ctx, matchID) {
       previousCredentials,
     );
   }
-  if (Object.keys(_seatRecovery).length) seatRecoveryRecords.set(matchID, _seatRecovery);
+  if (Object.keys(_seatRecovery).length)
+    seatRecoveryRecords.set(matchID, _seatRecovery);
   else seatRecoveryRecords.delete(matchID);
   const updated = await server.db.fetch(matchID, {
     metadata: true,
@@ -1017,8 +1132,7 @@ async function reclaimSeatByName(ctx, gameName, matchID) {
   const bots = new Set((state.G?.bots ?? []).map(String));
   const targetEntry = Object.entries(metadata.players ?? {}).find(
     ([id, p]) =>
-      !bots.has(String(id)) &&
-      String(p?.name ?? '').trim() === trimmed,
+      !bots.has(String(id)) && String(p?.name ?? '').trim() === trimmed,
   );
   if (!targetEntry) {
     ctx.throw(404, `未在房间中找到昵称为「${trimmed}」的座位`);
@@ -1129,6 +1243,17 @@ server.app.use(async (ctx, next) => {
         server.transport
           .getMatchQueue(matchID)
           .add(() => voteSplendorAbandon(ctx, matchID)),
+      );
+    }
+    if (
+      ctx.method === 'POST' &&
+      gameName === 'splendor' &&
+      action === 'pause'
+    ) {
+      return parseRoomRequest(ctx, () =>
+        server.transport
+          .getMatchQueue(matchID)
+          .add(() => changeSplendorPause(ctx, matchID)),
       );
     }
     if (ctx.method === 'POST' && action === 'resolve-seat') {

@@ -1,0 +1,362 @@
+/* ============================================================================
+ * 海浪求生 (Lifeboat) - 深海救生艇甲板主题（固定高度防跳动）
+ * ============================================================================ */
+.mg-board-wrap.lb-arena {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 16px 18px;
+  border-radius: 18px;
+  background:
+    radial-gradient(
+      circle at 20% 0%,
+      rgba(14, 165, 233, 0.14),
+      transparent 48%
+    ),
+    radial-gradient(
+      circle at 85% 100%,
+      rgba(217, 119, 6, 0.08),
+      transparent 45%
+    ),
+    linear-gradient(170deg, #0c1d2e 0%, #081523 55%, #06101a 100%);
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  box-shadow:
+    0 22px 54px rgba(0, 0, 0, 0.48),
+    inset 0 1px 0 rgba(186, 230, 253, 0.08);
+  color: #e0f2fe;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.lb-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: rgba(7, 20, 34, 0.82);
+  border: 1px solid rgba(56, 189, 248, 0.2);
+}
+
+.lb-top-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.lb-day-badge {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(14, 165, 233, 0.16);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  font-size: 13px;
+  font-weight: 700;
+  color: #7dd3fc;
+}
+
+.lb-turn-pill {
+  font-size: 13px;
+  color: #cbd5e1;
+}
+
+.lb-voyage-gauge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.65);
+  border: 1px solid rgba(251, 191, 36, 0.3);
+}
+
+.lb-voyage-label {
+  font-size: 12px;
+  color: #fde68a;
+}
+
+.lb-voyage-dots {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.lb-voyage-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: rgba(148, 163, 184, 0.25);
+  border: 1px solid rgba(148, 163, 184, 0.4);
+}
+
+.lb-voyage-dot.is-reached {
+  background: #fbbf24;
+  border-color: #fef3c7;
+  box-shadow: 0 0 8px rgba(251, 191, 36, 0.65);
+}
+
+.lb-voyage-num {
+  font-size: 13px;
+  color: #fbbf24;
+}
+
+.lb-arena .lb-secret-bar {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  padding: 0;
+  background: transparent;
+  border: none;
+}
+
+.lb-secret-pill {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 11px;
+  font-size: 13px;
+}
+
+.lb-secret-pill.is-love {
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(52, 211, 153, 0.32);
+  color: #a7f3d0;
+}
+
+.lb-secret-pill.is-hate {
+  background: rgba(244, 63, 94, 0.12);
+  border: 1px solid rgba(251, 113, 133, 0.32);
+  color: #fecdd3;
+}
+
+.lb-secret-tag {
+  font-size: 12px;
+  opacity: 0.9;
+}
+
+.lb-arena .lb-players-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px;
+}
+
+.lb-arena .lb-player-card {
+  padding: 12px;
+  border-radius: 13px;
+  background: linear-gradient(
+    160deg,
+    rgba(16, 36, 56, 0.92),
+    rgba(9, 22, 36, 0.96)
+  );
+  border: 1px solid rgba(56, 189, 248, 0.22);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lb-arena .lb-player-card.is-current {
+  border-color: #38bdf8;
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.22);
+}
+
+.lb-arena .lb-player-card.is-dead {
+  opacity: 0.6;
+  filter: grayscale(0.45);
+}
+
+.lb-player-title {
+  font-size: 14px;
+  color: #f8fafc;
+}
+
+.lb-player-title small {
+  font-weight: 400;
+  color: #94a3b8;
+}
+
+.lb-hp-bar-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.lb-hp-bar {
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.85);
+  overflow: hidden;
+  border: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+.lb-hp-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ef4444, #f97316);
+  transition: width 0.25s ease;
+}
+
+.lb-hp-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: #cbd5e1;
+}
+
+.lb-target-slot {
+  height: 34px;
+  min-height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lb-rob-btn {
+  width: 100%;
+  padding: 5px 10px;
+  font-size: 12px;
+}
+
+.lb-seat-idle,
+.lb-dead-badge,
+.lb-final-badge {
+  font-size: 12px;
+  color: #64748b;
+}
+
+.lb-dead-badge {
+  color: #fda4af;
+}
+
+.lb-final-badge {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(251, 191, 36, 0.18);
+  color: #fde68a;
+  font-weight: 700;
+}
+
+.lb-action-slot {
+  height: 54px;
+  min-height: 54px;
+  padding: 0 14px;
+  border-radius: 12px;
+  background: rgba(7, 20, 34, 0.82);
+  border: 1px solid rgba(56, 189, 248, 0.22);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lb-action-btns {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.lb-action-idle {
+  font-size: 13px;
+  color: #94a3b8;
+  text-align: center;
+}
+
+.lb-arena .lb-supply-section {
+  min-height: 112px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(7, 20, 34, 0.78);
+  border: 1px solid rgba(56, 189, 248, 0.2);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lb-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #7dd3fc;
+}
+
+.lb-section-head small {
+  font-weight: 400;
+  color: #94a3b8;
+}
+
+.lb-arena .lb-supply-list {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.lb-arena .lb-supply-item {
+  min-width: 148px;
+  padding: 8px 12px;
+  border-radius: 11px;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  background: rgba(15, 34, 54, 0.86);
+  color: #e0f2fe;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.lb-arena .lb-supply-item.is-usable {
+  border-color: rgba(52, 211, 153, 0.5);
+  cursor: pointer;
+}
+
+.lb-arena .lb-supply-item.is-usable:hover {
+  transform: translateY(-2px);
+  border-color: #34d399;
+}
+
+.lb-supply-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.lb-use-tag {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.22);
+  color: #6ee7b7;
+}
+
+.lb-supply-empty {
+  width: 100%;
+  text-align: center;
+  font-size: 13px;
+  color: #64748b;
+  padding: 16px 0;
+}
+
+.lb-arena .lb-log-box {
+  height: 92px;
+  min-height: 92px;
+  max-height: 92px;
+  overflow-y: auto;
+  margin-top: 0;
+  background: rgba(4, 13, 22, 0.72);
+  border: 1px solid rgba(56, 189, 248, 0.16);
+}
+
+@media (max-width: 720px) {
+  .lb-arena .lb-secret-bar {
+    grid-template-columns: 1fr;
+  }
+}

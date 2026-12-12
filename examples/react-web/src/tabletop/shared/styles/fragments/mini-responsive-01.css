@@ -1,0 +1,29 @@
+/* ============================================================================
+ * 全游戏手机端自适应专项优化 (<= 620px / <= 400px 竖屏 & 矮屏横屏)
+ * ============================================================================ */
+@media (max-width: 620px) {
+  .mg-board-wrap {
+    padding: 10px;
+    border-radius: 14px;
+    gap: 8px;
+  }
+
+  .mg-lobby {
+    padding: 0 2px;
+  }
+
+  .mg-lobby-card {
+    padding: 12px;
+    border-radius: 14px;
+  }
+
+  .mg-seat-list {
+    grid-template-columns: 1fr;
+  }
+
+  .mg-btn {
+    min-height: 38px;
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+}

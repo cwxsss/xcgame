@@ -1,0 +1,67 @@
+/* Only the first-tier mines need off-center cropping on desktop. */
+.has-landscape.is-level-1.is-bonus-white {
+  --scene-focus: 65%;
+}
+
+.has-landscape.is-level-1.is-bonus-blue {
+  --scene-focus: 54%;
+}
+
+.has-landscape.is-level-1.is-bonus-black {
+  --scene-focus: 43%;
+}
+
+.splendor-board.is-skin-original .has-landscape {
+  background-image:
+    linear-gradient(
+      180deg,
+      #ffffff73,
+      transparent 33%,
+      transparent 70%,
+      #07161242
+    ),
+    var(--splendor-card-image);
+  background-position:
+    center,
+    center var(--scene-focus, 50%);
+  background-repeat: no-repeat;
+  background-size: cover;
+}
+
+.splendor-board
+  .has-landscape
+  > :is(
+    .splendor-mobile-card-art,
+    .splendor-mobile-reserved-art,
+    .splendor-dialog-card-art
+  ) {
+  display: none;
+}
+
+.splendor-board .splendor-dialog-card.has-landscape {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  aspect-ratio: 7 / 5;
+}
+
+.splendor-board
+  .has-landscape
+  :is(.splendor-mobile-card-top strong, .splendor-mobile-reserved-head b),
+.splendor-board .splendor-dialog-card.has-landscape > b {
+  color: #fff;
+  text-shadow:
+    -1px -1px 1px #20180e,
+    1px -1px 1px #20180e,
+    -1px 1px 1px #20180e,
+    1px 1px 1px #20180e;
+}
+
+.splendor-board .has-landscape .splendor-mobile-bonus {
+  filter: drop-shadow(0 0 2px #fff) drop-shadow(0 2px 2px #0b0e1ec9);
+}
+
+.splendor-board .has-landscape .splendor-mobile-cost-token {
+  box-shadow:
+    0 0 0 1px #fff9,
+    0 1px 4px #050d0ca6;
+}

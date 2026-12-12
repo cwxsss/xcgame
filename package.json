@@ -27,7 +27,9 @@
     "test:coverage": "pnpm run lint && cross-env NODE_ENV=test jest --coverage --collectCoverageFrom=\"src/**\"",
     "test:coveralls": "coveralls < coverage/lcov.info",
     "test:integration": "node ./scripts/integration.js",
+    "test:tabletop:rooms": "node scripts/test-tabletop-rooms-browser.cjs",
     "test:tabletop:splendor": "node scripts/test-splendor-regressions.cjs",
+    "test:tabletop:splendor:skins": "node scripts/test-splendor-skins-browser.cjs",
     "test:tabletop:splendor:mobile": "node scripts/test-splendor-mobile-browser.cjs",
     "ts": "tsc --noEmit",
     "ts:watch": "tsc --noEmit --watch",
@@ -297,6 +299,7 @@
       "node_modules/(?!\\.pnpm/)(?!(boardgame.io|flatted|nanoid|p-queue|p-timeout|svelte|svelte-json-tree-auto|esm-env|devalue|zimmerframe|@testing-library/(svelte|svelte-core))/)"
     ],
     "testPathIgnorePatterns": [
+      "avalon-custom/",
       "examples/",
       "integration/",
       "node_modules/",

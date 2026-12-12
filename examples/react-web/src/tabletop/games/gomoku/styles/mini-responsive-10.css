@@ -1,0 +1,5 @@
+@media (max-height: 520px) and (orientation: landscape) {
+  .gomoku-board {
+    width: min(100%, 66dvh);
+  }
+}

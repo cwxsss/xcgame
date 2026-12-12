@@ -1,0 +1,7 @@
+.nn-arena .nn-table-felt,
+.nn-arena .nn-my-dock {
+  background: rgba(6, 16, 22, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: none;
+  backdrop-filter: blur(4px);
+}

@@ -175,7 +175,8 @@ a {
   inset: 19% 22%;
 }
 .tt-game--splendor .tt-game-art {
-  background: #143a35 url('./splendor-cover.jpg') 76% 49% / cover no-repeat;
+  background: #143a35 url('./games/splendor/assets/original-art/titleImage.jpg')
+    50% 49% / cover no-repeat;
 }
 .tt-game--splendor .tt-game-art > span,
 .tt-game--splendor .tt-game-art::before,
@@ -183,7 +184,8 @@ a {
   display: none;
 }
 .tt-game--avalon .tt-game-art {
-  background: #171a33 url('./avalon-cover.svg') 50% 48% / cover no-repeat;
+  background: #171a33 url('./games/avalon/assets/avalon-cover.svg') 50% 48% /
+    cover no-repeat;
 }
 .tt-game--avalon .tt-game-art > span,
 .tt-game--avalon .tt-game-art::before,
@@ -359,7 +361,11 @@ a {
 }
 .tt-seat-recovery-code strong {
   color: #153d30;
-  font: 800 1.5rem/1.1 ui-monospace, SFMono-Regular, Consolas, monospace;
+  font:
+    800 1.5rem/1.1 ui-monospace,
+    SFMono-Regular,
+    Consolas,
+    monospace;
   letter-spacing: 0.16em;
 }
 .tt-seat-recovery-actions {
@@ -480,7 +486,12 @@ a {
     position: relative;
   }
 
-  .tt-site:has(.splendor-mobile, .splendor-mobile-lobby, .avalon-mobile, .mg-board-wrap)
+  .tt-site:has(
+      .splendor-mobile,
+      .splendor-mobile-lobby,
+      .avalon-mobile,
+      .mg-board-wrap
+    )
     .tt-room-header {
     flex-wrap: nowrap;
     min-height: 2.5rem;
@@ -490,7 +501,12 @@ a {
     padding-top: env(safe-area-inset-top, 0px);
   }
 
-  .tt-site:has(.splendor-mobile, .splendor-mobile-lobby, .avalon-mobile, .mg-board-wrap)
+  .tt-site:has(
+      .splendor-mobile,
+      .splendor-mobile-lobby,
+      .avalon-mobile,
+      .mg-board-wrap
+    )
     .tt-room-header
     > div {
     display: flex;
@@ -500,26 +516,46 @@ a {
     min-width: 0;
   }
 
-  .tt-site:has(.splendor-mobile, .splendor-mobile-lobby, .avalon-mobile, .mg-board-wrap)
+  .tt-site:has(
+      .splendor-mobile,
+      .splendor-mobile-lobby,
+      .avalon-mobile,
+      .mg-board-wrap
+    )
     .tt-room-header
     h1 {
     margin: 0;
     font-size: 1rem;
   }
 
-  .tt-site:has(.splendor-mobile, .splendor-mobile-lobby, .avalon-mobile, .mg-board-wrap)
+  .tt-site:has(
+      .splendor-mobile,
+      .splendor-mobile-lobby,
+      .avalon-mobile,
+      .mg-board-wrap
+    )
     .tt-room-header
     p {
     display: none;
   }
 
-  .tt-site:has(.splendor-mobile, .splendor-mobile-lobby, .avalon-mobile, .mg-board-wrap)
+  .tt-site:has(
+      .splendor-mobile,
+      .splendor-mobile-lobby,
+      .avalon-mobile,
+      .mg-board-wrap
+    )
     .tt-back {
     font-size: 0.75rem;
     white-space: nowrap;
   }
 
-  .tt-site:has(.splendor-mobile, .splendor-mobile-lobby, .avalon-mobile, .mg-board-wrap)
+  .tt-site:has(
+      .splendor-mobile,
+      .splendor-mobile-lobby,
+      .avalon-mobile,
+      .mg-board-wrap
+    )
     .tt-room-header
     .tt-button {
     min-height: 2.15rem;
@@ -528,7 +564,12 @@ a {
     white-space: nowrap;
   }
 
-  .tt-site:has(.splendor-mobile, .splendor-mobile-lobby, .avalon-mobile, .mg-board-wrap)
+  .tt-site:has(
+      .splendor-mobile,
+      .splendor-mobile-lobby,
+      .avalon-mobile,
+      .mg-board-wrap
+    )
     .tt-invite-popover {
     position: absolute;
     z-index: 45;
@@ -569,7 +610,8 @@ a {
     border-radius: 8px;
     background:
       linear-gradient(90deg, #06271a 8%, #06271a29 92%),
-      #143a35 url('./splendor-cover.jpg') 72% 49% / cover no-repeat;
+      #143a35 url('./games/splendor/assets/original-art/titleImage.jpg') 50%
+        49% / cover no-repeat;
     color: #fff8df;
   }
 
@@ -812,7 +854,6 @@ a {
   cursor: pointer;
 }
 
-
 /* ==========================================================================
    重构版现代双栏游戏厅工作台 (Hero + 分类搜索 + 左侧游戏库 + 右侧 Sticky 开房面板)
    ========================================================================== */
@@ -962,7 +1003,10 @@ a {
   border-radius: 1rem;
   border: 2px solid #e5e0d5;
   background: #fffdf9;
-  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+  transition:
+    transform 0.16s ease,
+    box-shadow 0.16s ease,
+    border-color 0.16s ease;
 }
 
 .tt-workbench .tt-game:hover:not(:disabled) {
@@ -973,7 +1017,9 @@ a {
 
 .tt-workbench .tt-game.is-selected {
   border-color: #226753;
-  box-shadow: 0 0 0 3px rgba(34, 103, 83, 0.15), 0 12px 24px rgba(34, 103, 83, 0.12);
+  box-shadow:
+    0 0 0 3px rgba(34, 103, 83, 0.15),
+    0 12px 24px rgba(34, 103, 83, 0.12);
 }
 
 .tt-workbench .tt-game-art {
@@ -1158,7 +1204,9 @@ a {
   font-size: 0.82rem;
   font-weight: 700;
   white-space: nowrap;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
 }
 
 .tt-random-name-btn:hover {
@@ -1326,7 +1374,9 @@ a {
   letter-spacing: 0.06em;
   padding: 0.25rem 0.55rem 0.25rem 0.25rem;
   border-radius: 10px;
-  transition: background-color 0.16s ease, transform 0.16s ease;
+  transition:
+    background-color 0.16s ease,
+    transform 0.16s ease;
 }
 
 .tt-brand:hover {
@@ -1397,7 +1447,9 @@ a {
   color: #cbd5e1;
   font-size: 0.78rem;
   cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
 }
 
 .tt-header-room-code:hover {

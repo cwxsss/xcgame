@@ -1,0 +1,90 @@
+/* 中国象棋 */
+.xq-board-shell {
+  width: min(94vw, 480px);
+  margin: 0 auto;
+  padding: 10px;
+  border-radius: 14px;
+  background: linear-gradient(155deg, #e5be82, #c4904d);
+  border: 2px solid #714517;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+}
+
+.xq-river-label {
+  display: flex;
+  justify-content: space-around;
+  font-weight: 900;
+  font-size: 14px;
+  color: #4a2a0b;
+  letter-spacing: 0.3em;
+  margin-bottom: 6px;
+}
+
+.xq-board {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  grid-template-rows: repeat(10, 1fr);
+  gap: 2px;
+  background: rgba(90, 50, 14, 0.25);
+  padding: 4px;
+  border-radius: 8px;
+}
+
+.xq-cell {
+  aspect-ratio: 1;
+  border: 1px solid rgba(90, 50, 14, 0.35);
+  background: rgba(246, 219, 174, 0.72);
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.xq-cell:disabled {
+  cursor: default;
+}
+
+.xq-cell.is-last {
+  background: rgba(253, 224, 71, 0.45);
+}
+
+.xq-cell.is-selected {
+  background: rgba(56, 189, 248, 0.45);
+}
+
+.xq-piece {
+  width: 86%;
+  height: 86%;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(14px, 3.6vw, 20px);
+  font-weight: 900;
+  background: radial-gradient(circle at 35% 30%, #fffaf0, #e6cfa7);
+  border: 2px solid #854d0e;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35);
+}
+
+.xq-piece.is-red {
+  color: #b91c1c;
+  border-color: #b91c1c;
+}
+
+.xq-piece.is-black {
+  color: #0f172a;
+  border-color: #1e293b;
+}
+
+.xq-piece.is-selected {
+  transform: scale(1.08);
+  box-shadow: 0 0 0 2px #38bdf8;
+}
+
+.xq-target-dot {
+  width: 30%;
+  height: 30%;
+  border-radius: 50%;
+  background: #0284c7;
+  box-shadow: 0 0 6px rgba(2, 132, 199, 0.8);
+}

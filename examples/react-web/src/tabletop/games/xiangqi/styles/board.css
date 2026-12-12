@@ -1,0 +1,201 @@
+/* ==========================================================================
+   中国象棋 SVG 棋盘与双人计时 HUD
+   ========================================================================== */
+.xq-arena {
+  max-width: 560px;
+}
+
+.xq-lobby-time-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(228, 184, 91, 0.3);
+}
+
+.xq-lobby-time-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #fde68a;
+}
+
+.xq-time-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.xq-time-pills button {
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(15, 23, 42, 0.55);
+  color: #e2e8f0;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.xq-time-pills button.is-active {
+  background: linear-gradient(180deg, #f59e0b, #d97706);
+  border-color: #fbbf24;
+  color: #231400;
+  font-weight: 800;
+}
+
+.xq-time-pills button:disabled {
+  opacity: 0.72;
+  cursor: default;
+}
+
+.xq-sound-btn {
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fde68a;
+  padding: 2px 8px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.xq-player-hud {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: #132a24;
+  border: 1.5px solid rgba(228, 184, 91, 0.28);
+  color: #f8fafc;
+}
+
+.xq-player-hud.is-turn {
+  border-color: #fbbf24;
+  box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.24);
+}
+
+.xq-player-hud.is-danger {
+  border-color: #ef4444;
+  box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.28);
+}
+
+.xq-hud-left {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.xq-side-badge {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 900;
+  flex-shrink: 0;
+}
+
+.xq-side-badge.is-red {
+  background: #dc2626;
+  color: #ffffff;
+  border: 1.5px solid #fca5a5;
+}
+
+.xq-side-badge.is-black {
+  background: #0f172a;
+  color: #f8fafc;
+  border: 1.5px solid #64748b;
+}
+
+.xq-hud-name-col {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.xq-hud-name-col strong {
+  font-size: 13.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.xq-captured-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+
+.xq-captured-chip {
+  font-size: 10.5px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fde68a;
+}
+
+.xq-hud-clocks {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.xq-clock-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.28);
+  min-width: 58px;
+}
+
+.xq-clock-item small {
+  font-size: 9.5px;
+  color: rgba(226, 232, 240, 0.72);
+}
+
+.xq-clock-item b {
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+  color: #fde68a;
+}
+
+.xq-clock-item.is-urgent b {
+  color: #fca5a5;
+}
+
+.xq-svg-shell {
+  width: 100%;
+  max-width: 540px;
+  margin: 0 auto;
+  border-radius: 16px;
+  box-shadow: 0 14px 32px rgba(15, 23, 42, 0.36);
+}
+
+.xq-svg-board {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 16px;
+  touch-action: manipulation;
+}
+
+.xq-node.is-clickable {
+  cursor: pointer;
+}
+
+.xq-footer-actions {
+  justify-content: center;
+}

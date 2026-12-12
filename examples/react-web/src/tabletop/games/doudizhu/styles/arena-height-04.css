@@ -1,0 +1,22 @@
+@media (max-width: 680px), (max-height: 540px) {
+  .ddz-side-desk,
+  .ddz-my-desk {
+    height: 56px;
+    min-height: 56px;
+  }
+
+  .ddz-center-stage {
+    height: 102px;
+    min-height: 102px;
+  }
+
+  .ddz-action-slot {
+    height: 56px;
+    min-height: 56px;
+  }
+
+  .ddz-hand-fan {
+    height: 90px;
+    min-height: 90px;
+  }
+}

@@ -1,0 +1,65 @@
+/* ============================================================================
+ * 全游戏手机端自适应专项优化 (<= 620px / <= 400px 竖屏 & 矮屏横屏)
+ * ============================================================================ */
+@media (max-width: 620px) {
+  /* 海浪求生：紧凑航程与2列补给背包 */
+  .mg-board-wrap.lb-arena {
+    padding: 10px;
+    gap: 8px;
+  }
+
+  .lb-top-bar {
+    padding: 7px 10px;
+    gap: 6px;
+  }
+
+  .lb-voyage-gauge {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .lb-arena .lb-players-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+
+  .lb-arena .lb-player-card {
+    padding: 9px 8px;
+    gap: 6px;
+  }
+
+  .lb-player-title {
+    font-size: 12.5px;
+  }
+
+  .lb-action-slot {
+    height: auto;
+    min-height: 50px;
+    padding: 7px 10px;
+  }
+
+  .lb-action-btns {
+    width: 100%;
+    gap: 8px;
+  }
+
+  .lb-action-btns .mg-btn {
+    flex: 1;
+  }
+
+  .lb-arena .lb-supply-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+
+  .lb-arena .lb-supply-item {
+    min-width: 0;
+    width: 100%;
+    padding: 7px 9px;
+  }
+
+  .lb-supply-empty {
+    grid-column: 1 / -1;
+  }
+}

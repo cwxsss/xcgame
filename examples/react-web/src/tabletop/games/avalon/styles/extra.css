@@ -1,0 +1,69 @@
+.avalon-history > .avalon-round {
+  display: block;
+}
+
+.avalon-round summary {
+  cursor: pointer;
+  font-weight: 650;
+  padding-block: 0.4rem;
+}
+
+.avalon-ballot {
+  background: #f7f9fc;
+  border-radius: 0.65rem;
+  margin: 0.5rem 0;
+  padding: 0.65rem;
+}
+
+.avalon-ballot h3 {
+  font-size: 0.95rem;
+}
+
+.avalon-ballot p {
+  overflow-wrap: anywhere;
+}
+.avalon-timer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+  margin-bottom: 1rem;
+}
+
+.avalon-clock {
+  display: inline-block;
+  margin-inline-end: 0.75rem;
+  font-size: 1.7rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.avalon-timer label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.avalon-timer input {
+  width: 6rem;
+  padding: 0.4rem;
+}
+.avalon-seat-avatar {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin: 0 0.35rem 0.5rem 0;
+  border-radius: 50%;
+  background: #eef3ff;
+  font-size: 0.8rem;
+  vertical-align: middle;
+}
+.avalon-timeout-badges {
+  margin-top: 0.2rem;
+  font-size: 0.58rem;
+  line-height: 1;
+  white-space: nowrap;
+}
