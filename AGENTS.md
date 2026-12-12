@@ -92,3 +92,12 @@ Rollup produces four output groups from one config:
 - **`*.tgz` is gitignored** because `scripts/integration.js` runs `npm pack` and leaves the tarball in the root. Don't commit it.
 - **Coverage is collected only with the flag.** `pnpm test` (no flag) does not produce coverage; use `pnpm run test:coverage` if a hook or CI expects `coverage/lcov.info`.
 - **The `pretest` hook runs lint**, so a lint error makes `pnpm test` fail before any test runs. Use `pnpm exec jest …` to skip lint when iterating on a single test.
+
+## 小褚游戏厅全局强制规则 · 固定牌桌
+
+适用于所有现有和新增游戏，包括独立入口的阿瓦隆、宝石商人、棋类、麻将及全部纸牌游戏。手机端、桌面端、观战和 AI 对局同样执行。
+
+- 同一视口下，任何游戏操作都不得使桌面主体上下移动、忽高忽低、整体缩放或触发页面自动滚动。桌面、座位、手牌基线和操作栏的位置必须稳定。仅在用户主动改变视口、横竖屏切换或进入另一页面时重新布局。
+- 从开局起按区域预留状态、手牌、牌型说明和按钮所需空间。等待、操作、过牌、计时、断线、错误和亮牌切换时不得增删占位。长内容在区域内滚动或用可收起的浮层展示，不能挤压桌面或遮挡必要操作。
+- 动画仅作用于被操作的牌、筹码或局部提示。禁止对整个桌面做位移或缩放。弹窗、记录、语音、投票和结算不得参与桌面主体的高度计算。
+- 合并前至少验证 320×680、390×844、1280×844 三种视口，覆盖轮次切换、按钮换行、最长提示、最后一张翻开、全部玩家亮牌和结算。对比操作前后主体的 getBoundingClientRect() 顶部和高度以及页面 scrollY，目标变化为零，允许最多 1 CSS 像素的取整误差。发现跳动必须修复，禁止用裁切关键信息或禁用操作来通过验收。

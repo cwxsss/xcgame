@@ -65,5 +65,11 @@ test('提示轮换合法的压牌方案，没牌可压时可直接不出', () =>
   expect(hint(second)).toEqual(first);
   G.lastPlay.high = 10;
   expect(hint()).toBeUndefined();
-  expect(actions().some((a) => a.name === 'passTurn')).toBe(true);
+  expect(actions().map((a) => a.name)).toEqual(['passTurn']);
+  G.players[0].hand.push(...c(3, 4));
+  expect(actions().map((a) => a.name)).toEqual([
+    'playCards',
+    'passTurn',
+    'hint',
+  ]);
 });

@@ -218,7 +218,16 @@ function Row({ cards, marked }) {
   );
 }
 
+const hintKey = 'xcgame.colorcards.playable';
+function readHints() {
+  try {
+    return localStorage.getItem(hintKey) !== 'off';
+  } catch {
+    return true;
+  }
+}
 function CardTable({
+  showHints,
   engine,
   game,
   G,
@@ -270,7 +279,33 @@ function CardTable({
   const dealer = G.banker ?? G.dealer;
   const others = seatsAround(players, me);
   const draw = actions.find((a) => a.name === 'drawCard');
-  const reveal = game === 'zjh' || game === 'niuniu';
+  const reveal = ['zjh', 'niuniu', 'holdem'].includes(game);
+  const passOnly =
+    game === 'paodekuai' &&
+    actions.length === 1 &&
+    actions[0].name === 'passTurn';
+  const [pending, setPending] = useState(null);
+  const [collapsed, setCollapsed] = useState(false);
+  // 手牌、筹码与轮次以服务端为准，等待期间不允许重复提交。
+  const waiting =
+    pending &&
+    me?.active &&
+    !over &&
+    pending.deadline === G.cardDeadline &&
+    pending.log === log.length &&
+    pending.stage === G.stage;
+  React.useEffect(() => {
+    if (!waiting) {
+      setPending(null);
+      return;
+    }
+    const timer = setTimeout(() => {
+      setPending(null);
+      setError('尚未收到确认，请检查连接和当前轮次');
+    }, 6000);
+    return () => clearTimeout(timer);
+  }, [waiting, pending]);
+
   const seat = (p, index) => (
     <article
       key={p.id}
@@ -308,7 +343,7 @@ function CardTable({
     setRaise('');
     setError('');
   }, [me?.active, G.series?.round]);
-  const selectable = many && me?.active && !over && isConnected;
+  const selectable = !passOnly && many && me?.active && !over && isConnected;
   const choose = (id) => {
     setError('');
     setPicked((prev) =>
@@ -320,6 +355,7 @@ function CardTable({
     );
   };
   function act(a) {
+    if (waiting) return;
     if (a.suggest) {
       setPicked(a.suggest);
       setError('');
@@ -351,9 +387,17 @@ function CardTable({
       params.push(picked);
     }
     if (a.name === 'decide') play('select');
+    if (game === 'holdem') {
+      setPending({
+        deadline: G.cardDeadline,
+        log: log.length,
+        stage: G.stage,
+        label: a.label,
+      });
+    }
+    moves[a.name](...params);
     if (a.name === 'act' && ['check', 'fold'].includes(params[0]))
       play(params[0]);
-    moves[a.name](...params);
     setPicked([]);
     setError('');
   }
@@ -389,7 +433,19 @@ function CardTable({
         </details>
       </header>
       {over && (
-        <div className="cr-podium" key={realCtx.gameover ? 'final' : 'hand'}>
+        <div
+          className="cr-podium"
+          data-collapsed={collapsed}
+          key={realCtx.gameover ? 'final' : 'hand'}
+        >
+          <button
+            type="button"
+            className="cr-toggle-result"
+            aria-expanded={!collapsed}
+            onClick={() => setCollapsed(!collapsed)}
+          >
+            {collapsed ? '查看结算' : '收起结算'}
+          </button>
           <SharedResultBanner
             ctx={realCtx}
             {...{ onRematch, rematchBusy, rematchError }}
@@ -473,11 +529,7 @@ function CardTable({
           )}
           {!over && (
             <div className="cr-hint" role="status">
-              {game === 'paodekuai' &&
-              me?.active &&
-              !actions.some((a) => a.name === 'hint')
-                ? '没有能压过上一手的牌，请选择不出'
-                : hint}
+              {passOnly ? '没有能压过上一手的牌，请选择不出' : hint}
             </div>
           )}
           {over && (
@@ -563,9 +615,18 @@ function CardTable({
                     }}
                     type="button"
                     aria-pressed={picked.includes(card.id)}
+                    data-playable={!card.disabled}
+                    aria-label={
+                      card.color +
+                      card.label +
+                      (showHints && !card.disabled ? '，可出' : '')
+                    }
                     className={
-                      (card.disabled ? 'cr-dim ' : '') +
-                      (card.fresh ? 'cr-fresh' : '')
+                      showHints
+                        ? card.disabled
+                          ? 'cr-dim'
+                          : 'cr-playable'
+                        : ''
                     }
                     onClick={() => choose(card.id)}
                   >
@@ -577,11 +638,20 @@ function CardTable({
               )}
             </div>
           )}
-          {!reveal && me.detail && <em>{me.detail}</em>}
-          {error && <p role="alert">{error}</p>}
+          {game === 'paigow' && <em>{me.detail}</em>}
+          {error && (
+            <p className="cr-error" role="alert">
+              {error}
+            </p>
+          )}
           {!over && (
-            <div className="cr-actions">
-              {picked.length > 0 && game === 'paodekuai' && (
+            <div className="cr-actions" aria-busy={!!waiting}>
+              {waiting && (
+                <span className="cr-confirm" role="status">
+                  {pending.label} · 等待确认
+                </span>
+              )}
+              {!passOnly && picked.length > 0 && game === 'paodekuai' && (
                 <button
                   type="button"
                   onClick={() => {
@@ -600,7 +670,7 @@ function CardTable({
                     data-color={a.color}
                     data-move={a.name}
                     className={a.primary ? 'cr-primary' : ''}
-                    disabled={!isConnected}
+                    disabled={!isConnected || !!waiting}
                     onClick={() => act(a)}
                   >
                     {a.label}
@@ -609,6 +679,7 @@ function CardTable({
                   {a.min != null && (
                     <input
                       type="number"
+                      disabled={!!waiting}
                       inputMode="numeric"
                       min={a.min}
                       max={a.max}
@@ -632,6 +703,7 @@ function room(game, engine) {
   const meta = cardCatalog[game];
   return function Room(props) {
     const { G, moves, playerID, isConnected } = props;
+    const [showHints, setShowHints] = useState(readHints);
     if (game === 'niuniu' && !G.bankerV2) return <NiuNiuBoard {...props} />;
     if (!G.started)
       return (
@@ -642,6 +714,25 @@ function room(game, engine) {
           subtitle="好友对战 · 虚拟积分"
         >
           <div className="cr-intro">{meta.description}</div>
+          {game === 'colorcards' && (
+            <label className="cr-hint-switch">
+              <input
+                type="checkbox"
+                role="switch"
+                checked={showHints}
+                onChange={(e) => {
+                  const enabled = e.target.checked;
+                  setShowHints(enabled);
+                  try {
+                    localStorage.setItem(hintKey, enabled ? 'on' : 'off');
+                  } catch {
+                    /* 当前房间仍可切换 */
+                  }
+                }}
+              />
+              轮到我时高亮可出的牌
+            </label>
+          )}
           <CardSettings {...{ game, G, isConnected, playerID, moves }} />
           {G.bankerV2 && (
             <div className="cr-base">
@@ -664,7 +755,13 @@ function room(game, engine) {
         </SharedGameLobby>
       );
     return (
-      <CardTable key={G.series?.round} {...props} game={game} engine={engine} />
+      <CardTable
+        showHints={showHints}
+        key={G.series?.round}
+        {...props}
+        game={game}
+        engine={engine}
+      />
     );
   };
 }

@@ -39,6 +39,7 @@ import './lobby.css';
 import './tabletop.css';
 import './mini-games.css';
 import './shared/card-room.css';
+import './shared/styles/stable-games.css';
 
 const games = {
   splendor: {

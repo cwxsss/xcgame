@@ -36,7 +36,7 @@ export const cardCatalog = {
     art: ['3♠', '4♥', '5♣'],
   },
   colorcards: {
-    title: '彩色牌',
+    title: 'UNO(彩色牌)',
     symbol: '↻',
     description: '跟颜色或数字出牌，巧用跳过、反转和换色，先出完手牌获胜。',
     art: ['7', '↻', '+2'],

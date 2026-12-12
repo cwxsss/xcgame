@@ -451,7 +451,7 @@
   background: #081513;
   color: #fff;
 }
-body .tt-site .tt-main:has(.cr-table) {
+body .tt-site:has(.tt-site-header.is-in-room) .tt-main:has(.cr-table) {
   padding: 0 0 env(safe-area-inset-bottom);
   max-width: none;
   width: 100%;
@@ -545,7 +545,7 @@ body .tt-site .tt-main:has(.cr-table) {
 }
 .cr-seats article {
   position: absolute;
-  transform: translate(-50%, -50%);
+  transform: translate(-50%, -49px);
   width: min(17cqw, 130px);
   display: grid;
   justify-items: center;
@@ -986,6 +986,7 @@ body .tt-site .tt-main:has(.cr-table) {
     margin: 5px 0;
   }
   .cr-seats article {
+    transform: translate(-50%, -37px);
     font-size: 11px;
     width: 19.5cqw;
   }
@@ -1161,4 +1162,260 @@ body .tt-site .tt-main:has(.cr-table) {
 .cr-table .cr-actions [data-move='resign'] {
   color: #f4c1b4;
   background: transparent;
+}
+
+/* 对局固定为标题、桌面、记录、手牌四行。行高仅随视口和游戏变化。 */
+.cr-table {
+  --tray: 280px;
+  --arena: 390px;
+  --chrome: 84px;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 42px minmax(var(--arena), 1fr) 26px var(--tray);
+  height: max(
+    calc(100svh - var(--chrome) - env(safe-area-inset-bottom)),
+    calc(var(--tray) + var(--arena) + 86px)
+  );
+  min-height: 0;
+  overflow-anchor: none;
+}
+.cr-table[data-game='paodekuai'] {
+  --tray: 235px;
+}
+.cr-table:not(:has(.cr-me)) {
+  --tray: 0px;
+}
+.cr-table header {
+  flex-wrap: nowrap;
+  min-width: 0;
+  white-space: nowrap;
+}
+.cr-table header > span {
+  min-width: 0;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.cr-table .cr-seats {
+  min-height: 0;
+}
+.cr-table .cr-me {
+  align-content: start;
+  position: relative;
+}
+.cr-table .cr-line {
+  height: 42px;
+  box-sizing: border-box;
+  white-space: nowrap;
+}
+.cr-table .cr-line > span:not(.cr-avatar) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cr-table .cr-notes {
+  display: flex;
+  min-width: 0;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+}
+.cr-notes > * {
+  min-width: 0;
+}
+.cr-notes summary,
+.cr-notes small {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.cr-notes .cr-log ol {
+  position: absolute;
+  left: 50%;
+  bottom: 95%;
+  transform: translateX(-50%);
+  z-index: 4;
+  box-shadow: 0 5px 25px #0009;
+}
+.cr-table .cr-podium {
+  position: absolute;
+  z-index: 4;
+  top: 48px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(94%, 540px);
+  box-sizing: border-box;
+  padding: 8px;
+  background: #0b201ef7;
+  border: 1px solid var(--rim);
+  border-radius: 15px;
+  max-height: 58svh;
+  overflow: auto;
+}
+.cr-table .cr-podium[data-collapsed='true'] {
+  width: auto;
+  padding: 2px;
+}
+.cr-podium[data-collapsed='true'] > :not(.cr-toggle-result) {
+  display: none;
+}
+.cr-toggle-result {
+  display: block;
+  margin: 0 auto;
+  padding: 6px 14px;
+  background: none;
+  border: 0;
+  color: #ffe29d;
+  cursor: pointer;
+}
+.cr-table .cr-error,
+.cr-confirm {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #182c28f7;
+  color: #ffda91;
+  border-radius: 12px;
+  padding: 6px 12px;
+  width: max-content;
+  max-width: 95%;
+  z-index: 3;
+  pointer-events: none;
+}
+.cr-actions {
+  position: relative;
+}
+.cr-actions button {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.cr-actions button:active {
+  filter: brightness(1.35);
+  box-shadow: inset 0 0 0 2px #ffdc89;
+}
+.cr-table .cr-actions[aria-busy='true'] button {
+  cursor: progress;
+}
+.cr-table[data-game='paigow'] .cr-me > em {
+  height: 19px;
+}
+.cr-hint-switch {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+  min-height: 42px;
+  font-size: 14px;
+}
+.cr-hint-switch input {
+  appearance: none;
+  width: 42px;
+  height: 24px;
+  padding: 3px;
+  border-radius: 16px;
+  background: #758182;
+  cursor: pointer;
+  border: 0;
+}
+.cr-hint-switch input:checked {
+  background: #16865f;
+}
+.cr-hint-switch input:before {
+  display: block;
+  content: '';
+  border-radius: 50%;
+  background: white;
+  width: 18px;
+  height: 18px;
+}
+.cr-hint-switch input:checked:before {
+  transform: translateX(18px);
+}
+.cr-table[data-game='colorcards'] .cr-fan {
+  height: 145px;
+  box-sizing: border-box;
+}
+.cr-fan .cr-playable:not([aria-pressed='true']) .cr-face {
+  outline: 2px solid #ffdf7d;
+  box-shadow: 0 0 12px #ffc642b0;
+}
+.cr-fan .cr-playable:after {
+  content: '✓';
+  position: absolute;
+  bottom: 4%;
+  left: 8%;
+  border-radius: 50%;
+  background: #ffdf7d;
+  color: #25321c;
+  font: bold 12px/16px system-ui;
+  width: 16px;
+}
+.cr-fan .cr-playable[aria-pressed='true']:after {
+  background: #fff;
+}
+@media (max-width: 900px) {
+  .cr-table {
+    --arena: 335px;
+    --tray: 268px;
+  }
+  .cr-table[data-game='zjh'] {
+    --tray: 310px;
+  }
+}
+@media (max-width: 680px) {
+  .cr-table {
+    --chrome: 62px;
+    --arena: 300px;
+    --tray: 235px;
+  }
+  .cr-table[data-game='zjh'] {
+    --tray: 274px;
+  }
+  .cr-table[data-game='paodekuai'] {
+    --tray: 190px;
+  }
+  .cr-table[data-game='colorcards'] {
+    --tray: 216px;
+  }
+  .cr-table[data-game='colorcards'] .cr-fan {
+    height: 120px;
+  }
+  .cr-table .cr-line {
+    height: 34px;
+  }
+  .cr-table header {
+    padding-bottom: 0;
+  }
+  .cr-table[data-game='colorcards'] header > span {
+    display: none;
+  }
+  .cr-table .cr-actions {
+    gap: 4px;
+  }
+  .cr-table .cr-actions button {
+    padding-inline: 7px;
+    min-width: 44px;
+  }
+  .cr-table .cr-actions input {
+    width: 50px;
+  }
+  .cr-table[data-game='zjh'] .cr-actions button {
+    min-height: 34px;
+    font-size: 12px;
+    padding: 4px 6px;
+  }
+}
+@media (max-width: 680px) and (max-height: 740px) {
+  .cr-table {
+    --tray: 216px;
+    --arena: 270px;
+  }
+  .cr-table[data-game='zjh'] {
+    --tray: 260px;
+  }
+  .cr-table[data-game='paigow'] {
+    --tray: 248px;
+  }
 }

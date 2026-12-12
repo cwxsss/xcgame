@@ -13,7 +13,7 @@ import { bodyParser } from '@koa/bodyparser';
 import { INVALID_MOVE } from 'boardgame.io/core';
 import { createMatch } from 'boardgame.io/internal';
 import { Master } from 'boardgame.io/master';
-import { Origins, Server, SocketIO } from 'boardgame.io/server';
+import { FlatFile, Origins, Server, SocketIO } from 'boardgame.io/server';
 import { Avalon } from './src/tabletop/games/avalon/avalon';
 import { chooseAvalonBotMove } from './src/tabletop/games/avalon/avalon-bots';
 import { Splendor } from './src/tabletop/games/splendor/splendor';
@@ -255,7 +255,8 @@ function nextDeadline(gameName, G) {
   );
 }
 
-function scheduleRoom(gameName, matchID, delay = 400) {
+const botDelay = (gameName) => (gameName === 'holdem' ? 180 : 400);
+function scheduleRoom(gameName, matchID, delay = botDelay(gameName)) {
   const due = Date.now() + delay;
   const previous = roomTimers.get(matchID);
   if (previous?.due <= due) return;
@@ -305,7 +306,7 @@ function scheduleRoom(gameName, matchID, delay = 400) {
                 }
               : state,
           )
-            ? 400
+            ? botDelay(gameName)
             : Infinity,
         );
         if (Number.isFinite(delay))
@@ -427,6 +428,11 @@ function generateRoomID() {
 }
 
 const server = Server({
+  // 房间队列和 FlatFile.chainRequest 已串行化同一房间及同一文件的写入。
+  // 每次直接等待写盘，避免 node-persist 默认的每秒批处理挡住下一步。
+  db: process.env.FLATFILE_DIR
+    ? new FlatFile({ dir: process.env.FLATFILE_DIR, writeQueue: false })
+    : undefined,
   games,
   uuid: generateRoomID,
   transport: new TabletopTransport({ notifyInvalidSeat: true }),

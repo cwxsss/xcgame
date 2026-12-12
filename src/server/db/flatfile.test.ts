@@ -9,16 +9,26 @@
 import { FlatFile } from './flatfile';
 import type { State, Server, LogEntry } from '../../types';
 
-describe('FlatFile', () => {
+describe.each([true, false])('FlatFile writeQueue=%s', (writeQueue) => {
   let db: FlatFile;
 
   beforeAll(async () => {
-    db = new FlatFile({ dir: './tmp', logging: false });
+    db = new FlatFile({ dir: './tmp', logging: false, writeQueue });
     await db.connect();
   });
 
   afterEach(async () => {
     await db.clear();
+  });
+
+  test('immediate persistence still orders writes and reads to the same key', async () => {
+    const writes = [1, 2, 3].map((_stateID) =>
+      db.setState('ordered', { _stateID } as State),
+    );
+    const read = db.fetch('ordered', { state: true });
+    await Promise.all(writes);
+    const { state } = await read;
+    expect(state?._stateID).toBe(3);
   });
 
   test('basic', async () => {

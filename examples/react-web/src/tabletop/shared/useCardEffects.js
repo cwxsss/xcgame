@@ -36,6 +36,7 @@ function tableState(model, ctx, game) {
   return {
     phase: model?.phase ?? '',
     pot: Number(model?.pot ?? 0),
+    boardCount: board.length,
     board: board.map(cardSignature).join('|'),
     hands: players
       .map((player) =>
@@ -144,16 +145,21 @@ function animateCards(table, activeAnimations, flip = false) {
   });
 }
 
-function animateBoard(table, activeAnimations) {
+function animateBoard(table, activeAnimations, previousCount) {
   const cards = table.querySelectorAll('.cr-center .cr-row .cr-face');
+  const fast = table.dataset.game === 'holdem';
   cards.forEach((card, index) => {
+    if (fast && (index < previousCount || card.classList.contains('cr-back')))
+      return;
     animate(
       card,
       [
         { opacity: 0.5, transform: 'rotateY(90deg) scale(.82)' },
         { opacity: 1, transform: 'rotateY(0) scale(1)' },
       ],
-      { delay: index * 80, duration: 400 },
+      fast
+        ? { delay: (index - previousCount) * 25, duration: 180 }
+        : { delay: index * 80, duration: 400 },
       activeAnimations,
     );
   });
@@ -165,9 +171,9 @@ function animateResult(table, winners, playerID, activeAnimations) {
   animate(
     table,
     [
-      { filter: 'brightness(1)', transform: 'scale(1)' },
-      { filter: 'brightness(1.22)', transform: 'scale(1.012)' },
-      { filter: 'brightness(1)', transform: 'scale(1)' },
+      { filter: 'brightness(1)' },
+      { filter: 'brightness(1.22)' },
+      { filter: 'brightness(1)' },
     ],
     { duration: 720, easing: 'ease-out' },
     activeAnimations,
@@ -246,7 +252,9 @@ function animateChips(table, delta, activeAnimations, actor) {
           opacity: 0,
         },
       ],
-      { duration: 560, delay: index * 45 },
+      table.dataset.game === 'holdem'
+        ? { duration: 160, delay: index * 12 }
+        : { duration: 560, delay: index * 45 },
       activeAnimations,
     );
   }
@@ -340,7 +348,7 @@ export function useCardEffects(ref, game, G, ctx, model, playerID) {
     }
     if (game === 'colorcards' && handChanged && !boardChanged) play('deal');
     if (boardChanged) {
-      animateBoard(table, activeAnimations.current);
+      animateBoard(table, activeAnimations.current, previous.boardCount);
       play('flip');
     }
     if (potChanged && current.pot > previous.pot) {

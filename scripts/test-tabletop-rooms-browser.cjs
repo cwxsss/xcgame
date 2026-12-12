@@ -203,13 +203,42 @@ async function main() {
           await page.screenshot({
             path: path.join(process.env.TABLETOP_SCREEN_DIR, game + '.png'),
           });
+        const layout = () =>
+          page.evaluate(() =>
+            ['.cr-seats', '.cr-hand'].map((sel) => {
+              const box = document.querySelector(sel)?.getBoundingClientRect();
+              return sel === '.cr-seats'
+                ? [box.top, box.height, window.scrollY]
+                : box?.top;
+            }),
+          );
+        const [table] = await layout();
+        let flipChecked = false;
         for (let step = 0; step < 180; step++) {
           const over = page.locator('.mg-result-banner');
           await page
             .locator('.cr-me.cr-active,.mg-result-banner')
             .first()
             .waitFor({ timeout: 16_000 });
+          const [currentTable] = await layout();
+          assert.deepEqual(currentTable, table, game + ' table moved');
           if (await over.count()) break;
+          if (
+            !flipChecked &&
+            (await page.locator('.rh-card.is-open').count())
+          ) {
+            const before = await layout();
+            await page.getByText('逐张展开', { exact: true }).click();
+            while (await page.locator('.rh-next').count())
+              await page.locator('.rh-next').click();
+            assert.deepEqual(
+              await layout(),
+              before,
+              game + ' shifted on reveal',
+            );
+            await page.getByText('直接翻开', { exact: true }).click();
+            flipChecked = true;
+          }
           const last = await page.locator('.cr-me').textContent();
           const click = async (sel) =>
             page.locator(sel).first().click({ timeout: 3000 });
@@ -217,9 +246,16 @@ async function main() {
             if (await page.locator('[data-move=hint]').count()) {
               await click('[data-move=hint]');
               await click('[data-move=playCards]');
-            } else await click('[data-move=passTurn]');
+            } else {
+              assert.equal(await page.locator('.cr-actions button').count(), 1);
+              await click('[data-move=passTurn]');
+            }
           } else if (game === 'colorcards') {
-            const legal = '.cr-hand button:not(.cr-dim)';
+            const legal = '.cr-hand button[data-playable=true]';
+            assert.equal(
+              await page.locator(legal).count(),
+              await page.locator('.cr-playable').count(),
+            );
             if (await page.locator(legal).count()) {
               await click(legal);
               await click('[data-move=playCard]');
@@ -232,7 +268,8 @@ async function main() {
           } else await click('.cr-actions .cr-primary');
           await page.waitForFunction(
             (s) =>
-              document.querySelector('.cr-me').textContent !== s ||
+              (!document.querySelector('.cr-confirm') &&
+                document.querySelector('.cr-me').textContent !== s) ||
               !!document.querySelector('.mg-result-banner'),
             last,
             { timeout: 3500 },

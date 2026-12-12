@@ -41,6 +41,7 @@ export function RevealHand({
   useEffect(() => {
     setRevealed(over ? visible.length : 0);
     setScratch(visible.map(() => (over ? 1 : 0)));
+    drag.current = null;
   }, [over, visible.length]);
 
   useEffect(() => {
@@ -85,67 +86,80 @@ export function RevealHand({
     )
       return;
     event.currentTarget.setPointerCapture?.(event.pointerId);
+    event.currentTarget.classList.add('is-dragging');
     drag.current = {
       index,
       pointerId: event.pointerId,
+      width: event.currentTarget.offsetWidth || 1,
       startX: event.clientX,
       start: scratch[index] ?? 0,
     };
+    event.currentTarget.style.setProperty(
+      '--rh-progress',
+      String(scratch[index] ?? 0),
+    );
   };
 
   const moveScratch = (event) => {
     if (drag.current?.pointerId !== event.pointerId) return;
-    const { index, startX, start } = drag.current;
-    const width = event.currentTarget.getBoundingClientRect().width || 1;
+    const { width, startX, start } = drag.current;
     const next = Math.max(
       0,
       Math.min(1, start + (event.clientX - startX) / width),
     );
-    setScratch((current) =>
-      current.map((value, i) => (i === index ? Math.max(value, next) : value)),
-    );
+    drag.current.progress = next;
+    event.currentTarget.style.setProperty('--rh-progress', String(next));
   };
 
   const endScratch = (event) => {
     if (drag.current?.pointerId !== event.pointerId) return;
     const { index } = drag.current;
+    const progress = drag.current.progress ?? drag.current.start ?? 0;
+    const settled = event.type !== 'pointercancel' && progress >= 0.55 ? 1 : 0;
+    event.currentTarget.style.setProperty('--rh-progress', String(settled));
+    event.currentTarget.classList.remove('is-dragging');
     setScratch((current) =>
-      current.map((value, i) =>
-        i === index ? (value >= 0.55 ? 1 : 0) : value,
-      ),
+      current.map((value, i) => (i === index ? settled : value)),
     );
     drag.current = null;
   };
 
   return (
     <section className={`rh-root rh-${mode}`} aria-label="手牌翻牌方式">
-      {!over && (
-        <div className="rh-toolbar" role="group" aria-label="翻牌方式">
-          <span className="rh-label">看牌方式</span>
-          {MODES.map(([value, label]) => (
-            <button
-              key={value}
-              className={mode === value ? 'rh-choice is-active' : 'rh-choice'}
-              type="button"
-              aria-pressed={mode === value}
-              onClick={() => chooseMode(value)}
-            >
-              {label}
-            </button>
-          ))}
-          {visible.length > 0 && mode === 'sequence' && !allRevealed && (
-            <button type="button" className="rh-next" onClick={revealNext}>
-              翻开第 {revealed + 1} 张
-            </button>
-          )}
-          {visible.length > 0 && mode === 'scratch' && !allRevealed && (
-            <span className="rh-help">按住牌面向右搓开</span>
-          )}
-        </div>
-      )}
+      <div
+        className={`rh-toolbar${over ? ' is-hidden' : ''}`}
+        role="group"
+        aria-label="翻牌方式"
+        aria-hidden={over}
+      >
+        {MODES.map(([value, label]) => (
+          <button
+            key={value}
+            className={mode === value ? 'rh-choice is-active' : 'rh-choice'}
+            type="button"
+            aria-pressed={mode === value}
+            onClick={() => chooseMode(value)}
+          >
+            {label}
+          </button>
+        ))}
+        {visible.length > 0 && mode === 'sequence' && !allRevealed && (
+          <button type="button" className="rh-next" onClick={revealNext}>
+            翻第 {revealed + 1} 张
+          </button>
+        )}
+        {visible.length > 0 && mode === 'scratch' && !allRevealed && (
+          <span className="rh-help">向右搓开</span>
+        )}
+      </div>
       <div className="cr-hand rh-hand" role="list" aria-label="手牌">
         {cards.map((card, index) => {
-          if (!card || card.hidden) return <Face card={null} key={index} />;
+          if (!card || card.hidden)
+            return (
+              <span key={'back' + index} className="rh-card">
+                <Face card={null} />
+              </span>
+            );
           const amount =
             mode === 'fan' || over
               ? 1
@@ -157,11 +171,12 @@ export function RevealHand({
           const face = (
             <span
               aria-hidden={amount < 1}
-              className="rh-face"
+              className={`rh-face${!card || card.hidden ? ' is-hidden-card' : ''}`}
               style={
                 mode === 'scratch'
                   ? {
-                      clipPath: `inset(0 ${Math.round((1 - amount) * 100)}% 0 0)`,
+                      clipPath:
+                        'inset(0 calc((1 - var(--rh-progress, 0)) * 100%) 0 0)',
                     }
                   : undefined
               }
@@ -174,6 +189,9 @@ export function RevealHand({
               className={`rh-card ${amount >= 1 ? 'is-open' : ''} ${
                 mode === 'sequence' && index === revealed ? 'is-current' : ''
               }`}
+              style={
+                mode === 'scratch' ? { '--rh-progress': amount } : undefined
+              }
               key={card.id ?? index}
               role="listitem"
               onPointerDown={(event) => startScratch(index, event)}
@@ -186,7 +204,9 @@ export function RevealHand({
               {amount < 1 && (
                 <span
                   className="rh-cover"
-                  style={{ clipPath: `inset(0 0 0 ${amount * 100}%)` }}
+                  style={{
+                    clipPath: 'inset(0 0 0 calc(var(--rh-progress, 0) * 100%))',
+                  }}
                   aria-label="未翻开"
                 />
               )}
@@ -204,7 +224,9 @@ export function RevealHand({
           );
         })}
       </div>
-      {allRevealed && detail && <p className="rh-detail">{detail}</p>}
+      <p className="rh-detail" aria-live="polite">
+        {allRevealed && detail ? detail : '\u00a0'}
+      </p>
     </section>
   );
 }

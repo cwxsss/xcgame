@@ -13,6 +13,7 @@ interface InitOptions {
   dir: string;
   logging?: boolean;
   ttl?: boolean;
+  writeQueue?: boolean;
 }
 
 /**
@@ -30,12 +31,14 @@ export class FlatFile extends StorageAPI.Async {
   private dir: string;
   private logging?: boolean;
   private ttl?: boolean;
+  private writeQueue: boolean;
   private fileQueues: { [key: string]: Promise<any> };
 
-  constructor({ dir, logging, ttl }: InitOptions) {
+  constructor({ dir, logging, ttl, writeQueue = true }: InitOptions) {
     super();
     this.games = require('node-persist');
     this.dir = dir;
+    this.writeQueue = writeQueue;
     this.logging = logging || false;
     this.ttl = ttl || false;
     this.fileQueues = {};
@@ -71,6 +74,7 @@ export class FlatFile extends StorageAPI.Async {
       dir: this.dir,
       logging: this.logging,
       ttl: this.ttl,
+      writeQueue: this.writeQueue,
     });
     return;
   }

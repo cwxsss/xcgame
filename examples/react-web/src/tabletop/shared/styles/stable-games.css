@@ -1,0 +1,210 @@
+/*
+ * 固定旧牌桌的纵向骨架。
+ *
+ * 旧游戏的状态提示、结果横幅和操作按钮是按阶段挂载的。它们在阶段
+ * 切换时不能重新决定牌桌高度，否则翻牌、出牌、摸牌或结算会把棋盘
+ * 推上推下。横幅使用独立的浮层，操作区和手牌区也都有固定的
+ * 最小高度。新牌桌（.cr-table）不使用这套规则。
+ */
+.mg-board-wrap {
+  --stable-banner-height: 58px;
+  --stable-actions-height: 54px;
+  --stable-hand-height: 106px;
+  position: relative;
+  box-sizing: border-box;
+  overflow-anchor: none;
+}
+
+/* 结果横幅使用独立浮层，不把牌桌主体向下推。 */
+.mg-board-wrap > .mg-result-banner {
+  position: absolute;
+  z-index: 12;
+  inset: 4px 4px auto;
+  max-height: 40svh;
+  overflow: auto;
+  background: #1a3030;
+  min-height: var(--stable-banner-height);
+  box-sizing: border-box;
+  margin: 0;
+}
+
+/* 阶段按钮出现与消失时，桌面中心和手牌不改变位置。 */
+.ddz-action-slot,
+.gd-action-capsule,
+.nn-actions-row,
+.mj-claim-bar,
+.ll-action-slot,
+.boss-action-slot,
+.lb-action-slot,
+.gm-footer-slot,
+.xq-footer-slot,
+.rk-rack-actions {
+  min-height: var(--stable-actions-height);
+  box-sizing: border-box;
+  align-content: center;
+}
+
+.ddz-hand-area,
+.gd-hand-dock,
+.nn-my-hand-stage,
+.mj-my-hand-wrap,
+.ll-hand-dock,
+.boss-hand-section,
+.rk-rack {
+  min-height: var(--stable-hand-height);
+  box-sizing: border-box;
+}
+
+/* 动态提示保留一行，避免文字变长时把操作区挤开。 */
+.mg-board-wrap .mg-status-text,
+.mg-board-wrap .mg-hint-warn,
+.mg-board-wrap .ddz-stage-status,
+.mg-board-wrap .gd-hint,
+.mg-board-wrap .nn-hint,
+.mg-board-wrap .mj-hud-notice,
+.mg-board-wrap .ll-hint,
+.mg-board-wrap .lb-action-idle,
+.mg-board-wrap .boss-action-idle {
+  min-height: 1.35em;
+  line-height: 1.35;
+}
+
+@media (max-width: 680px) {
+  .mg-board-wrap {
+    --stable-banner-height: 48px;
+    --stable-actions-height: 50px;
+    --stable-hand-height: 88px;
+  }
+
+  .mg-board-wrap > .mg-result-banner {
+    padding: 8px 10px;
+    min-height: var(--stable-banner-height);
+  }
+
+  .mg-board-wrap .mg-result-icon {
+    font-size: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mg-board-wrap *,
+  .mg-board-wrap *::before,
+  .mg-board-wrap *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+.mg-board-wrap .mg-status-bar {
+  min-height: 48px;
+  box-sizing: border-box;
+}
+.mg-board-wrap .mg-status-text {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: auto;
+  scrollbar-width: none;
+}
+.mg-board-wrap
+  :is(
+    .ddz-action-slot,
+    .gd-action-capsule,
+    .gm-footer-slot,
+    .xq-footer-slot,
+    .ll-action-slot,
+    .boss-action-slot,
+    .lb-action-slot
+  ) {
+  height: var(--stable-actions-height);
+  overflow: auto;
+  scrollbar-width: thin;
+}
+@media (max-width: 680px) {
+  .mg-board-wrap:is(.boss-arena, .lb-arena, .ll-arena) {
+    --stable-actions-height: 82px;
+  }
+}
+
+/* 重连错误和历史记录独立于棋盘所在的布局行。 */
+.tt-main:has(.bgio-client :is(.mg-board-wrap, .cr-table, .tabletop-shell))
+  > .tt-notice.tt-error {
+  position: fixed;
+  top: 64px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 94vw;
+  z-index: 35;
+  pointer-events: none;
+}
+.tabletop-shell:is(.avalon-board, .splendor-board) {
+  overflow-anchor: none;
+}
+.splendor-notice-wrap .splendor-action-log-drawer {
+  position: absolute;
+  inset: 100% 0 auto;
+  max-height: 35svh;
+  overflow: auto;
+  z-index: 25;
+  background: #0e231f;
+}
+.splendor-board .splendor-mobile-action-panel {
+  height: 54px;
+  box-sizing: border-box;
+  overflow: auto;
+}
+.mg-board-wrap .mj-claim-bar {
+  height: var(--stable-actions-height);
+  overflow: auto;
+}
+.avalon-mobile-board .avalon-mobile-action {
+  height: 115px;
+  overflow: auto;
+  box-sizing: border-box;
+}
+.avalon-mobile-board .avalon-mobile-timer-settings {
+  position: relative;
+}
+.avalon-mobile-board .avalon-mobile-timer-settings[open] > :not(summary) {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  background: #fff;
+  z-index: 10;
+}
+
+@media (max-width: 620px) {
+  /* 选牌前后保持同一操作栏锚点，牌列高度与牌面图片加载无关。 */
+  .splendor-board .splendor-mobile > .splendor-mobile-action-panel {
+    position: sticky;
+    bottom: env(safe-area-inset-bottom, 0px);
+    z-index: 20;
+  }
+  .splendor-board
+    .splendor-mobile-tableau
+    .splendor-mobile-market-row
+    > :is(
+      .splendor-mobile-market-card,
+      .splendor-mobile-market-empty,
+      .splendor-mobile-tier-label
+    ) {
+    width: 100%;
+    height: clamp(62px, 9.8svh, 105px);
+    box-sizing: border-box;
+    aspect-ratio: auto;
+  }
+  .splendor-board .splendor-mobile-tier-label .splendor-mobile-tier-sprite {
+    height: 100%;
+    min-height: 0;
+    aspect-ratio: auto;
+  }
+}
+/* 牌面已经展示费用，操作区只保留实付或缺额和按钮。 */
+.splendor-board .splendor-mobile-action-panel .splendor-selected-card-detail {
+  display: none;
+}
+.splendor-board .splendor-mobile-action-panel.is-pending {
+  align-items: start;
+}

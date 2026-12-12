@@ -87,15 +87,17 @@ export function view(G, ctx, playerID, picked = []) {
   });
   const actions = [];
   if (active) {
-    actions.push({
-      label: '出牌',
-      name: 'playCards',
-      primary: true,
-      select: true,
-    });
-    if (G.lastPlay && G.lastPlayer !== id)
-      actions.push({ label: '不出', name: 'passTurn' });
     const hints = paodekuaiHints(G, id);
+    const following = G.lastPlay && G.lastPlayer !== id;
+    if (!following || hints.length)
+      actions.push({
+        label: '出牌',
+        name: 'playCards',
+        primary: true,
+        select: true,
+      });
+    if (following)
+      actions.push({ label: '不出', name: 'passTurn', primary: !hints.length });
     const current = hints.findIndex(
       (ids) =>
         ids.length === picked.length && ids.every((i) => picked.includes(i)),
