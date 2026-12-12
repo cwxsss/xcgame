@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 140" width="200" height="280">
+  <defs>
+    <linearGradient id="ink" x1="0" x2=".75" y2="1">
+      <stop stop-color="#155961"/><stop offset="1" stop-color="#102735"/>
+    </linearGradient>
+    <pattern id="mesh" width="16" height="20" patternUnits="userSpaceOnUse">
+      <path d="M0 10 8 0l8 10-8 10z" stroke="#f5d696" stroke-opacity=".34" stroke-width=".85" fill="none"/>
+      <path d="M8 7l2 3-2 3-2-3z" fill="#efc975" opacity=".6"/>
+    </pattern>
+  </defs>
+  <rect width="100" height="140" fill="#fff7e4" rx="8"/>
+  <rect x="4" y="4" width="92" height="132" rx="5" fill="url(#ink)"/>
+  <rect x="8" y="8" width="84" height="124" rx="3" fill="url(#mesh)" stroke="#ebc983" stroke-width="1.6"/>
+  <path d="M50 23 85 70 50 117 15 70Z" fill="#12333e" stroke="#edc780" stroke-width="2"/>
+  <path d="M50 30 79 70 50 110 21 70Z" fill="none" stroke="#d8af69"/>
+  <path fill="#f7d78f" d="M50 49C44 58 32 63 32 74Q34 88 48 79L44 89H56L52 79Q66 88 68 74C68 63 56 58 50 49Z"/>
+  <path d="M50 36l3 5-3 5-3-5zm0 58 3 5-3 5-3-5z" fill="#fff6df"/>
+</svg>

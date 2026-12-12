@@ -26,7 +26,7 @@ import { ImTheBossBoard } from './games/im-the-boss/ImTheBossBoard';
 import { Lifeboat } from './games/lifeboat/lifeboat';
 import { LifeboatBoard } from './games/lifeboat/LifeboatBoard';
 import { Doudizhu } from './games/doudizhu/doudizhu';
-import { DoudizhuBoard } from './games/doudizhu/DoudizhuBoard';
+import { DoudizhuBoard, DoudizhuOptions } from './games/doudizhu/DoudizhuBoard';
 import { Guandan } from './games/guandan/guandan';
 import { GuandanBoard } from './games/guandan/GuandanBoard';
 import { cardRooms, CardArt } from './shared/CardRoom';
@@ -145,7 +145,7 @@ const games = {
     category: 'board',
     symbol: '🃏',
     counts: [3],
-    description: '3 人经典扑克对战，叫分抢地主，支持火箭、炸弹、飞机与智能出牌提示。',
+    description: '3 人叫分斗地主，支持癞子、不洗牌和智能出牌提示。',
     game: Doudizhu,
     board: DoudizhuBoard,
     isWaiting: (G) => !G.started,
@@ -415,6 +415,11 @@ function Home() {
   const [error, setError] = useState('');
   const [joinError, setJoinError] = useState('');
   const [options, setOptions] = useState({ mode: 'base', customRoles: [] });
+  const [ddzOptions, setDdzOptions] = useState({
+    laizi: false,
+    noShuffle: false,
+    botLevel: 'normal',
+  });
   const [category, setCategory] = useState('all');
   const [searchText, setSearchText] = useState('');
   const [panelTab, setPanelTab] = useState('create');
@@ -479,6 +484,7 @@ function Home() {
         numPlayers: count,
         unlisted: true,
         ...(game === 'avalon' ? { setupData: options } : {}),
+        ...(game === 'doudizhu' ? { setupData: ddzOptions } : {}),
       });
       const room = { game, matchID };
       try {
@@ -714,6 +720,9 @@ function Home() {
                     ))}
                   </select>
                 </label>
+                {game === 'doudizhu' && (
+                  <DoudizhuOptions options={ddzOptions} setOptions={setDdzOptions} />
+                )}
                 <button
                   className="tt-button tt-primary"
                   disabled={busy}
@@ -833,7 +842,7 @@ function AvalonOptions({ options, setOptions, setCount }) {
   );
 }
 
-function Room({ room }) {
+function Room({ room, roomCodeButton }) {
   const [info, setInfo] = useState(null);
   const [seat, setSeat] = useState(() => readSeat(room));
   const [seatVerified, setSeatVerified] = useState(false);
@@ -868,6 +877,7 @@ function Room({ room }) {
   const game = games[room.game];
   const GameClient = clients[room.game];
   const isAvalon = room.game === 'avalon';
+  const isDoudizhu = room.game === 'doudizhu';
   const seatingOpen = Boolean(info?.seatingOpen);
   const canChangeSeat = seatingOpen && waiting && seat && seat.playerID !== '0';
   const inviteUrl = new URL(roomHash(room), window.location.origin).href;
@@ -894,15 +904,18 @@ function Room({ room }) {
     return () => window.removeEventListener('tabletop-seat-revoked', handleSeatRevoked);
   }, [room, seat]);
 
-  useEffect(() => {
+  React.useLayoutEffect(() => {
     const inGame = Boolean(seat && !waiting);
     document.body.classList.toggle('tt-in-game', inGame);
-    document.body.classList.toggle('tt-force-landscape', inGame && landscapeMode);
+    document.body.classList.toggle(
+      'tt-force-landscape',
+      isDoudizhu || (inGame && landscapeMode),
+    );
     return () => {
       document.body.classList.remove('tt-in-game');
       document.body.classList.remove('tt-force-landscape');
     };
-  }, [seat, waiting, landscapeMode]);
+  }, [seat, waiting, landscapeMode, isDoudizhu]);
 
   function toggleLandscapeMode() {
     setLandscapeMode((prev) => {
@@ -1372,19 +1385,25 @@ function Room({ room }) {
               </button>
             </div>
             <p className="tt-recovery-desc">
-              房间号：<code>{room.matchID}</code>
+              {isDoudizhu ? (
+                roomCodeButton
+              ) : (
+                <>房间号：<code>{room.matchID}</code></>
+              )}
             </p>
             <div className="tt-room-menu-actions">
-              <button
-                type="button"
-                className="tt-button tt-secondary"
-                onClick={() => {
-                  toggleLandscapeMode();
-                  setShowRoomMenu(false);
-                }}
-              >
-                {landscapeMode ? '📱 恢复竖屏模式' : '📱 切换横屏模式'}
-              </button>
+              {!isDoudizhu && (
+                <button
+                  type="button"
+                  className="tt-button tt-secondary"
+                  onClick={() => {
+                    toggleLandscapeMode();
+                    setShowRoomMenu(false);
+                  }}
+                >
+                  {landscapeMode ? '📱 恢复竖屏模式' : '📱 切换横屏模式'}
+                </button>
+              )}
               {info && seat && (room.game === 'splendor' || room.game === 'rummikub') && (
                 <button
                   type="button"
@@ -1829,8 +1848,21 @@ export function TabletopApp() {
     }
   }
 
+  const roomCodeButton = room && (
+    <button
+      type="button"
+      className="tt-header-room-code"
+      onClick={handleCopyRoomId}
+      title="点击复制房间号"
+    >
+      <span>房间号</span>
+      <code>{room.matchID}</code>
+      <em className="tt-header-copy-tip">{copiedId ? '已复制' : '复制'}</em>
+    </button>
+  );
+
   return (
-    <div className="tt-site">
+    <div className="tt-site" data-game={room?.game}>
       <header className={`tt-site-header${room ? ' is-in-room' : ''}`}>
         <div className="tt-header-left">
           <a
@@ -1852,18 +1884,7 @@ export function TabletopApp() {
               </span>
               <strong className="tt-header-game-title">{currentGame.title}</strong>
               <span className="tt-header-room-sep" aria-hidden="true" />
-              <button
-                type="button"
-                className="tt-header-room-code"
-                onClick={handleCopyRoomId}
-                title="点击复制房间号"
-              >
-                <span>房间号</span>
-                <code>{room.matchID}</code>
-                <em className="tt-header-copy-tip">
-                  {copiedId ? '已复制' : '复制'}
-                </em>
-              </button>
+              {roomCodeButton}
             </div>
           )}
         </div>
@@ -1871,7 +1892,11 @@ export function TabletopApp() {
         <div className="tt-header-right" id="tt-header-right-slot" />
       </header>
       <main className="tt-main">
-        {room ? <Room key={seatKey(room)} room={room} /> : <Home />}
+        {room ? (
+          <Room key={seatKey(room)} room={room} roomCodeButton={roomCodeButton} />
+        ) : (
+          <Home />
+        )}
       </main>
     </div>
   );

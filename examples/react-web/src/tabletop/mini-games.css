@@ -28,4 +28,6 @@
 @import './games/rummikub/styles/round-table.css';
 @import './shared/styles/mini-turn-cue.css';
 @import './shared/styles/mini-touch.css';
+@import './games/doudizhu/styles/card-art.css';
+@import './games/doudizhu/styles/landscape.css';
 @import './games/rummikub/styles/table-layout.css';

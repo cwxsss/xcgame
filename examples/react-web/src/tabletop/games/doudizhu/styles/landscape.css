@@ -1,0 +1,752 @@
+/* 房间、准备室和牌桌共用横向坐标，所有尺寸以旋转后的可用空间为准。 */
+.tt-site[data-game='doudizhu'] {
+  container: ddz-room / size;
+  position: fixed;
+  inset: 0;
+  width: 100dvw;
+  height: 100dvh;
+  min-height: 0;
+  overflow: auto;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right)
+    env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background: #f7f5ef;
+}
+
+.tt-site[data-game='doudizhu']:has(.ddz-arena) {
+  container-name: ddz-landscape;
+  overflow: hidden;
+  background: #0b3036;
+}
+
+.tt-site[data-game='doudizhu']:has(.mg-lobby) {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  background:
+    linear-gradient(#081f269c, #041d259c),
+    url('../assets/niuma/ddz_bg.jpg') center / cover;
+}
+
+/* 竖向桌面窗口保持文字正向，居中放置横版牌桌。 */
+@media (orientation: portrait) and (min-width: 761px) and (not (any-pointer: coarse)) {
+  .tt-site[data-game='doudizhu']:has(.ddz-arena) {
+    height: 75dvw;
+    margin-block: auto;
+    box-shadow: 0 0 0 100vmax #081f26;
+  }
+}
+
+/* 手机浏览器即使不支持锁定方向，也让整间房随设备横放。 */
+@media (orientation: portrait) and (max-width: 760px),
+  (orientation: portrait) and (any-pointer: coarse) {
+  body.tt-force-landscape .tt-site[data-game='doudizhu'] {
+    inset: 0 auto auto 100dvw;
+    width: 100dvh;
+    height: 100dvw;
+    transform-origin: top left;
+    transform: rotate(90deg);
+    padding: env(safe-area-inset-right) env(safe-area-inset-bottom)
+      env(safe-area-inset-left) env(safe-area-inset-top);
+  }
+}
+
+@container ddz-room (max-height: 540px) {
+  .tt-site .tt-site-header {
+    grid-template: auto / 1fr auto 1fr;
+    min-height: 38px;
+    padding: 4px 12px;
+    gap: 6px;
+  }
+
+  .tt-site .tt-header-center,
+  .tt-site .tt-header-right {
+    grid-area: auto;
+  }
+
+  .tt-site .tt-brand-back-hint {
+    display: none;
+  }
+
+  .tt-main .mg-lobby {
+    gap: 6px;
+  }
+
+  .mg-lobby .mg-status-bar {
+    padding: 3px 10px;
+  }
+
+  .mg-lobby .mg-seat-item {
+    gap: 4px;
+    padding: 5px 7px;
+  }
+
+  .mg-lobby .xq-lobby-time-box {
+    margin: 0;
+    padding: 3px 8px;
+  }
+}
+
+@container ddz-room (min-width: 0px) {
+  .tt-site[data-game='doudizhu'] .tt-main:has(.mg-lobby) {
+    width: min(100%, 984px);
+    padding: 6px 12px;
+    margin: auto;
+  }
+
+  .mg-lobby .mg-lobby-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: clamp(5px, 2.5cqh, 22px);
+    padding: clamp(8px, 2.8cqh, 24px) clamp(12px, 2.2cqw, 26px);
+    background: #07262cef;
+    box-shadow: 0 12px 24px #02192042;
+  }
+
+  .mg-lobby-card > * {
+    grid-column: 1 / -1;
+  }
+
+  .mg-lobby-card .mg-lobby-header {
+    grid-area: 1 / 1;
+    flex-direction: row;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .mg-lobby-card .ddz-lobby-tools {
+    grid-area: 1 / 2;
+  }
+
+  .ddz-lobby-tools .ddz-music-panel {
+    position: fixed;
+    inset: 0 max(10px, (100% - 934px) / 2) 0 auto;
+    margin-block: auto;
+    height: max-content;
+    max-height: calc(100cqh - 24px);
+    overflow: auto;
+    z-index: 45;
+  }
+
+  .mg-lobby .mg-seat-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .mg-lobby .mg-seat-item {
+    min-height: clamp(30px, 8.5cqh, 74px);
+  }
+
+  .mg-lobby .mg-lobby-actions {
+    display: flex;
+    justify-content: center;
+    gap: clamp(8px, 1.6cqw, 20px);
+  }
+
+  .mg-lobby .mg-lobby-actions .mg-btn {
+    width: auto;
+    min-width: clamp(100px, 17cqw, 160px);
+    min-height: clamp(36px, 10cqh, 50px);
+    padding-block: 4px;
+  }
+
+  .tt-main .voice-panel.is-expanded {
+    max-height: min(560px, 100cqh - 36px);
+  }
+}
+
+@container ddz-landscape (min-width: 0px) {
+  .tt-site .tt-site-header {
+    display: none !important;
+  }
+
+  body.tt-in-game .tt-site:has(.ddz-arena) .tt-main {
+    --ddz-card: clamp(38px, 23cqh - 23px, 80px);
+    --ddz-hand: calc(var(--ddz-card) * 1.4 + 18px);
+    --ddz-info: clamp(21px, 6.5cqh, 28px);
+    --ddz-actions: clamp(38px, 12cqh, 50px);
+    --ddz-mini-card: 46px;
+    position: relative;
+    width: 100%;
+    max-width: none;
+    padding: 0;
+  }
+
+  /* 菜单和语音分居操作行两端，避开手牌的滑选范围。 */
+  body.tt-in-game .tt-floating-menu-btn,
+  .tt-main .voice-panel.is-collapsed {
+    position: absolute;
+    bottom: calc(var(--ddz-hand) + var(--ddz-info) + 4px);
+    height: var(--ddz-actions);
+    display: flex;
+    align-items: center;
+    z-index: 40;
+    transform: none;
+  }
+
+  body.tt-in-game .tt-floating-menu-btn,
+  .tt-main .voice-launcher.is-icon-only {
+    width: 35px;
+    height: 35px;
+    border: 1px solid #ffe9ab66;
+    border-radius: 50%;
+    background: #09232dbd;
+    min-height: 0;
+  }
+
+  body.tt-in-game .tt-floating-menu-btn {
+    left: 10px;
+    margin-bottom: calc((var(--ddz-actions) - 35px) / 2);
+    justify-content: center;
+    color: #fff4cd;
+    font-size: 18px;
+  }
+
+  .tt-main .voice-panel.is-collapsed {
+    right: 10px;
+  }
+
+  .tt-main .voice-launcher.is-icon-only .voice-launcher-icon {
+    background: transparent;
+  }
+
+  .tt-main .voice-quick-controls.is-floating-talk {
+    padding: 0;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-self: flex-end;
+  }
+
+  .tt-main .is-floating-talk .voice-quick-talk {
+    padding: 0 4px;
+  }
+
+  .tt-main .voice-panel.is-expanded,
+  .tt-main .tt-room-menu-dialog {
+    max-height: calc(100cqh - 32px);
+  }
+
+  .mg-board-wrap.ddz-arena {
+    display: grid;
+    grid-template:
+      'status' auto
+      'table' minmax(0, 1fr)
+      'actions' var(--ddz-actions)
+      'info' var(--ddz-info)
+      'hand' var(--ddz-hand)
+      'progress' 4px / minmax(0, 1fr);
+    gap: 0;
+    max-width: none;
+    height: 100cqh !important;
+    min-height: 0;
+    padding: 4px 10px 0;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .mg-board-wrap.ddz-arena .mg-status-bar {
+    min-height: 0;
+  }
+
+  .ddz-arena .mg-status-bar {
+    grid-area: status;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 4px;
+    padding: 2px 6px;
+    background: #081f26db;
+  }
+
+  .ddz-round-info,
+  .ddz-table-tools {
+    display: flex;
+    align-items: center;
+    gap: inherit;
+  }
+
+  .ddz-table-tools {
+    justify-content: flex-end;
+  }
+
+  .ddz-arena .mg-pill,
+  .ddz-arena .ddz-table-tools > button {
+    padding-inline: clamp(5px, 1cqw, 12px);
+    min-height: clamp(30px, 9cqh, 40px);
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .ddz-arena .xq-sound-btn.is-active {
+    color: #08282a;
+    background: #fce2a0;
+  }
+
+  .ddz-kitty-box {
+    padding: 0 5px;
+    color: #ffeca9;
+    white-space: nowrap;
+  }
+
+  .ddz-kitty-chip,
+  .ddz-kitty-back {
+    height: clamp(30px, 10cqh, 44px);
+    width: auto;
+    aspect-ratio: 5 / 7;
+  }
+
+  .ddz-arena .mg-status-bar.has-counter {
+    grid-template-columns: minmax(0, 1fr) min(56.25cqw, 900px) minmax(0, 1fr);
+    padding-block: 0;
+  }
+
+  .ddz-arena .has-counter .mg-pill,
+  .ddz-arena .has-counter .ddz-table-tools > button {
+    padding-inline: clamp(5px, 0.6cqw, 10px);
+  }
+
+  .ddz-arena .has-counter .ddz-mode-label {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    white-space: normal;
+    text-wrap: balance;
+    text-align: center;
+    line-height: 1.15;
+    border-radius: 12px;
+  }
+
+  /* 底牌移到记牌器右侧，底牌加成与总倍数放在一起。 */
+  .has-counter .is-gold:has(.ddz-kitty-bonus) {
+    flex-direction: column;
+    justify-content: center;
+    line-height: 1.1;
+    border-radius: 10px;
+  }
+
+  .has-counter .ddz-kitty-bonus {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    font-size: 0.9em;
+    line-height: 1.2;
+  }
+
+  .has-counter .ddz-kitty-bonus b {
+    font-size: inherit;
+    line-height: inherit;
+  }
+
+  /* 左右两家和自己的出牌并排。 */
+  .ddz-arena .ddz-felt-table {
+    grid-area: table;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    min-height: 0;
+    padding: 5px 2px 0;
+  }
+
+  .ddz-opponents-row,
+  .ddz-action-slot,
+  .ddz-action-wrap,
+  .ddz-hand-area {
+    display: contents;
+  }
+
+  .ddz-arena .ddz-opponents-row .ddz-side-seat,
+  .ddz-center-stage {
+    min-width: 0;
+    max-width: none;
+    height: auto;
+    min-height: 0;
+    gap: 2px;
+  }
+
+  .ddz-side-seat.is-right {
+    order: 1;
+  }
+
+  .ddz-arena .ddz-avatar-card {
+    padding: 3px 8px;
+    gap: 1px;
+    min-width: min(100%, 162px);
+  }
+
+  .ddz-avatar-top,
+  .ddz-avatar-stats {
+    width: 100%;
+    flex-wrap: nowrap;
+    white-space: nowrap;
+    gap: 4px;
+    line-height: 16px;
+  }
+
+  .ddz-avatar-stats {
+    justify-content: space-between;
+  }
+
+  .ddz-stage-status {
+    text-align: center;
+    font-weight: 700;
+    background: #072329cb;
+    line-height: 17px;
+    padding: 4px 10px;
+    border-radius: 12px;
+  }
+
+  .ddz-side-desk,
+  .ddz-my-desk {
+    container-type: size;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    flex: 1;
+    padding: 0 !important;
+  }
+
+  .ddz-mini-fan {
+    --mini: min(
+      var(--ddz-mini-card),
+      69cqh,
+      100% / (1 + 0.36 * var(--ddz-gaps))
+    );
+    width: 100%;
+    overflow: visible;
+  }
+
+  .ddz-side-seat.is-right :is(.ddz-side-desk, .ddz-mini-fan) {
+    justify-content: flex-end;
+  }
+
+  .ddz-my-desk .ddz-mini-fan {
+    justify-content: center;
+  }
+
+  .ddz-card.is-mini {
+    width: var(--mini);
+    height: auto;
+  }
+
+  .ddz-mini-fan .ddz-card.is-mini + .ddz-card.is-mini {
+    margin-left: min(
+      -8px,
+      (100% - var(--mini)) / var(--ddz-gaps) - var(--mini)
+    );
+  }
+
+  .ddz-play-fx[data-self] svg {
+    top: 50%;
+    height: 100%;
+  }
+
+  .ddz-reactions {
+    top: 0;
+  }
+
+  .ddz-music-panel {
+    right: 44px;
+    max-height: calc(100cqh - 66px);
+    overflow-y: auto;
+  }
+
+  .ddz-action-row,
+  .ddz-arena .mg-result-banner {
+    grid-area: actions;
+    place-self: center;
+    flex-wrap: nowrap;
+  }
+
+  .ddz-action-row .mg-btn {
+    min-width: clamp(68px, 10cqw, 106px);
+    min-height: max(36px, var(--ddz-actions) - 5px);
+    padding: 4px 12px;
+    font-size: 15px;
+  }
+
+  .mg-board-wrap.ddz-arena > .mg-result-banner {
+    position: static;
+    min-height: 0;
+    padding: 0 10px;
+    max-width: 75%;
+    max-height: 100%;
+    overflow: auto;
+    font-size: 13px;
+    background: #0c302f;
+  }
+
+  .ddz-arena .mg-result-banner .mg-btn {
+    min-height: 34px;
+    white-space: nowrap;
+  }
+
+  .ddz-arena .ddz-my-bar,
+  .ddz-arena .splendor-turn-toast,
+  .ddz-sel-preview {
+    grid-area: info;
+    white-space: nowrap;
+  }
+
+  .ddz-arena .splendor-turn-toast {
+    position: static;
+    place-self: center;
+    transform: none;
+    animation: none;
+    padding: 1px 10px;
+    font-size: 12px;
+    line-height: 16px;
+  }
+
+  .ddz-arena:has(.ddz-sel-preview:not(.is-hidden)) .splendor-turn-toast {
+    opacity: 0;
+  }
+
+  .ddz-arena .ddz-my-bar {
+    padding: 0 10px;
+    margin: 0;
+  }
+
+  .ddz-my-bar b {
+    display: inline-block;
+    max-width: 10cqw;
+    vertical-align: bottom;
+    text-overflow: ellipsis;
+    overflow: hidden;
+  }
+
+  .ddz-sel-preview {
+    z-index: 1;
+    place-self: center;
+    height: auto;
+    padding: 1px 10px;
+  }
+
+  .ddz-arena .ddz-hand-fan {
+    --ddz-max-width: var(--ddz-card);
+    grid-area: hand;
+    height: auto;
+    min-height: 0;
+    padding: 15px 3px 3px;
+    justify-content: center;
+  }
+
+  .ddz-arena .splendor-turn-progress {
+    grid-area: progress;
+    height: 4px;
+    margin: 0;
+  }
+}
+
+/* 宽屏桌面和大平板给手牌、头像、出牌区更多空间，短屏仍优先保证操作行。 */
+@container ddz-landscape (min-height: 541px) and (min-width: 800px) {
+  body.tt-in-game .tt-site:has(.ddz-arena) .tt-main {
+    --ddz-card: clamp(78px, min(8cqw, 15cqh), 146px);
+    --ddz-mini-card: clamp(52px, min(5.5cqw, 10cqh), 96px);
+    --ddz-actions: clamp(52px, 7.6cqh, 70px);
+    --ddz-info: clamp(30px, 4.4cqh, 44px);
+  }
+
+  .mg-board-wrap.ddz-arena {
+    padding: 1cqh 1.6cqw 0;
+  }
+
+  .ddz-arena .mg-status-bar {
+    padding: 5px 10px;
+    gap: 8px;
+  }
+
+  .ddz-arena .mg-pill,
+  .ddz-arena .ddz-table-tools > button,
+  .ddz-arena .ddz-my-bar,
+  .ddz-arena .ddz-stage-status,
+  .ddz-arena .ddz-sel-preview,
+  .ddz-arena .splendor-turn-toast {
+    font-size: clamp(13px, 1.2cqw, 18px);
+    line-height: 1.35;
+  }
+
+  .ddz-kitty-chip,
+  .ddz-kitty-back {
+    height: clamp(44px, 7.6cqh, 80px);
+  }
+
+  .ddz-arena .ddz-felt-table {
+    padding-top: 2cqh;
+  }
+
+  .ddz-arena .ddz-avatar-card {
+    gap: 6px;
+    padding: 8px 12px;
+    min-width: min(100%, clamp(172px, 17cqw, 274px));
+  }
+
+  .ddz-arena .ddz-avatar-top,
+  .ddz-arena .ddz-avatar-stats {
+    font-size: clamp(13px, 1.2cqw, 18px);
+    line-height: 1.35;
+  }
+
+  .ddz-arena .ddz-action-row {
+    gap: 1.2cqw;
+  }
+
+  .ddz-arena .ddz-action-row .mg-btn {
+    min-width: clamp(100px, 10cqw, 163px);
+    font-size: clamp(16px, 1.4cqw, 22px);
+    border-radius: 14px;
+  }
+
+  body.tt-in-game .tt-floating-menu-btn {
+    left: 1.6cqw;
+  }
+
+  .tt-main .voice-panel.is-collapsed {
+    right: 1.6cqw;
+  }
+}
+
+@container ddz-landscape (max-width: 1200px) {
+  .has-counter .ddz-total-label,
+  .has-counter .ddz-music-trigger svg {
+    display: none;
+  }
+
+  .ddz-arena .mg-status-bar.has-counter {
+    gap: 3px;
+    padding-inline: 4px;
+  }
+}
+
+@container ddz-landscape (max-width: 760px) {
+  .ddz-total-label,
+  .ddz-arena .ddz-music-trigger svg {
+    display: none;
+  }
+
+  .ddz-arena .mg-pill,
+  .ddz-arena .ddz-table-tools > button {
+    font-size: 11px;
+    padding-inline: 5px;
+  }
+
+  .ddz-arena .mg-status-bar {
+    gap: 3px;
+    padding-inline: 4px;
+  }
+
+  .tt-main:has(.voice-quick-controls) .ddz-action-row {
+    margin-right: 80px;
+  }
+
+  .ddz-arena .ddz-my-bar {
+    font-size: 11px;
+    padding-inline: 6px;
+  }
+
+  .ddz-sel-preview {
+    padding-inline: 5px;
+    font-size: 11px;
+  }
+}
+
+@container ddz-landscape (max-width: 820px) {
+  .ddz-arena .has-counter .mg-pill.is-live {
+    padding: 0;
+    width: 8px;
+    height: 8px;
+    min-height: 0;
+    flex: none;
+    font-size: 0;
+    background: #34d399;
+  }
+
+  .has-counter .xq-sound-btn.is-active span {
+    display: none;
+  }
+
+  .ddz-arena .mg-status-bar.has-counter {
+    gap: 2px;
+    padding-inline: 2px;
+  }
+
+  .ddz-arena .has-counter .ddz-table-tools > button {
+    min-width: clamp(28px, 5.6cqw, 36px);
+    padding-inline: 2px;
+  }
+
+  .ddz-arena .has-counter .mg-pill {
+    padding-inline: 3px;
+  }
+}
+
+@container ddz-landscape (max-height: 345px) {
+  .ddz-arena .ddz-avatar-card {
+    padding: 1px 5px;
+  }
+
+  .ddz-role-flag {
+    height: 17px;
+  }
+}
+
+/* 浏览器地址栏和底部手势区可能会进一步压缩可用空间。 */
+@container ddz-landscape (max-height: 300px) {
+  .ddz-arena .mg-status-bar {
+    padding-block: 0;
+  }
+
+  .ddz-arena .ddz-felt-table {
+    padding-top: 2px;
+  }
+
+  .ddz-arena .ddz-avatar-card {
+    flex-direction: row;
+    width: 100%;
+    align-items: center;
+    padding-block: 4px;
+  }
+
+  .ddz-avatar-top {
+    min-width: 0;
+  }
+
+  .ddz-avatar-stats {
+    width: auto;
+  }
+
+  .ddz-arena .ddz-interact-mark {
+    display: none;
+  }
+}
+
+@container ddz-landscape (max-width: 565px) {
+  .ddz-arena .has-counter .mg-pill {
+    padding-inline: 1px;
+    font-size: 10px;
+  }
+
+  .ddz-kitty-label {
+    display: none;
+  }
+
+  .ddz-kitty-bonus {
+    font-size: 11px;
+  }
+
+  .ddz-round-info .ddz-mode-label {
+    white-space: normal;
+    line-height: 13px;
+    text-align: center;
+  }
+
+  .ddz-action-row .mg-btn {
+    min-width: 54px;
+    padding-inline: 6px;
+    font-size: 13px;
+  }
+
+  .ddz-my-bar b {
+    max-width: 6cqw;
+  }
+
+  .ddz-sel-preview {
+    margin-left: 36px;
+  }
+}

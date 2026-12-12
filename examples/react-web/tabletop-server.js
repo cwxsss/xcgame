@@ -26,6 +26,7 @@ import { Rummikub } from './src/tabletop/games/rummikub/rummikub';
 import { ImTheBoss } from './src/tabletop/games/im-the-boss/im-the-boss';
 import { Lifeboat } from './src/tabletop/games/lifeboat/lifeboat';
 import { Doudizhu } from './src/tabletop/games/doudizhu/doudizhu';
+import { createInteractionGate } from './src/tabletop/games/doudizhu/interactions';
 import { Guandan } from './src/tabletop/games/guandan/guandan';
 import { cardEngines } from './src/tabletop/shared/card-engines';
 import { Mahjong } from './src/tabletop/games/mahjong/mahjong';
@@ -348,7 +349,15 @@ class TabletopTransport extends SocketIO {
     super.init(app, registeredGames, origins);
     for (const game of registeredGames) {
       this.io.of('/' + game.name).use((socket, next) => {
+        const allowInteraction =
+          game.name === 'doudizhu' ? createInteractionGate() : null;
         socket.use(async ([event, ...args], accept) => {
+          // Transient table reactions do not advance the game or reschedule AI.
+          if (event === 'chat') {
+            if (allowInteraction?.(this.clientInfo.get(socket.id), args))
+              accept();
+            return;
+          }
           if (event !== 'sync' && event !== 'update') return;
           const matchID = event === 'sync' ? args[0] : args[2];
           if (typeof matchID !== 'string' || !roomCode.test(matchID)) return;

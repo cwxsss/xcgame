@@ -12,6 +12,7 @@ function copyTabletopAssets(outputDirectory) {
     ['games/guandan/assets/audio/bg_gd.mp3', 'audio/poker/bg_gd.mp3'],
     ['games/mahjong/assets/audio', 'audio/mahjong'],
     ['games/niuniu/assets/audio', 'audio/niuniu'],
+    ['games/doudizhu/assets/cards', 'images/doudizhu'],
     ['games/mahjong/assets/images', 'images/mahjong'],
     ['games/niuniu/assets/images', 'images/niuniu'],
   ];

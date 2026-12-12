@@ -1,0 +1,296 @@
+/* The table owns the clipping rectangle. Nothing here participates in layout. */
+.ddz-felt-table {
+  position: relative;
+  isolation: isolate;
+}
+
+.ddz-play-fx {
+  --spark: #efac11;
+  --ribbon: #a73a15;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  z-index: 3;
+  pointer-events: none;
+  animation: ddz-fx-life var(--fx-ms) both;
+}
+
+.ddz-play-fx[data-kind='double_straight'] {
+  --spark: #40e8e1;
+  --ribbon: #025d88;
+}
+
+.ddz-play-fx[data-kind='airplane'] {
+  --spark: #4cbcff;
+  --ribbon: #09529a;
+}
+
+.ddz-play-fx[data-kind='bomb'] {
+  --spark: #ff8a20;
+  --ribbon: #b31a22;
+}
+
+.ddz-play-fx[data-kind='rocket'] {
+  --spark: #b067ff;
+  --ribbon: #681e99;
+}
+
+.ddz-play-fx svg {
+  position: absolute;
+  left: 50%;
+  top: 56%;
+  width: min(100%, 390px);
+  height: auto;
+  overflow: visible;
+  transform: translate(-50%, -50%);
+  font-family: 'Arial Black', 'Microsoft YaHei', sans-serif;
+  filter: drop-shadow(0 4px 3px #06152670);
+}
+
+.ddz-play-fx[data-self='true'] svg {
+  width: min(100%, 348px);
+  top: 37%;
+}
+
+.ddz-play-fx ~ .ddz-center-stage .ddz-stage-status {
+  opacity: 0;
+}
+
+/* Keep the active seat's rank corners visible even on a 320px table. */
+@media (max-width: 760px), (max-height: 540px) {
+  .ddz-play-fx[data-self] svg {
+    width: min(100%, 276px);
+  }
+
+  .ddz-play-fx[data-self='false'] svg {
+    top: 73%;
+  }
+}
+
+.ddz-play-fx .ddz-fx-title,
+.ddz-play-fx .ddz-fx-impact,
+.ddz-play-fx .ddz-fx-blast,
+.ddz-play-fx .ddz-fx-orb,
+.ddz-play-fx .ddz-fx-crown,
+.ddz-play-fx .ddz-fx-bolt {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.ddz-fx-title {
+  animation: ddz-fx-pop 380ms 94ms both;
+}
+.ddz-fx-spark {
+  animation: ddz-fx-ray 630ms ease-out both;
+}
+.ddz-fx-step {
+  animation: ddz-fx-step 320ms both;
+}
+.ddz-fx-pair {
+  animation: ddz-fx-pair 360ms both;
+}
+.ddz-fx-flight {
+  animation: ddz-fx-fly var(--fx-ms) both;
+}
+.ddz-fx-prop {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ddz-fx-spin 100ms linear infinite;
+}
+.ddz-fx-impact {
+  animation: ddz-fx-wave 540ms 120ms both;
+}
+.ddz-fx-orb {
+  animation: ddz-fx-thump 470ms both;
+}
+.ddz-fx-blast {
+  animation: ddz-fx-pop 320ms 108ms both;
+}
+.ddz-fx-king {
+  animation: ddz-fx-clash 420ms both;
+}
+.ddz-fx-crown {
+  animation: ddz-fx-thump 440ms 128ms both;
+}
+.ddz-fx-bolt {
+  animation: ddz-fx-pop 310ms 185ms both;
+}
+.ddz-play-fx[data-kind='rocket'] .ddz-fx-impact {
+  animation-delay: 215ms;
+}
+
+/* Fan in from the seat. The actual cards stay in their usual place after the effect. */
+.ddz-side-seat.is-left .ddz-mini-fan {
+  --ddz-origin: -30px, -8px;
+}
+.ddz-side-seat.is-right .ddz-mini-fan {
+  --ddz-origin: 30px, -8px;
+}
+.ddz-mini-fan.is-arriving {
+  animation: ddz-fx-enter 220ms ease-out both;
+}
+
+@keyframes ddz-fx-enter {
+  from {
+    opacity: 0;
+    transform: translate(var(--ddz-origin, 0, 20px)) scale(0.85);
+  }
+}
+
+@keyframes ddz-fx-life {
+  0% {
+    opacity: 0;
+  }
+  8%,
+  76% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes ddz-fx-step {
+  0% {
+    opacity: 0;
+    transform: translate(-42px, 18px) rotate(-18deg);
+  }
+  60% {
+    opacity: 1;
+    transform: translate(2px, -9px) rotate(4deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes ddz-fx-pair {
+  0% {
+    opacity: 0;
+    transform: translateY(20px) scaleX(0.1);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(-12px) scaleX(1.08);
+  }
+  80% {
+    transform: translateY(3px);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes ddz-fx-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.48);
+  }
+  43% {
+    opacity: 1;
+    transform: scale(1.13);
+  }
+  72% {
+    transform: scale(0.96);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes ddz-fx-fly {
+  0% {
+    transform: translate(-245px, 15px);
+  }
+  28% {
+    transform: translate(-19px, 2px);
+  }
+  64% {
+    transform: translate(20px, -3px);
+  }
+  100% {
+    transform: translate(255px, -58px);
+  }
+}
+
+@keyframes ddz-fx-spin {
+  50% {
+    transform: scaleY(0.09);
+  }
+}
+
+@keyframes ddz-fx-ray {
+  0% {
+    opacity: 0;
+    transform: translateY(-20px) scale(0.35);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-132px) scale(0.92);
+  }
+}
+
+@keyframes ddz-fx-wave {
+  0% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  22% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.4);
+  }
+}
+
+@keyframes ddz-fx-thump {
+  0% {
+    opacity: 0;
+    transform: translateY(-38px) rotate(14deg) scale(0.68);
+  }
+  37% {
+    opacity: 1;
+    transform: translateY(5px) rotate(-7deg) scale(1.12, 0.88);
+  }
+  55% {
+    transform: translateY(-6px) rotate(5deg) scale(0.98, 1.06);
+  }
+  80% {
+    transform: translateY(2px) rotate(-2deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes ddz-fx-clash {
+  0% {
+    opacity: 0;
+    transform: translateX(var(--start)) scale(0.6);
+  }
+  52% {
+    opacity: 1;
+    transform: translateX(calc(-0.22 * var(--start))) scale(1.1);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ddz-mini-fan.is-arriving,
+  .ddz-play-fx,
+  .ddz-play-fx * {
+    animation: none !important;
+  }
+
+  .ddz-play-fx .ddz-fx-impact,
+  .ddz-play-fx .ddz-fx-spark {
+    display: none;
+  }
+}
