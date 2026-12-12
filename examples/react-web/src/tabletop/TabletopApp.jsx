@@ -856,6 +856,12 @@ function Room({ room }) {
   const [showRoomMenu, setShowRoomMenu] = useState(false);
   const [landscapeMode, setLandscapeMode] = useState(false);
   const [waiting, setWaiting] = useState(false);
+  const invitePanel = React.useRef(null);
+  useEffect(() => {
+    if (showInvite && waiting) {
+      invitePanel.current?.scrollIntoView({ block: 'nearest' });
+    }
+  }, [showInvite, waiting]);
   const [startingWithAI, setStartingWithAI] = useState(false);
   const [rematchBusy, setRematchBusy] = useState(false);
   const [rematchError, setRematchError] = useState('');
@@ -1551,37 +1557,6 @@ function Room({ room }) {
           </section>
         </div>
       )}
-      {waiting && showInvite && (
-        <section
-          id="tt-room-invite"
-          className="tt-invite-popover"
-          aria-label="房间邀请"
-        >
-          <div>
-            房间号 <code>{room.matchID}</code>
-          </div>
-          <a className="tt-invite-link" href={inviteUrl}>
-            {inviteUrl}
-          </a>
-          <div className="tt-invite-actions">
-            <button
-              className="tt-button tt-primary"
-              type="button"
-              onClick={copy}
-            >
-              复制邀请链接
-            </button>
-            <button
-              className="tt-button tt-secondary"
-              type="button"
-              onClick={() => setShowInvite(false)}
-            >
-              关闭
-            </button>
-          </div>
-          {inviteStatus && <span role="status">{inviteStatus}</span>}
-        </section>
-      )}
       {error && (
         <p className="tt-notice tt-error" role="alert">
           {error}
@@ -1794,6 +1769,38 @@ function Room({ room }) {
             )}
           </>
         ))}
+      {waiting && showInvite && (
+        <section
+          ref={invitePanel}
+          id="tt-room-invite"
+          className="tt-invite-popover"
+          aria-label="房间邀请"
+        >
+          <div>
+            房间号 <code>{room.matchID}</code>
+          </div>
+          <a className="tt-invite-link" href={inviteUrl}>
+            {inviteUrl}
+          </a>
+          <div className="tt-invite-actions">
+            <button
+              className="tt-button tt-primary"
+              type="button"
+              onClick={copy}
+            >
+              复制邀请链接
+            </button>
+            <button
+              className="tt-button tt-secondary"
+              type="button"
+              onClick={() => setShowInvite(false)}
+            >
+              关闭
+            </button>
+          </div>
+          {inviteStatus && <span role="status">{inviteStatus}</span>}
+        </section>
+      )}
     </>
   );
 }

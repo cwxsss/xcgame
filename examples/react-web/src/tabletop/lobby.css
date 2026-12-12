@@ -317,7 +317,10 @@ a {
   display: grid;
   min-width: 0;
   gap: 0.5rem;
-  margin-bottom: 1rem;
+  margin: 1rem auto;
+  width: min(100%, 1400px);
+  box-sizing: border-box;
+  flex-shrink: 0;
   padding: 0.7rem;
   border: 1px solid #dedacf;
   border-radius: 0.6rem;
@@ -571,9 +574,7 @@ a {
       .mg-board-wrap
     )
     .tt-invite-popover {
-    position: absolute;
-    z-index: 45;
-    inset: 2.6rem 0 auto;
+    margin-top: 0.6rem;
     padding: 0.55rem;
     border: 1px solid #dedacf;
     border-radius: 0.6rem;
@@ -1768,7 +1769,7 @@ a,
   }
 
   .tt-invite-popover {
-    width: min(94vw, 420px);
+    width: min(100%, 420px);
     padding: 12px;
   }
 }

@@ -7,9 +7,6 @@
     <v-btn :to="lobbyPath" color="primary">{{ $t('room.backToLobby') }}</v-btn>
   </div>
   <div v-else-if="roomState.ai?.publicBotGame && roomState.ai.status === 'ready'" class="bot-start-panel">
-    <v-btn v-if="roomState.ai.withFriend && isUserLeader" color="info" class="mb-2" @click="onCopyClick">
-      {{ $t('startPanel.copyLink') }}
-    </v-btn>
     <v-btn
       v-if="isUserLeader && friendID"
       class="mb-2"
@@ -46,14 +43,11 @@
         >{{ $t(isUserInGame ? 'startPanel.leaveGame' : 'startPanel.joinGame') }}</v-btn
       >
     </template>
-  </div>
-  <template v-else-if="!roomState.ai">
-    <v-btn color="info" class="mb-4" @click="onCopyClick">
-      <template v-slot:prepend>
-        <span class="material-icons"> share </span>
-      </template>
+    <v-btn v-if="roomState.ai.withFriend && isUserLeader" color="info" class="mt-2" @click="onCopyClick">
       {{ $t('startPanel.copyLink') }}
     </v-btn>
+  </div>
+  <template v-else-if="!roomState.ai">
     <p v-if="roomState.stage === 'created'" class="seat-help" role="status">
       {{ $t('startPanel.seatHelp') }}
     </p>
@@ -91,6 +85,12 @@
       <p class="lobby-start-hint" role="status">{{ $t(startHint) }}</p>
       <HostPanel :roomState="roomState" />
     </div>
+    <v-btn color="info" class="mt-4" @click="onCopyClick">
+      <template v-slot:prepend>
+        <span class="material-icons"> share </span>
+      </template>
+      {{ $t('startPanel.copyLink') }}
+    </v-btn>
   </template>
 </template>
 
