@@ -77,12 +77,19 @@ export function useGameBgm(url, enabled, volume = 0.22) {
         audioRef.current = null;
       }
     };
+  }, [url]);
+
+  // Moving a volume slider must not restart the current track.
+  useEffect(() => {
+    if (audioRef.current) audioRef.current.volume = volume;
   }, [url, volume]);
 
   useEffect(() => {
     const bgm = audioRef.current;
     if (!bgm) return;
     if (enabled) {
+      // Changing both URL and enabled in one render already starts this clip.
+      if (!bgm.paused) return;
       const p = bgm.play();
       if (p && typeof p.catch === 'function') p.catch(() => {});
     } else {

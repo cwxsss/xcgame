@@ -8,7 +8,7 @@ function copyTabletopAssets(outputDirectory) {
   const assets = [
     ['games/splendor/assets/audio', 'audio/common'],
     ['shared/assets/audio/poker', 'audio/poker'],
-    ['games/doudizhu/assets/audio/bg_ddz.mp3', 'audio/poker/bg_ddz.mp3'],
+    ['games/doudizhu/assets/audio', 'audio/poker'],
     ['games/guandan/assets/audio/bg_gd.mp3', 'audio/poker/bg_gd.mp3'],
     ['games/mahjong/assets/audio', 'audio/mahjong'],
     ['games/niuniu/assets/audio', 'audio/niuniu'],
