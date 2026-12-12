@@ -1,4 +1,5 @@
 import React, { useContext, useEffect, useRef, useState } from 'react';
+import { CardMotion } from './CardMotion';
 import { ActionTimer } from '../../shared/ActionTimer';
 import { COLORS, NOBLES, RESOURCES } from './splendor-data';
 import {
@@ -2268,6 +2269,15 @@ function SplendorTable({
               className="splendor-mobile-tableau"
               style={{ '--noble-slots': players.length + 1 }}
             >
+              <CardMotion
+                game={G}
+                playerID={playerID}
+                name={name}
+                colorNames={mobileColorName}
+                tableRef={tableRef}
+                CardFace={MobileMarketCard}
+                key={skin.id}
+              />
               <section className="splendor-mobile-supply" aria-label="宝石供应">
                 <div className="splendor-mobile-section-label">
                   宝石银行 · 点击选择筹码

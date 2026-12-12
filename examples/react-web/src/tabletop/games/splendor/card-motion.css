@@ -1,0 +1,121 @@
+.splendor-mobile-tableau {
+  position: relative;
+}
+
+/* Stay in board coordinates when the phone scrolls during a move. */
+.splendor-card-motion {
+  position: absolute;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none;
+}
+
+/* Gold travels to the same seat without hiding the actor or action. */
+.splendor-card-motion:has(.splendor-action-caption) {
+  z-index: 96;
+}
+
+.splendor-card-sequence {
+  position: absolute;
+  inset: 0;
+}
+
+.splendor-action-caption {
+  --action-accent: #ffce69;
+  position: absolute;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  box-sizing: border-box;
+  padding: 4px;
+  border-radius: 9px;
+  border: 1px solid #15312a;
+  background: linear-gradient(165deg, #253e38, #071d1b);
+  box-shadow:
+    0 0 0 1.5px var(--action-accent),
+    0 4px 13px #02161799;
+  text-align: center;
+  font-size: clamp(12px, 1.2vw, 15px);
+  font-weight: 800;
+  line-height: 1.35;
+  color: var(--action-accent);
+  white-space: nowrap;
+}
+
+.splendor-action-caption.is-buy {
+  --action-accent: #6ff3c4;
+}
+
+.splendor-action-caption::before {
+  content: '';
+  position: absolute;
+  bottom: 100%;
+  left: calc(50% - 5px);
+  border: 5px solid transparent;
+  border-bottom-color: var(--action-accent);
+}
+
+.splendor-action-caption strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #fffdf4;
+}
+
+@media (max-width: 360px) {
+  .splendor-action-caption {
+    font-size: 11px;
+    padding-inline: 1px;
+  }
+}
+
+.splendor-card-flight {
+  position: absolute;
+  z-index: 2;
+}
+
+.splendor-card-flight.is-deal {
+  z-index: 0;
+}
+
+.splendor-card-turn {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+
+.splendor-board
+  .splendor-mobile-tableau
+  .splendor-card-turn
+  > :is(.splendor-mobile-market-card, .splendor-flight-back) {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  max-height: none;
+  aspect-ratio: auto;
+  margin: 0;
+  border-radius: 7px;
+  backface-visibility: hidden;
+  box-shadow:
+    0 6px 15px #04140f55,
+    0 1px 3px #0005;
+  pointer-events: none;
+}
+
+.splendor-card-turn > .splendor-mobile-market-card + .splendor-flight-back {
+  transform: rotateY(180deg);
+}
+
+/* Keep the back upright even when the face flips into a wide desktop card. */
+.splendor-board
+  .splendor-mobile-tableau
+  .splendor-card-turn
+  > .splendor-flight-back {
+  inset-inline: 50% auto;
+  translate: -50% 0;
+  width: auto;
+  aspect-ratio: 5 / 7;
+  background-size: 100% 100%;
+}
