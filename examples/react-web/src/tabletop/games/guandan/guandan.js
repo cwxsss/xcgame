@@ -289,64 +289,26 @@ export function canBeatGuandan(nextCards, prevPlay, levelRank) {
 }
 
 export function findGuandanHint(hand, prevPlay, levelRank) {
-  if (!hand.length) return null;
-  const asc = [...hand].sort(
-    (a, b) => cardWeight(a, levelRank) - cardWeight(b, levelRank),
-  );
-  if (!prevPlay) return [asc[0].id];
-
-  const byWeight = new Map();
-  for (const c of asc) {
-    const w = cardWeight(c, levelRank);
-    if (!byWeight.has(w)) byWeight.set(w, []);
-    byWeight.get(w).push(c);
-  }
-  const weightsAsc = [...byWeight.keys()].sort((a, b) => a - b);
-
-  if (prevPlay.power === 1) {
-    if (prevPlay.type === 'single') {
-      const found = asc.find(
-        (c) => cardWeight(c, levelRank) > prevPlay.mainRank,
-      );
-      if (found) return [found.id];
-    } else if (prevPlay.type === 'pair') {
-      for (const w of weightsAsc) {
-        if (w > prevPlay.mainRank && byWeight.get(w).length >= 2) {
-          return byWeight
-            .get(w)
-            .slice(0, 2)
-            .map((c) => c.id);
-        }
-      }
-    } else if (prevPlay.type === 'triple') {
-      for (const w of weightsAsc) {
-        if (w > prevPlay.mainRank && byWeight.get(w).length >= 3) {
-          return byWeight
-            .get(w)
-            .slice(0, 3)
-            .map((c) => c.id);
-        }
-      }
-    }
-  }
-
-  // 尝试炸弹
-  for (const w of weightsAsc) {
-    if (w >= 16) continue;
-    const len = byWeight.get(w).length;
-    if (len >= 4) {
-      const candidate = byWeight.get(w);
-      if (canBeatGuandan(candidate, prevPlay, levelRank)) {
-        return candidate.map((c) => c.id);
-      }
-    }
-  }
-  // 天王炸
-  const kings = asc.filter((c) => c.rank >= 16);
-  if (kings.length === 4) return kings.map((c) => c.id);
-  return null;
+  const choices = findAllGuandanHints(hand, prevPlay, levelRank);
+  if (prevPlay) return choices[0] ?? null;
+  // 超时领出优先出完，其次使用现成组合，不拆同点数牌。
+  const byId = new Map(hand.map((c) => [c.id, c]));
+  const cost = (ids) => {
+    if (ids.length === hand.length) return -1000;
+    const cards = ids.map((id) => byId.get(id));
+    const play = classifyGuandanHand(cards, levelRank);
+    const split = hand.some(
+      (c) => !ids.includes(c.id) && cards.some((x) => x.rank === c.rank),
+    );
+    return (
+      (play.power > 1 ? 60 : 0) +
+      (split ? 45 : 0) -
+      ids.length * 5 +
+      play.mainRank
+    );
+  };
+  return choices.sort((a, b) => cost(a) - cost(b))[0] ?? null;
 }
-
 /** 查找手中所有 5 张同花顺（支持红心逢人配） */
 export function findStraightFlushes(hand, levelRank) {
   const wilds = hand.filter((c) => isWildCard(c, levelRank));
@@ -403,12 +365,6 @@ export function findAllGuandanHints(hand, prevPlay, levelRank) {
       hints.push(ids);
     }
   };
-
-  if (!prevPlay) {
-    // 领出时优先推荐单张、对子、三同张、三带二、同花顺
-    const first = findGuandanHint(hand, null, levelRank);
-    if (first) pushHint(hand.filter((c) => first.includes(c.id)));
-  }
 
   const byWeight = new Map();
   for (const c of asc) {
@@ -501,6 +457,19 @@ export function findAllGuandanHints(hand, prevPlay, levelRank) {
   if (kings.length === 4 && canBeatGuandan(kings, prevPlay, levelRank)) {
     pushHint(kings);
   }
+  if (prevPlay?.type === 'single') {
+    const counts = new Map();
+    for (const card of hand)
+      counts.set(
+        cardWeight(card, levelRank),
+        (counts.get(cardWeight(card, levelRank)) ?? 0) + 1,
+      );
+    const weights = new Map(hand.map((c) => [c.id, cardWeight(c, levelRank)]));
+    // Stable sort preserves the original order within each group, including bombs.
+    const cost = (ids) =>
+      ids.length === 1 ? counts.get(weights.get(ids[0])) : Infinity;
+    hints.sort((a, b) => cost(a) - cost(b));
+  }
   return hints;
 }
 
@@ -526,6 +495,8 @@ function updateGuandanClocks({ G, ctx }) {
 }
 
 function dealGuandanRound(G, random) {
+  G.autoTimeouts = {};
+  G.autoPlayPlayers = [];
   const deck = createGuandanDeck(random);
   const lvl = G.levels[G.bankerTeam] ?? 2;
   G.levelRank = lvl;

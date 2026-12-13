@@ -191,7 +191,27 @@ const clients = Object.fromEntries(
           props,
           !waiting && !props.ctx.gameover && !Object.hasOwn(cardRooms, key),
         );
-        return <><Board {...props} moves={guarded} />{feedback}</>;
+        const autoPlay = props.G.autoPlayPlayers?.includes(
+          String(props.playerID),
+        );
+        return (
+          <>
+            <Board {...props} moves={guarded} />
+            {autoPlay && !props.ctx.gameover && !props.G.handResult && !props.G.roundWinners && (
+              <div className="tt-autoplay-banner" role="status">
+                <span>当前座位正在托管</span>
+                <button
+                  type="button"
+                  className="tt-button tt-secondary"
+                  onClick={props.onCancelAutoPlay}
+                >
+                  取消托管
+                </button>
+              </div>
+            )}
+            {feedback}
+          </>
+        );
       },
       multiplayer: SocketIO({
         socketOpts: {
@@ -670,84 +690,101 @@ function Home() {
                   </div>
 
                   {panelTab === 'create' ? (
-              <form className="tt-panel tt-dock-form" id="create-room" onSubmit={create}>
-                <label>
-                  你的昵称
-                  <span className="tt-nickname-row">
-                    <input
-                      value={name}
-                      onChange={(event) => setName(event.target.value)}
-                      placeholder="请输入昵称"
-                      autoComplete="nickname"
-                      maxLength={20}
-                      required
-                    />
-                    <button
-                      type="button"
-                      className="tt-random-name-btn"
-                      onClick={() => setName((prev) => randomChineseNickname(prev))}
-                      title="随机生成 2–6 个汉字的昵称"
+                    <form
+                      className="tt-panel tt-dock-form"
+                      id="create-room"
+                      onSubmit={create}
                     >
-                      🎲 随机
-                    </button>
-                  </span>
-                </label>
-                <label>
-                  游戏人数
-                  <select
-                    value={count}
-                    onChange={(event) => setCount(Number(event.target.value))}
-                  >
-                    {games[game].counts.map((value) => (
-                      <option value={value} key={value}>
-                        {value} 人
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                {game === 'doudizhu' && (
-                  <DoudizhuOptions options={ddzOptions} setOptions={setDdzOptions} />
-                )}
-                <button
-                  className="tt-button tt-primary"
-                  disabled={busy}
-                  type="submit"
-                >
-                  {busy ? '正在创建…' : `立即创建「${games[game].title}」`}
-                </button>
-                {error && (
-                  <p className="tt-notice tt-error" role="alert">
-                    {error}
-                  </p>
-                )}
-              </form>
-            ) : (
-              <form className="tt-panel tt-dock-form" id="join-room" onSubmit={join}>
-                <label>
-                  房间号
-                  <input
-                    value={code}
-                    onChange={(event) => setCode(event.target.value)}
-                    maxLength={80}
-                    placeholder="输入朋友分享的房间号"
-                    spellCheck={false}
-                    required
-                  />
-                </label>
-                <button
-                  className="tt-button tt-secondary"
-                  disabled={busy}
-                  type="submit"
-                >
-                  {`加入「${games[game].title}」房间`}
-                </button>
-                {joinError && (
-                  <p className="tt-notice tt-error" role="alert">
-                    {joinError}
-                  </p>
-                )}
-              </form>
-            )}
+                      <label>
+                        你的昵称
+                        <span className="tt-nickname-row">
+                          <input
+                            value={name}
+                            onChange={(event) => setName(event.target.value)}
+                            placeholder="请输入昵称"
+                            autoComplete="nickname"
+                            maxLength={20}
+                            required
+                          />
+                          <button
+                            type="button"
+                            className="tt-random-name-btn"
+                            onClick={() =>
+                              setName((prev) => randomChineseNickname(prev))
+                            }
+                            title="随机生成 2–6 个汉字的昵称"
+                          >
+                            🎲 随机
+                          </button>
+                        </span>
+                      </label>
+                      <label>
+                        游戏人数
+                        <select
+                          value={count}
+                          onChange={(event) =>
+                            setCount(Number(event.target.value))
+                          }
+                        >
+                          {games[game].counts.map((value) => (
+                            <option value={value} key={value}>
+                              {value} 人
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      {game === 'doudizhu' && (
+                        <DoudizhuOptions
+                          options={ddzOptions}
+                          setOptions={setDdzOptions}
+                        />
+                      )}
+                      <button
+                        className="tt-button tt-primary"
+                        disabled={busy}
+                        type="submit"
+                      >
+                        {busy
+                          ? '正在创建…'
+                          : `立即创建「${games[game].title}」`}
+                      </button>
+                      {error && (
+                        <p className="tt-notice tt-error" role="alert">
+                          {error}
+                        </p>
+                      )}
+                    </form>
+                  ) : (
+                    <form
+                      className="tt-panel tt-dock-form"
+                      id="join-room"
+                      onSubmit={join}
+                    >
+                      <label>
+                        房间号
+                        <input
+                          value={code}
+                          onChange={(event) => setCode(event.target.value)}
+                          maxLength={80}
+                          placeholder="输入朋友分享的房间号"
+                          spellCheck={false}
+                          required
+                        />
+                      </label>
+                      <button
+                        className="tt-button tt-secondary"
+                        disabled={busy}
+                        type="submit"
+                      >
+                        {`加入「${games[game].title}」房间`}
+                      </button>
+                      {joinError && (
+                        <p className="tt-notice tt-error" role="alert">
+                          {joinError}
+                        </p>
+                      )}
+                    </form>
+                  )}
                 </>
               );
             })()}
@@ -1394,6 +1431,13 @@ function Room({ room, roomCodeButton }) {
               playerID={seat.playerID}
               credentials={seat.credentials}
               onWaitingChange={setWaiting}
+              onCancelAutoPlay={async () => {
+                try {
+                  await request(roomPath(room) + '/cancel-autoplay', {
+                    playerID:seat.playerID, credentials:seat.credentials,
+                  });
+                } catch (cause) { setError(cause.message); }
+              }}
               onRematch={rematch}
               rematchBusy={rematchBusy}
               rematchError={rematchError}
@@ -1496,54 +1540,59 @@ function Room({ room, roomCodeButton }) {
                 </button>
               )}
             </form>
-              <form className="tt-panel tt-seat-recovery tt-join-recovery" onSubmit={recoverSeat}>
-                <h2>已有{games[room.game]?.title ?? ''}座位？</h2>
-                <p>输入当前设备生成的一次性回座码，恢复原来的座位与游戏进度。</p>
-                <label>
-                  一次性回座码
-                  <input
-                    value={recoveryCode}
-                    onChange={(event) =>
-                      setRecoveryCode(event.target.value.replace(/\D/g, '').slice(0, 4))
+            <form
+              className="tt-panel tt-seat-recovery tt-join-recovery"
+              onSubmit={recoverSeat}
+            >
+              <h2>已有{games[room.game]?.title ?? ''}座位？</h2>
+              <p>输入当前设备生成的一次性回座码，恢复原来的座位与游戏进度。</p>
+              <label>
+                一次性回座码
+                <input
+                  value={recoveryCode}
+                  onChange={(event) =>
+                    setRecoveryCode(
+                      event.target.value.replace(/\D/g, '').slice(0, 4),
+                    )
+                  }
+                  placeholder="输入 4 位数字回座密码"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  maxLength={4}
+                  pattern="[0-9]{4}"
+                  required
+                />
+              </label>
+              <button
+                type="button"
+                className="tt-button tt-secondary"
+                disabled={recoveryBusy}
+                onClick={async () => {
+                  try {
+                    const pasted = await navigator.clipboard.readText();
+                    if (pasted) {
+                      setRecoveryCode(pasted.replace(/\D/g, '').slice(0, 4));
                     }
-                    placeholder="输入 4 位数字回座密码"
-                    inputMode="numeric"
-                    autoComplete="one-time-code"
-                    maxLength={4}
-                    pattern="[0-9]{4}"
-                    required
-                  />
-                </label>
-                <button
-                  type="button"
-                  className="tt-button tt-secondary"
-                  disabled={recoveryBusy}
-                  onClick={async () => {
-                    try {
-                      const pasted = await navigator.clipboard.readText();
-                      if (pasted) {
-                        setRecoveryCode(pasted.replace(/\D/g, '').slice(0, 4));
-                      }
-                    } catch {
-                      setRecoveryError('无法读取剪贴板，请手动输入回座密码。');
-                    }
-                  }}
-                >
-                  从剪贴板粘贴
-                </button>
-                <button
-                  type="submit"
-                  className="tt-button tt-secondary"
-                  disabled={recoveryBusy || recoveryCode.trim().length !== 4}
-                >
-                  {recoveryBusy ? '正在恢复…' : '恢复我的座位'}
-                </button>
-                {recoveryError && (
-                  <p className="tt-notice tt-error" role="alert">
-                    {recoveryError}
-                  </p>
-                )}
-              </form>
+                  } catch {
+                    setRecoveryError('无法读取剪贴板，请手动输入回座密码。');
+                  }
+                }}
+              >
+                从剪贴板粘贴
+              </button>
+              <button
+                type="submit"
+                className="tt-button tt-secondary"
+                disabled={recoveryBusy || recoveryCode.trim().length !== 4}
+              >
+                {recoveryBusy ? '正在恢复…' : '恢复我的座位'}
+              </button>
+              {recoveryError && (
+                <p className="tt-notice tt-error" role="alert">
+                  {recoveryError}
+                </p>
+              )}
+            </form>
           </>
         ))}
       {seat && waiting && !showInvite && (

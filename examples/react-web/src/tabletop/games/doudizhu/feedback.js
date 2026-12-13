@@ -1,6 +1,11 @@
 import { pokerVoiceUrl } from '../../shared/pokerAudio';
 import { themeUrl } from './music';
 import { voiceUrl } from './voicePack';
+import {
+  getGameAudioVolume,
+  registerGameAudioElement,
+  setGameAudioElementVolume,
+} from '../../gameAudioMix';
 
 const dealUrl = '/audio/poker/deal.ogg';
 
@@ -239,6 +244,7 @@ function syncDeal(clip, { clock, step, count }, failed) {
 export function createTableAudio() {
   let ctx;
   let dealClip;
+  let unregisterDeal;
   let stopDeal;
   let active;
   let pending;
@@ -257,7 +263,7 @@ export function createTableAudio() {
   }
   function playAccent(kind) {
     // Never queue an old accent for the user's next gesture.
-    if (ctx?.state !== 'running') return;
+    if (ctx?.state !== 'running' || getGameAudioVolume(1) === 0) return;
     try {
       accent(ctx, kind);
     } catch {
@@ -274,11 +280,14 @@ export function createTableAudio() {
       dealClip.removeEventListener('ended', finish);
       dealClip.removeEventListener('error', finish);
       dealClip.pause();
+      unregisterDeal?.();
+      unregisterDeal = null;
     }
     try {
       dealClip ??= new Audio(url);
       stopDeal = finish;
-      dealClip.volume = 0.72;
+      unregisterDeal ??= registerGameAudioElement(dealClip, 'effects');
+      setGameAudioElementVolume(dealClip, 0.72);
       dealClip.addEventListener('error', finish);
       if (timing) {
         cancel = syncDeal(dealClip, timing, finish);
@@ -295,13 +304,14 @@ export function createTableAudio() {
   function stopClip() {
     clearTimeout(timeout);
     if (!active) return;
-    const { audio, finish, failed, onStop } = active;
+    const { audio, finish, failed, onStop, unregister } = active;
     active = null;
     onStop?.();
     if (!audio) return;
     audio.removeEventListener('ended', finish);
     audio.removeEventListener('error', failed);
     audio.pause();
+    unregister?.();
   }
   function speak(cue) {
     if (cue.score && !resultVolume) return;
@@ -331,13 +341,14 @@ export function createTableAudio() {
     try {
       const clip = new Audio(cue.url);
       current.audio = clip;
+      current.unregister = registerGameAudioElement(clip, 'effects');
       if (
         cue.fallback &&
         clip.canPlayType?.('audio/ogg; codecs="vorbis"') === ''
       ) {
         clip.src = cue.fallback;
       }
-      clip.volume = cue.score ? resultVolume : 0.9;
+      setGameAudioElementVolume(clip, cue.score ? resultVolume : 0.9);
       if (cue.effect) clip.playbackRate = 1.08;
       clip.addEventListener('error', failed);
       clip.addEventListener('ended', finish);
@@ -360,7 +371,7 @@ export function createTableAudio() {
       resultVolume = value;
       if (!active?.score) return;
       if (value === 0) stopClip();
-      else active.audio.volume = value;
+      else setGameAudioElementVolume(active.audio, value);
     },
     playInteraction(kind) {
       unlock();

@@ -14,6 +14,11 @@ import { INVALID_MOVE } from 'boardgame.io/core';
 import { createMatch } from 'boardgame.io/internal';
 import { Master } from 'boardgame.io/master';
 import { FlatFile, Origins, Server, SocketIO } from 'boardgame.io/server';
+import {
+  nextDeadline,
+  timeoutMove,
+  withTimeoutControls,
+} from './src/tabletop/shared/timeout-controls';
 import { Splendor } from './src/tabletop/games/splendor/splendor';
 import { chooseSplendorBotMove } from './src/tabletop/games/splendor/splendor-bots';
 import { Gomoku } from './src/tabletop/games/gomoku/gomoku';
@@ -80,12 +85,13 @@ function fillBots() {
 }
 
 function withLobbyBots(game) {
+  const controlled = withTimeoutControls(game);
   return {
-    ...game,
+    ...controlled,
     phases: {
-      ...game.phases,
+      ...controlled.phases,
       lobby: {
-        ...game.phases.lobby,
+        ...controlled.phases.lobby,
         moves: {
           ...game.phases.lobby.moves,
           fillBots: fillBots(),
@@ -96,19 +102,7 @@ function withLobbyBots(game) {
 }
 
 const games = [
-  {
-    ...Splendor,
-    phases: {
-      ...Splendor.phases,
-      lobby: {
-        ...Splendor.phases.lobby,
-        moves: {
-          ...Splendor.phases.lobby.moves,
-          fillBots: fillBots(),
-        },
-      },
-    },
-  },
+  withLobbyBots(Splendor),
   withLobbyBots(Gomoku),
   withLobbyBots(Xiangqi),
   withLobbyBots(Codenames),
@@ -206,69 +200,37 @@ function runGameMove(gameName, matchID, state, { playerID, name, args = [] }) {
 
 function botMove(gameName, state, checkOnly = false) {
   const { G } = state;
-  if (!G.bots?.length || state.ctx.gameover) return null;
-  if (gameName === 'splendor' && G.pause?.status === 'paused') return null;
-  if (isWaiting(G) && G.ready.every(Boolean))
+  const botPlayers = [
+    ...new Set([...(G.bots ?? []), ...(G.autoPlayPlayers ?? [])]),
+  ];
+  if (!botPlayers.length || state.ctx.gameover) return null;
+  const botState = G.autoPlayPlayers?.length
+    ? { ...state, G: { ...G, bots: botPlayers } }
+    : state;
+  const activeG = botState.G;
+  if (gameName === 'splendor' && activeG.pause?.status === 'paused')
+    return null;
+  if (isWaiting(activeG) && activeG.ready.every(Boolean))
     return { playerID: '0', name: 'startGame' };
   if (gameName === 'doudizhu') {
-    const pid = String(state.ctx.currentPlayer);
-    if (!G.started || G.stage === 'double' || !G.bots.includes(pid))
-      return null;
-    return checkOnly || chooseDoudizhuMove(G, pid);
-  }
-  if (gameName === 'splendor') return chooseSplendorBotMove(state);
-  return chooseMiniGameBotMove(gameName, state);
-}
-
-function nextDeadline(gameName, G) {
-  if (Object.hasOwn(cardEngines, gameName)) return G.cardDeadline ?? Infinity;
-  if (gameName === 'splendor' && G.pause?.status === 'paused') return Infinity;
-  const legacySplendor = gameName === 'splendor' && G.afkPlayers == null;
-  const clocks = G.actionClocks;
-  // 同时超时会一起标记，但每个还没表态的座位都要单独提交一次不加倍。
-  if (gameName === 'doudizhu' && G.stage === 'double') {
-    return Math.min(...Object.values(clocks?.deadlines ?? {}));
-  }
-  return Math.min(
-    ...Object.entries(clocks?.deadlines ?? {})
-      .filter(([id]) => legacySplendor || !clocks.marked?.includes(id))
-      .map(([, deadline]) => deadline),
-  );
-}
-
-function timeoutMove(gameName, state) {
-  const { G, ctx } = state;
-  if (gameName === 'doudizhu') {
-    if (G.stage === 'bid') {
-      return {
-        playerID: ctx.currentPlayer,
-        name: 'bidLandlord',
-        args: [G.caller == null ? 'pass' : 'decline'],
-      };
-    }
-    if (G.stage === 'double') {
-      const playerID = Object.keys(G.actionClocks.deadlines).find(
-        (id) => G.actionClocks.deadlines[id] <= Date.now(),
+    if (activeG.stage === 'double') {
+      const id = botPlayers.find(
+        (pid) => activeG.players[pid]?.doubleChoice == null,
       );
-      return { playerID, name: 'chooseDouble', args: [1] };
+      return id == null ? null : chooseDoudizhuMove(activeG, id);
     }
+    const pid = String(state.ctx.currentPlayer);
+    if (!activeG.started || !botPlayers.includes(pid)) return null;
+    return checkOnly || chooseDoudizhuMove(activeG, pid);
   }
-  if (Object.hasOwn(cardEngines, gameName)) {
-    return cardEngines[gameName].bot({
-      ...state,
-      G: {
-        ...G,
-        bots: ctx.playOrder,
-        settings: { ...G.settings, difficulty: 'normal' },
-      },
-    });
-  }
-  return {
-    playerID: ['splendor', 'rummikub', 'gomoku', 'guandan'].includes(gameName)
-      ? ctx.currentPlayer
-      : '0',
-    name: 'markActionTimeouts',
-  };
+  if (checkOnly && ['guandan', 'xiangqi'].includes(gameName))
+    return (
+      state.ctx.phase === 'play' &&
+      !G.roundWinners &&
+      botPlayers.includes(state.ctx.currentPlayer)
+    );
+  if (gameName === 'splendor') return chooseSplendorBotMove(botState);
+  return chooseMiniGameBotMove(gameName, botState);
 }
 
 const botDelay = (gameName) => (gameName === 'holdem' ? 180 : 400);
@@ -307,13 +269,24 @@ function scheduleRoom(gameName, matchID, delay = botDelay(gameName)) {
             return;
           }
         }
-        const move =
-          nextDeadline(gameName, state.G) <= Date.now()
-            ? timeoutMove(gameName, state)
-            : await botMove(gameName, state);
+        const timedOut = nextDeadline(gameName, state.G) <= Date.now();
+        const move = timedOut
+          ? timeoutMove(gameName, state)
+          : await botMove(gameName, state);
         if (move) {
           const before = state._stateID;
-          await runGameMove(gameName, matchID, state, move);
+          await runGameMove(
+            gameName,
+            matchID,
+            state,
+            timedOut
+              ? {
+                  playerID: move.playerID,
+                  name: 'resolveTimeout',
+                  args: [move.name, move.args ?? []],
+                }
+              : move,
+          );
           ({ state } = await server.db.fetch(matchID, { state: true }));
           if (!state || state.ctx.gameover || state._stateID <= before) return;
         }
@@ -382,6 +355,9 @@ class TabletopTransport extends SocketIO {
               [
                 'fillBots',
                 'markActionTimeouts',
+                'resolveTimeout',
+                'cancelAutoPlay',
+                'claimTimeout',
                 'syncSeats',
                 'recordSwap',
                 'recordShuffle',
@@ -821,7 +797,8 @@ async function changeSplendorPause(ctx, matchID) {
   if (nextDeadline('splendor', state.G) <= Date.now()) {
     await runGameMove('splendor', matchID, state, {
       playerID: state.ctx.currentPlayer,
-      name: 'markActionTimeouts',
+      name: 'resolveTimeout',
+      args: ['markActionTimeouts', []],
     });
     ({ state } = await server.db.fetch(matchID, { state: true }));
     if (!state || state.ctx.gameover) ctx.throw(409, '对局已结束');
@@ -1319,6 +1296,30 @@ server.app.use(async (ctx, next) => {
           .add(() => changeSplendorPause(ctx, matchID)),
       );
     }
+    if (ctx.method === 'POST' && action === 'cancel-autoplay') {
+      return parseRoomRequest(ctx, () =>
+        server.transport.getMatchQueue(matchID).add(async () => {
+          await resolveMatchSeat(ctx, gameName, matchID);
+          const pid = ctx.body.playerID;
+          const { state } = await server.db.fetch(matchID, { state: true });
+          if (
+            state &&
+            !state.ctx.gameover &&
+            state.G.autoPlayPlayers?.includes(pid)
+          ) {
+            // Use the active seat to submit this server move. The authenticated
+            // owner can reclaim their own seat even between turns.
+            await runGameMove(gameName, matchID, state, {
+              playerID: state.ctx.currentPlayer,
+              name: 'cancelAutoPlay',
+              args: [pid],
+            });
+            scheduleRoom(gameName, matchID);
+          }
+          ctx.body = { ok: true };
+        }),
+      );
+    }
     if (ctx.method === 'POST' && action === 'resolve-seat') {
       return parseRoomRequest(ctx, () =>
         resolveMatchSeat(ctx, gameName, matchID),
@@ -1455,7 +1456,7 @@ server
     setInterval(() => {
       void pruneUnstartedMatches();
     }, 60_000).unref();
-    for (const gName of ['splendor', 'rummikub', ...Object.keys(cardEngines)]) {
+    for (const { name: gName } of games) {
       const matches = await server.db.listMatches({
         gameName: gName,
         where: { isGameover: false },
@@ -1463,8 +1464,9 @@ server
       for (const matchID of matches) {
         const { state } = await server.db.fetch(matchID, { state: true });
         if (
-          state?.G.started &&
-          (state.G.afkPlayers != null || state.G.cardDeadline != null)
+          state?.ctx.phase === 'play' &&
+          (state.G.autoPlayPlayers?.length ||
+            Number.isFinite(nextDeadline(gName, state.G)))
         ) {
           scheduleRoom(gName, matchID);
         }

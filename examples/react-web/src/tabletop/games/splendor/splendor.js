@@ -148,14 +148,7 @@ function receiveNoble(G, ctx, player, noble) {
   });
 }
 
-function finishTurn({
-  G,
-  ctx,
-  events,
-  playerID,
-  timedOut = false,
-  removePlayer = false,
-}) {
+function finishTurn({ G, ctx, events, playerID, timedOut = false }) {
   G.pending = null;
   const player = G.players[Number(playerID)];
   if (!timedOut) {
@@ -164,8 +157,6 @@ function finishTurn({
   if (player.points >= (G.targetPoints ?? 15)) G.finalRound = true;
   if (G.finalRound && playerID === ctx.playOrder.at(-1)) {
     G.finished = true;
-  } else if (removePlayer) {
-    events.pass({ remove: true });
   } else {
     events.endTurn();
   }
@@ -209,17 +200,7 @@ function timeoutTurn(context) {
     type: 'timeout',
   });
 
-  const removePlayer = (G.timeoutCounts[String(playerID)] ?? 0) >= 3;
-  if (removePlayer) {
-    returnTokensToBank(G, player);
-    G.afkPlayers = [...new Set([...(G.afkPlayers ?? []), String(playerID)])];
-  }
-  if (removePlayer && ctx.playOrder.length === 1) {
-    G.pending = null;
-    G.finished = true;
-    return;
-  }
-  finishTurn({ ...context, timedOut: true, removePlayer });
+  finishTurn({ ...context, timedOut: true });
 }
 
 const readyUp = {

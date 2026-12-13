@@ -53,8 +53,7 @@ state = {
 move('takeGems', '1', [['white', 'blue', 'green']]);
 assert.equal(state.G.timeoutCounts['1'], 0);
 
-// The third consecutive timeout removes the seat from future turn order and
-// returns all of that player's coloured and gold tokens to the bank.
+// Keep the human seat and resources through repeated timeouts.
 state = {
   ...state,
   G: {
@@ -87,10 +86,10 @@ for (let turn = 0; turn < 4 && (state.G.timeoutCounts['0'] ?? 0) < 3; turn++) {
   move('markActionTimeouts', '0');
 }
 assert.equal(state.G.timeoutCounts['0'], 3);
-assert.deepEqual(state.G.afkPlayers, ['0']);
-assert.deepEqual(state.ctx.playOrder, ['1']);
-assert.equal(state.G.players[0].tokens.white, 0);
-assert.equal(state.G.players[0].tokens.gold, 0);
+assert.deepEqual(state.G.afkPlayers, []);
+assert.deepEqual(state.ctx.playOrder, ['0', '1']);
+assert.equal(state.G.players[0].tokens.white, 2);
+assert.equal(state.G.players[0].tokens.gold, 1);
 
 // A timeout while the mandatory return step is pending is resolved
 // deterministically without blocking the next player.
@@ -126,30 +125,23 @@ assert.equal(pendingReturn.G.pending, null);
 assert.equal(pendingReturn.G.players[0].tokens.white, 10);
 assert.equal(pendingReturn.ctx.currentPlayer, '1');
 
-for (let count = 1; count <= 3; count++) {
-  state = {
-    ...state,
-    G: {
-      ...state.G,
-      actionClocks: {
-        ...state.G.actionClocks,
-        deadlines: { 1: Date.now() - 1 },
-      },
+// A late action must not bypass the server clock.
+state = {
+  ...state,
+  G: {
+    ...state.G,
+    actionClocks: {
+      ...state.G.actionClocks,
+      deadlines: { 1: Date.now() - 1 },
     },
-  };
-  const before = state._stateID;
-  move('reserveCard', '1', [1, 0]);
-  assert.equal(state._stateID, before);
-  move('markActionTimeouts', '1');
-  assert.equal(state.G.timeoutCounts['1'], count);
-}
-assert.deepEqual(state.G.afkPlayers, ['0', '1']);
-assert.deepEqual(state.ctx.gameover.winners, []);
-assert.ok(
-  state.G.players.every((player) =>
-    Object.values(player.tokens).every((count) => count === 0),
-  ),
-);
+  },
+};
+const before = state._stateID;
+move('reserveCard', '1', [1, 0]);
+assert.equal(state._stateID, before);
+move('markActionTimeouts', '1');
+assert.equal(state.G.timeoutCounts['1'], 1);
+assert.equal(state.ctx.gameover, undefined);
 const { afkPlayers: discarded, ...legacy } = pendingReturn.G;
 const legacyPlayer = pendingReturn.ctx.currentPlayer;
 pendingReturn = {
