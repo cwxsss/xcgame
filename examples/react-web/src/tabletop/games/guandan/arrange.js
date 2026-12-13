@@ -1,5 +1,7 @@
 import {
+  canBeatGuandan,
   classifyGuandanHand,
+  findAllGuandanHints,
   findStraightFlushes,
   isWildCard,
   sortGuandanHand,
@@ -62,6 +64,68 @@ function takePattern(pattern, buckets, wilds) {
     used.set(rank, index + 1);
   }
   return ids;
+}
+
+// 常规提示未命中时，补查钢板、木板、低 A、王对带牌和逢人配，避免误判为只能过牌。
+function responseHints(hand, prev, level) {
+  const hints = findAllGuandanHints(hand, prev, level);
+  if (hints.length || !prev || prev.type === 'king_bomb') return hints;
+  const buckets = new Map();
+  const wilds = [];
+  for (const card of hand) {
+    if (isWildCard(card, level)) wilds.push(card);
+    else {
+      if (!buckets.has(card.rank)) buckets.set(card.rank, []);
+      buckets.get(card.rank).push(card);
+    }
+  }
+  const patterns = runs.filter((p) => p.type === prev.type);
+  for (const [rank, cards] of buckets) {
+    if (rank > 14) continue;
+    const count = cards.length + wilds.length;
+    if (prev.type === 'pair' || prev.type === 'triple') {
+      patterns.push({ ranks: Array(prev.len).fill(rank) });
+    }
+    if (prev.type === 'full_house' && count >= 3) {
+      for (const pair of buckets.keys()) {
+        if (pair !== rank)
+          patterns.push({ ranks: [rank, rank, rank, pair, pair] });
+      }
+    }
+  }
+  for (const [rank, cards] of buckets) {
+    if (rank <= 14 && cards.length + wilds.length >= 4) {
+      patterns.push({ ranks: Array(cards.length + wilds.length).fill(rank) });
+    }
+  }
+  for (const pattern of patterns) {
+    const ids = takePattern(pattern, buckets, wilds);
+    if (
+      ids &&
+      canBeatGuandan(
+        hand.filter((c) => ids.includes(c.id)),
+        prev,
+        level,
+      )
+    ) {
+      return [ids];
+    }
+  }
+  return [];
+}
+
+export function guandanPlayOptions(hand, prev, level, lockedCols) {
+  const protect =
+    ['single', 'pair', 'triple'].includes(prev?.type) && lockedCols.length;
+  const locked = new Set(protect ? lockedCols.flat() : []);
+  const free = locked.size ? hand.filter((c) => !locked.has(c.id)) : hand;
+  const hints = responseHints(free, prev, level);
+  // 锁牌仅限制推荐。玩家仍可手动拆牌，提示也不能代替玩家过牌。
+  const passOnly =
+    Boolean(prev) &&
+    !hints.length &&
+    (!locked.size || !responseHints(hand, prev, level).length);
+  return { hints, passOnly };
 }
 
 // 余牌按点数回溯。相同手数优先保留更多完整组合、减少孤张。
