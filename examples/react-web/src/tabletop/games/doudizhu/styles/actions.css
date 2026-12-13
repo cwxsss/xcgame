@@ -1,0 +1,163 @@
+.ddz-arena .ddz-decisions {
+  --choice-size: calc(clamp(36px, min(9.1cqh, 6.8cqw), 76px) * 0.8);
+  gap: calc(var(--choice-size) * 0.5);
+  user-select: none;
+}
+
+.ddz-arena .ddz-action-row {
+  --clock-size: calc(var(--choice-size) * 1.3);
+  /* 操作栏始终在同一高度，给选中后抬起的手牌留出间隔。 */
+  position: relative;
+  bottom: clamp(2px, 2cqh - 4px, 12px);
+  align-items: center;
+  height: max(var(--ddz-actions), var(--clock-size));
+}
+
+.ddz-turn-clock {
+  --clock-light: #ffbe46;
+  --clock-base: #eb8919;
+  --clock-deep: #c96908;
+  position: relative;
+  flex: none;
+  width: var(--clock-size);
+  aspect-ratio: 1;
+  pointer-events: none;
+  transform: translateY(-6%);
+  filter: drop-shadow(0 3px 3px #3b210a54);
+}
+
+.ddz-turn-clock.is-urgent {
+  --clock-light: #ff983a;
+  --clock-base: #ef5017;
+  --clock-deep: #ab2708;
+}
+
+.ddz-turn-clock svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.ddz-turn-clock b {
+  position: absolute;
+  inset: 2% 0 0;
+  display: grid;
+  place-items: center;
+  font:
+    900 calc(var(--choice-size) * 0.54) / 1 Arial,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+  text-shadow: 0 2px 2px #9d45045c;
+}
+
+.ddz-decisions .ddz-choice {
+  --edge: #ea660b;
+  --lip: #e77823;
+  --face: linear-gradient(#ffea77, #ffc545 46%, #ff9639);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  box-sizing: border-box;
+  width: calc(2.36 * var(--choice-size));
+  height: var(--choice-size);
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--face);
+  box-shadow:
+    inset 0 0.055em 0.04em #ffffe7df,
+    inset 0 -0.05em 0.06em #fff4,
+    0 0.08em var(--lip),
+    0 0.16em 0.21em #22112763;
+  color: #fff;
+  font-size: calc(0.51 * var(--choice-size));
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: 0.025em;
+  white-space: nowrap;
+  text-shadow: 0 0.08em 0 var(--edge);
+  -webkit-text-stroke: 0.13em var(--edge);
+  paint-order: stroke fill;
+}
+
+.ddz-decisions .ddz-choice.is-decline {
+  --edge: #505edc;
+  --lip: #6158d9;
+  --face: linear-gradient(#8adfff, #62aeff 45%, #8375ff);
+}
+
+.ddz-decisions .ddz-choice.is-wide {
+  width: calc(3.68 * var(--choice-size));
+}
+
+.ddz-play-actions .ddz-choice {
+  letter-spacing: 0.32em;
+  text-indent: 0.32em;
+  transition-property: none;
+}
+
+.ddz-choice small {
+  margin-left: 0.04em;
+  font:
+    900 0.76em/1 Arial,
+    sans-serif;
+  letter-spacing: 0;
+  -webkit-text-stroke-width: 0.13em;
+}
+
+.ddz-choice::before,
+.ddz-choice::after {
+  content: '';
+  position: absolute;
+  width: 0.32em;
+  height: 0.32em;
+  border-radius: 28%;
+  background: #fff3;
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+
+.ddz-choice::before {
+  left: 0.23em;
+}
+
+.ddz-choice::after {
+  right: 0.23em;
+}
+
+.ddz-decisions button {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.ddz-decisions button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+
+.ddz-decisions button:disabled {
+  cursor: not-allowed;
+  filter: saturate(0.76) brightness(0.98);
+}
+
+.ddz-decisions button:enabled:hover {
+  filter: brightness(1.07);
+}
+
+.ddz-decisions button:enabled:active {
+  filter: brightness(0.94);
+}
+
+.ddz-arena .ddz-pass-bubble.is-decision {
+  font-size: clamp(18px, min(46cqh, 18cqw), 62px);
+  line-height: 1.3;
+  color: #fff5c5;
+  -webkit-text-stroke: 0.1em #925026;
+  text-shadow:
+    0 0.06em #803c14,
+    0 0.11em 0.14em #59290080;
+  white-space: nowrap;
+}

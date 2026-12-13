@@ -140,7 +140,7 @@ const games = {
     category: 'board',
     symbol: '🃏',
     counts: [3],
-    description: '3 人叫分斗地主，支持癞子、不洗牌和智能出牌提示。',
+    description: '3 人叫抢地主，支持癞子、不洗牌和智能出牌提示。',
     game: Doudizhu,
     board: DoudizhuBoard,
     isWaiting: (G) => !G.started,
@@ -767,6 +767,7 @@ function Room({ room, roomCodeButton }) {
   const [showRecovery, setShowRecovery] = useState(false);
   const [showRoomMenu, setShowRoomMenu] = useState(false);
   const [orientation, setOrientation] = useState('auto');
+  const fixedLandscape = room.game === 'doudizhu';
   const [exited, setExited] = useState(false);
   const [waiting, setWaiting] = useState(false);
   const invitePanel = React.useRef(null);
@@ -817,13 +818,13 @@ function Room({ room, roomCodeButton }) {
   React.useLayoutEffect(() => {
     const inGame = Boolean(seat && info && seatVerified && !waiting && !exited);
     document.body.classList.toggle('tt-in-game', inGame);
-    const mode = inGame ? orientation : 'auto';
+    const mode = fixedLandscape ? 'landscape' : inGame ? orientation : 'auto';
     document.body.classList.toggle('tt-force-landscape', mode === 'landscape');
     document.body.classList.toggle('tt-force-portrait', mode === 'portrait');
     return () => {
       document.body.classList.remove('tt-in-game', 'tt-force-landscape', 'tt-force-portrait');
     };
-  }, [seat, Boolean(info), seatVerified, waiting, orientation, exited]);
+  }, [seat, Boolean(info), seatVerified, waiting, orientation, exited, fixedLandscape]);
 
   useRoomSize(Boolean(seat && info && seatVerified && !waiting && !exited), room.game);
 
@@ -1213,7 +1214,7 @@ function Room({ room, roomCodeButton }) {
       )}
       {showRoomMenu && seat && (
         <RoomMenu title={game.title} roomCode={roomCodeButton} waiting={waiting}
-          orientation={orientation} close={closeMenu}
+          orientation={fixedLandscape ? null : orientation} close={closeMenu}
           invite={() => { closeMenu(); setShowInvite(true); setInviteStatus(''); }}
           recovery={() => {
             closeMenu();
