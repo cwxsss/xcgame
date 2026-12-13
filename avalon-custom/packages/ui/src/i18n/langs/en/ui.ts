@@ -48,7 +48,8 @@ export default {
     openSeat: 'Seat {seat} · Take seat',
     seatTakenByYou: 'Seated · Leave below to free it',
     moveToSeat: 'Seat {seat} · Move here',
-    seatHelp: 'Click an open seat. Seats are first come, first served; leaving frees it immediately. Seated players can switch to another open seat.',
+    seatHelp:
+      'Click an open seat. Seats are first come, first served; leaving frees it immediately. Seated players can switch to another open seat.',
     joiningSeat: 'Joining seat…',
     movingSeat: 'Changing seats…',
     leavingSeat: 'Leaving the table…',
@@ -279,5 +280,7 @@ export default {
     selectCard: 'Select card',
     noAvailableCards: 'No available cards',
     revealLoyalty: 'Reveal loyalty',
+    autoPlayNotice: 'AI takeover after {count} timeouts',
+    cancelAutoPlay: 'Resume manual play',
   },
 };

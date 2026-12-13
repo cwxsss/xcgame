@@ -41,7 +41,8 @@ export type TGameMethodsParams =
   | TStopCustomTimerParams
   | { method: 'setCustomTimerPlayer'; playerID: string | null }
   | { method: 'nextCustomTimerPlayer' }
-  | { method: 'setCustomTimerDuration'; durationSeconds: number };
+  | { method: 'setCustomTimerDuration'; durationSeconds: number }
+  | { method: 'cancelAutoPlay'; playerID: string };
 
 export type TSelectPlayerParams = {
   method: 'selectPlayer';

@@ -126,6 +126,13 @@ export class VisualGameState {
     stage?: TTimerStage;
     isCustom?: boolean; // Флаг, указывающий, что это кастомный таймер
   };
+
+  /** Consecutive stage timeouts by seat. Four timeouts enable automatic play. */
+  @prop({ type: Schema.Types.Mixed, _id: false })
+  public timeoutCounts?: Dictionary<number>;
+
+  @prop({ type: () => [String] })
+  public autoPlayPlayers?: string[];
 }
 
 /**

@@ -278,5 +278,7 @@ export default {
     selectCard: '选择一张卡牌',
     noAvailableCards: '没有可用的卡牌',
     revealLoyalty: '揭示忠诚',
+    autoPlayNotice: '本局累计超时 {count} 次，当前由 AI 托管',
+    cancelAutoPlay: '取消托管',
   },
 };

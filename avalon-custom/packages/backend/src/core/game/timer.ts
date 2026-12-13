@@ -21,6 +21,7 @@ export class GameTimer {
   private customTimerPlayerID?: string;
   private customTimerDurationSeconds = 60;
   onExpiry?: (stage: TTimerStage) => void;
+  onAutoPlay?: (stage: TTimerStage) => void;
 
   constructor(game: Game, isCustomTimer?: boolean) {
     this.game = game;
@@ -315,15 +316,36 @@ export class GameTimer {
       const visibility = setTimeout(() => this.game.stateObserver.gameStateChanged(), delay);
       this.timers.set(`${timer.stage}_visibility`, visibility);
     }
-    const timeout = setTimeout(() => {
-      try {
-        if (this.onExpiry) this.onExpiry(timer.stage);
-        else this.expire(timer.stage);
-      } catch (error) {
-        console.error('[GameTimer] Timer callback failed', error);
-      }
-    }, Math.max(0, timer.endTime - this.game.runtime.now()));
+    const timeout = setTimeout(
+      () => {
+        try {
+          if (this.onExpiry) this.onExpiry(timer.stage);
+          else this.expire(timer.stage);
+        } catch (error) {
+          console.error('[GameTimer] Timer callback failed', error);
+        }
+      },
+      Math.max(0, timer.endTime - this.game.runtime.now()),
+    );
     this.timers.set(timer.stage, timeout);
+    const { stage } = timer;
+    // Run takeover on a timer owned by this stage.  This keeps the callback
+    // cancellable by clearTimer() and prevents synchronous stage transitions
+    // from recursively growing the call stack.
+    if (this.game.autoPlayPlayers.length && this.onAutoPlay) {
+      const autoPlayKey = `${stage}_autoPlay`;
+      const autoPlayTimer = setTimeout(() => {
+        this.timers.delete(autoPlayKey);
+        if (this.currentTimer !== timer || timer.expired) return;
+        try {
+          this.onAutoPlay?.(stage);
+        } catch (error) {
+          // Keep the normal expiry timer armed if an AI move is rejected.
+          console.error('[GameTimer] Automatic takeover failed; waiting for normal expiry', error);
+        }
+      }, 400);
+      this.timers.set(autoPlayKey, autoPlayTimer);
+    }
   }
 
   recoveryState() {
@@ -342,6 +364,11 @@ export class GameTimer {
 
       // Clear the timer from our map
       this.timers.delete(stage);
+
+      // Keep a per-seat streak while preserving the existing stage fallback.
+      // The fallback still resolves the current stage immediately, while the
+      // marker lets a returning player reclaim the seat for later stages.
+      this.game.recordTimeouts(this.getTimeoutOwners(stage));
 
       // Для кастомного таймера не выполняем никаких действий по истечении
       if (stage === 'custom') {
@@ -385,6 +412,37 @@ export class GameTimer {
       }
     } else {
       console.log(`[GameTimer] Timer expiration ignored - conditions not met. Stage: ${stage}`);
+    }
+  }
+
+  private getTimeoutOwners(stage: TTimerStage): string[] {
+    switch (stage) {
+      case 'selectTeam':
+      case 'firstSelectTeam':
+      case 'giveExcalibur':
+      case 'discardMissionCard':
+        return this.game.leader ? [this.game.leader.userID] : [];
+      case 'votingForTeam':
+        return this.game.vote?.getUnvotedPlayers().map((player) => player.userID) ?? [];
+      case 'onMission':
+        return (
+          this.game.currentMission?.data.actions
+            .filter((action) => action.value === 'unvoted')
+            .map((action) => action.player.userID) ?? []
+        );
+      case 'useExcalibur': {
+        const owner = this.game.players.find((player) => player.features.excalibur);
+        return owner ? [owner.userID] : [];
+      }
+      case 'assassinate': {
+        const assassin = this.game.players.find((player) => player.features.isAssassin);
+        return assassin ? [assassin.userID] : [];
+      }
+      case 'checkLoyalty':
+      case 'announceLoyalty':
+        return this.game.players.filter((player) => player.features.waitForAction).map((player) => player.userID);
+      default:
+        return [];
     }
   }
 
