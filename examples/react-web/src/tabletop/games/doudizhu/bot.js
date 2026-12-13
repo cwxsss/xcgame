@@ -56,6 +56,14 @@ function handStrength(hand, wildRank) {
   return controls + 5 * bombs + 2 * wilds + (8 - estimateTurns(n)) * 0.75;
 }
 
+function chooseLandlordBid(G, hand) {
+  const strength = handStrength(hand, G.wildRank);
+  if (G.caller == null) return strength >= 5 ? 'call' : 'pass';
+  // 每抢一次都会翻倍。已有对手抢过时，提高继续争抢的牌力门槛。
+  const robs = G.bids.filter((bid) => bid.action === 'rob').length;
+  return strength >= 8 + robs * 2 ? 'rob' : 'decline';
+}
+
 export function chooseDdzDouble(G, pid) {
   // 地主比农民多三张底牌，且要独自对抗两家。
   const score =
@@ -94,25 +102,12 @@ function choosePlay(G, pid, prev, hints) {
   const feed = ally(next) && nextCount <= 2;
   const counts = countRanks(hand);
   // 下家有机会接完时，给队友让牌，替队友挡地主。地主已过牌时不压队友。
-  let coverAlly = false;
   if (prev) {
     const canFinish =
       nextCount <= 2 &&
       prev.len === nextCount &&
       prev.rank < maxUnseenRank(G, counts, nextCount);
-    if (ally(G.lastPlayer)) {
-      if (ally(next)) return null;
-      // 地主在下家，队友尚未进入收尾阶段，可用完整的中高单张或对子抬高门槛。
-      if (!canFinish) {
-        if (
-          remaining(G.players[G.lastPlayer]) <= 5 ||
-          !['single', 'pair'].includes(prev.type) ||
-          prev.rank >= 14
-        )
-          return null;
-        coverAlly = true;
-      }
-    }
+    if (ally(G.lastPlayer) && (ally(next) || !canFinish)) return null;
     if (feed && canFinish) return null;
   }
 
@@ -124,15 +119,6 @@ function choosePlay(G, pid, prev, hints) {
     const play = classifyDdzHand(cards, G.wildRank, prev);
     if (!play) continue;
     const bomb = play.type === 'bomb' || play.type === 'rocket';
-    if (
-      coverAlly &&
-      (bomb ||
-        play.rank < 11 ||
-        play.rank > 14 ||
-        counts[play.rank] !== ids.length ||
-        cards.some((card) => card.rank === G.wildRank))
-    )
-      continue;
     const left = new Uint8Array(counts);
     for (const card of cards) left[card.rank]--;
     const turns = estimateTurns(left);
@@ -167,12 +153,10 @@ export function chooseDoudizhuMove(G, pid, hints) {
   const me = G.players[pid];
   if (!me?.hand.length || G.winners) return null;
   if (G.stage === 'bid') {
-    const score = handStrength(me.hand, G.wildRank);
-    const bid = score >= 11 ? 3 : score >= 8 ? 2 : score >= 5 ? 1 : 0;
     return {
       playerID: pid,
-      name: 'bidScore',
-      args: [bid > G.highestBid ? bid : 0],
+      name: 'bidLandlord',
+      args: [chooseLandlordBid(G, me.hand)],
     };
   }
   if (G.stage === 'double') {

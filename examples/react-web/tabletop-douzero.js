@@ -118,16 +118,9 @@ export async function chooseDdzServerMove(G, playerID, score = scoreDouZero) {
     const index = await score(request);
     if (Number.isInteger(index) && index >= 0 && index < moves.length) {
       const ids = moves[index];
-      if (ids.length) return { playerID, name: 'playCards', args: [ids] };
-      // 模型建议过牌时复核收尾、拦截和低成本跟牌，沿用本轮合法候选。
-      const responses = moves.slice(0, -1);
-      if (
-        responses.some((move) => move.length === hand.length) ||
-        (playerID !== G.landlord && ['single', 'pair'].includes(prev.type))
-      ) {
-        return chooseDoudizhuMove(G, playerID, responses);
-      }
-      return { playerID, name: 'passTurn', args: [] };
+      return ids.length > 0
+        ? { playerID, name: 'playCards', args: [ids] }
+        : { playerID, name: 'passTurn', args: [] };
     }
   } catch (error) {
     console.warn('DouZero 推理失败，回退到规则 AI。', error.message);

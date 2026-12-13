@@ -24,7 +24,19 @@ function start(setupData, bots = [], seed = 'ddz') {
   return move(state, { name: 'startGame', playerID: '0' });
 }
 
-test('默认经典，癞子禁用模型，底牌和对手手牌在叫分时隐藏', () => {
+function bid(state, ...actions) {
+  return actions.reduce(
+    (s, action) =>
+      move(s, {
+        name: 'bidLandlord',
+        playerID: s.ctx.currentPlayer,
+        args: [action],
+      }),
+    state,
+  );
+}
+
+test('默认经典，癞子禁用模型，底牌和对手手牌在叫抢时隐藏', () => {
   expect(start().G.options).toEqual({
     laizi: false,
     noShuffle: false,
@@ -58,6 +70,78 @@ function withKitty(ranks, suits = '♠♥♣', options = {}) {
 }
 
 test.each([
+  [['call', 'decline', 'decline'], '0', 1],
+  [['call', 'rob', 'decline', 'decline'], '1', 2],
+  [['call', 'decline', 'rob', 'decline'], '2', 2],
+  [['call', 'rob', 'rob', 'decline'], '2', 4],
+  [['call', 'rob', 'rob', 'rob'], '0', 8],
+  [['pass', 'call', 'decline'], '1', 1],
+  [['pass', 'call', 'rob', 'decline'], '2', 2],
+  [['pass', 'call', 'rob', 'rob'], '1', 4],
+  [['pass', 'pass', 'call'], '2', 1],
+])(
+  '叫抢顺序 %j，最后抢者或无人抢时的首叫者成为地主',
+  (actions, landlord, factor) => {
+    let state = withKitty([3, 7, 9]);
+    for (const action of actions) {
+      expect(state.G.stage).toBe('bid');
+      expect(state.G.landlord).toBeNull();
+      expect(Doudizhu.playerView({ G: state.G, playerID: '1' }).kitty).toEqual(
+        [],
+      );
+      state = bid(state, action);
+    }
+    expect(state.G.stage).toBe('double');
+    expect(state.G.multiplier).toBe(factor);
+    expect(state.G.landlord).toBe(landlord);
+    expect(state.G.players[landlord].hand).toHaveLength(20);
+    expect(state.G.bids.map((b) => b.action)).toEqual(actions);
+    for (const playerID of ['0', '1', '2']) {
+      state = move(state, { name: 'chooseDouble', playerID, args: [1] });
+    }
+    expect(state.G.stage).toBe('play');
+    expect(state.ctx.currentPlayer).toBe(landlord);
+  },
+);
+
+test('首叫随机，不叫者跳过反抢，三次抢地主依次翻倍和报音', () => {
+  const order = ['ddz', 'd4', 'desk-turn'].map(
+    (seed) => start({}, [], seed).ctx.currentPlayer,
+  );
+  expect(new Set(order).size).toBe(3);
+  const late = bid(start({}, [], 'desk-turn'), 'pass', 'call', 'rob');
+  expect(late.G.bids.map((b) => b.playerID)).toEqual(['2', '0', '1']);
+  expect(late.ctx.currentPlayer).toBe('0');
+  expect(Object.keys(late.G.actionClocks.deadlines)).toEqual(['0']);
+  expect(bid(late, 'decline').G.landlord).toBe('1');
+  let state = bid(start(), 'call');
+  expect(state.G.lastVoice).toBe('Order');
+  for (let i = 1; i <= 3; i++) {
+    state = bid(state, 'rob');
+    expect(state.G.lastVoice).toBe('Rob' + i);
+    expect(state.G.multiplier).toBe(2 ** i);
+  }
+});
+
+test('拒绝数值叫分、提前抢、重复叫以及加倍阶段再抢', () => {
+  const first = start();
+  const called = bid(first, 'call');
+  const confirmed = bid(called, 'decline', 'decline');
+  const invalid = (state, action) =>
+    Doudizhu.phases.play.moves.bidLandlord.move(
+      { G: state.G, playerID: state.ctx.currentPlayer },
+      action,
+    );
+  for (const action of [0, 1, 2, 3, 'rob', 'decline']) {
+    expect(invalid(first, action)).toBe('INVALID_MOVE');
+  }
+  for (const action of ['call', 'pass', 3]) {
+    expect(invalid(called, action)).toBe('INVALID_MOVE');
+  }
+  expect(invalid(confirmed, 'rob')).toBe('INVALID_MOVE');
+});
+
+test.each([
   [[3, 7, 9], '♣♥♠', null, 1],
   [[15, 14, 13], '♠♥♣', null, 1],
   [[16, 3, 9], '♣♥♠', '单王', 2],
@@ -72,13 +156,12 @@ test.each([
   [[17, 15, 16], '♠♥♣', '双王', 4],
 ])('底牌 %j %s 仅在确认地主时结算一次', (ranks, suits, label, factor) => {
   let state = withKitty(ranks, suits);
-  state = move(state, { name: 'bidScore', playerID: '0', args: [2] });
-  state = move(state, { name: 'bidScore', playerID: '1', args: [0] });
+  state = bid(state, 'call', 'decline');
   expect(state.G.kittyBonus).toBeNull();
   expect(state.G.multiplier).toBe(1);
-  state = move(state, { name: 'bidScore', playerID: '2', args: [0] });
+  state = bid(state, 'decline');
   const { G } = state;
-  expect(G.multiplier).toBe(2 * factor);
+  expect(G.multiplier).toBe(factor);
   expect(G.players[0].hand).toHaveLength(20);
   expect(G.kittyBonus).toEqual(label ? { label, factor } : null);
   expect(Doudizhu.playerView({ G, playerID: '1' }).kittyBonus).toEqual(
@@ -88,13 +171,13 @@ test.each([
 
 test('底牌双王与主动加倍、王炸、春天分别计倍，积分零和', () => {
   let state = withKitty([16, 17, 9]);
-  state = move(state, { name: 'bidScore', playerID: '0', args: [3] });
-  expect(state.G.multiplier).toBe(12);
+  state = bid(state, 'call', 'rob', 'decline', 'rob');
+  expect(state.G.multiplier).toBe(16);
   for (const playerID of ['0', '1', '2']) {
     const factor = playerID === '0' ? 2 : 1;
     state = move(state, { name: 'chooseDouble', playerID, args: [factor] });
   }
-  expect(state.G.multiplier).toBe(24);
+  expect(state.G.multiplier).toBe(32);
   // Move straight to the landlord's last two cards.
   const { G } = state;
   const hand = G.players[0].hand.filter((c) => c.rank >= 16);
@@ -106,39 +189,72 @@ test('底牌双王与主动加倍、王炸、春天分别计倍，积分零和',
     args: [hand.map((c) => c.id)],
   });
   expect(state.G.spring).toBe(true);
-  expect(state.G.multiplier).toBe(96);
-  expect(state.G.players.map((p) => p.score)).toEqual([192, -96, -96]);
+  expect(state.G.multiplier).toBe(128);
+  expect(state.G.players.map((p) => p.score)).toEqual([256, -128, -128]);
 });
 
 test('癞子只按原点数判底牌，不补对子或顺子', () => {
   let state = withKitty([3, 7, 8], '♠♥♣', { laizi: true });
   state = { ...state, G: { ...state.G, wildRank: 3 } };
-  state = move(state, { name: 'bidScore', playerID: '0', args: [3] });
+  state = bid(state, 'call', 'decline', 'decline');
   expect(state.G.kittyBonus).toBeNull();
-  expect(state.G.multiplier).toBe(3);
+  expect(state.G.multiplier).toBe(1);
 });
 
-test('无人叫分重发，机器人按牌力自动加倍，真人选择只计一次', () => {
-  let state = start({ noShuffle: true }, ['1', '2']);
+test('出牌中只见自己的手牌，农民获胜后三家都能看到地主和另一位农民的余牌', () => {
+  let state = start({}, ['0', '1', '2']);
+  state = bid(state, 'call', 'decline', 'decline');
+  const single = (playerID, card) => ({
+    name: 'playCards',
+    playerID,
+    args: [[card.id]],
+  });
+  state = move(state, single('0', state.G.players[0].hand.at(-1)));
+  const [landlord, farmer, teammate] = state.G.players;
+  const last = farmer.hand[0];
+  const players = [landlord, { ...farmer, hand: [last] }, teammate];
+  const G = { ...state.G, players };
+  const end = move({ ...state, G }, single('1', last));
+  expect(end.ctx.gameover.winners).toEqual(['1', '2']);
+  for (const { id: playerID } of players) {
+    const before = Doudizhu.playerView({ G, playerID });
+    const after = Doudizhu.playerView({ G: end.G, playerID });
+    expect(before.players.map((p) => p.hand)).toEqual(
+      players.map((p) => (p.id === playerID ? p.hand : [])),
+    );
+    expect(after.players.map((p) => p.hand)).toEqual([
+      landlord.hand,
+      [],
+      teammate.hand,
+    ]);
+  }
+});
+
+test('无人叫地主重发，机器人按牌力自动加倍，真人选择只计一次', () => {
+  let state = start({ noShuffle: true }, ['1', '2'], 'd0');
   const initial = state.G.players[0].hand;
-  for (const playerID of ['0', '1', '2']) {
+  for (let i = 0; i < 3; i++) {
     const prev = state.G;
-    state = move(state, { name: 'bidScore', playerID, args: [0] });
+    state = bid(state, 'pass');
     // 前两家不叫只报语音，第三家不叫才触发重新发牌。
     expect(state.G.actionSeq).toBe(prev.actionSeq + 1);
-    expect(state.G.lastVoice).toBe(playerID === '2' ? null : 'bid_0');
+    expect(state.G.lastVoice).toBe(i === 2 ? null : 'NoOrder');
   }
+  expect(state.G.bids).toEqual([]);
+  expect(state.G.caller).toBeNull();
+  expect(state.G.multiplier).toBe(1);
+  expect(state.ctx.currentPlayer).toBe(String(state.G.firstBidder));
   expect(state.G.players[0].hand).not.toEqual(initial);
   expect(state.G.options.noShuffle).toBe(true);
   expect(state.G.kittyBonus).toBeNull();
-  state = move(state, { name: 'bidScore', playerID: '0', args: [3] });
+  state = bid(state, 'call', 'decline', 'decline');
   const { G } = state;
   expect(G.stage).toBe('double');
   expect(G.kittyBonus).toEqual({ label: '对子', factor: 2 });
   const factors = ['1', '2'].map((id) => chooseDdzDouble(G, id));
   expect(G.players.map((p) => p.doubleChoice)).toEqual([null, ...factors]);
   state = move(state, { name: 'chooseDouble', playerID: '0', args: [2] });
-  expect(state.G.multiplier).toBe(3 * 2 * 2 * factors[0] * factors[1]);
+  expect(state.G.multiplier).toBe(2 * 2 * factors[0] * factors[1]);
   expect(state.G.stage).toBe('play');
   expect(state.ctx.currentPlayer).toBe('0');
 });
@@ -172,8 +288,7 @@ test.each([
 
 test('DouZero 只接收当前座位手牌、公开记录和合法候选，过牌也写入历史', async () => {
   let state = start({ botLevel: 'douzero' }, ['0', '1', '2']);
-  state = move(state, { playerID: '0', name: 'bidScore', args: [0] });
-  state = move(state, { playerID: '1', name: 'bidScore', args: [3] });
+  state = bid(state, 'pass', 'call', 'decline');
   for (const role of ['landlord', 'landlord_down', 'landlord_up']) {
     const { G, ctx } = state;
     const pid = ctx.currentPlayer;

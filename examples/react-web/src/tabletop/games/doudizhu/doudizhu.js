@@ -12,6 +12,9 @@ export {
   smartPickDdzFromSelection,
 } from './hands';
 
+// 手牌动画、发牌音效和 AI 首叫共用同一节拍。
+export const DDZ_DEAL_STEP_MS = 180;
+
 const SUITS = ['♠', '♥', '♣', '♦'];
 const RANKS = [
   { rank: 3, label: '3' },
@@ -117,8 +120,18 @@ export const DDZ_TYPE_LABEL = {
   rocket: '王炸',
 };
 
+export const bidLabels = {
+  call: '叫地主',
+  pass: '不叫',
+  rob: '抢地主',
+  decline: '不抢',
+};
+
+export function bidOptions(G) {
+  return G.caller == null ? ['call', 'pass'] : ['rob', 'decline'];
+}
+
 function dealRound(G, random) {
-  G.dealSeq = (G.dealSeq ?? 0) + 1;
   const deck = createDeck(random, G.options?.noShuffle);
   G.wildRank = G.options?.laizi ? random.Die(13) + 2 : null;
   G.playHistory = [];
@@ -133,9 +146,9 @@ function dealRound(G, random) {
   G.kittyBonus = null;
   G.playedCards = [];
   G.stage = 'bid';
-  G.highestBid = 0;
-  G.highestBidder = null;
-  G.bidCount = 0;
+  G.firstBidder = random.Die(3) - 1;
+  G.caller = null;
+  G.bids = [];
   G.landlord = null;
   G.multiplier = 1;
   G.lastVoice = null;
@@ -146,7 +159,68 @@ function dealRound(G, random) {
   G.spring = false;
   G.winners = null;
   G.actionSeq = (G.actionSeq ?? 0) + 1;
-  G.lastAction = '发牌完成，请依次叫分抢地主';
+  G.lastAction = '发牌完成，请叫地主';
+}
+
+function confirmLandlord(G, events, landlord) {
+  G.landlord = landlord;
+  G.kittyBonus = getKittyBonus(G.kitty);
+  G.multiplier *= G.kittyBonus?.factor ?? 1;
+  G.stage = 'double';
+  const player = G.players[landlord];
+  player.hand = sortPokerHand([...player.hand, ...G.kitty]);
+  for (const p of G.players) {
+    p.doubleChoice = G.bots?.includes(p.id) ? chooseDdzDouble(G, p.id) : null;
+    G.multiplier *= p.doubleChoice ?? 1;
+  }
+  G.lastAction =
+    `座位${Number(landlord) + 1} 成为地主` +
+    (G.kittyBonus
+      ? ` · 底牌${G.kittyBonus.label} ×${G.kittyBonus.factor}`
+      : '，进入加倍阶段');
+  if (G.players.every((p) => p.doubleChoice != null)) {
+    G.stage = 'play';
+    events.endTurn({ next: landlord });
+  } else {
+    events.setActivePlayers(ActivePlayers.ALL);
+  }
+}
+
+function bidLandlord({ G, playerID, random, events }, action) {
+  if (G.stage !== 'bid' || G.winners) return INVALID_MOVE;
+  if (!bidOptions(G).includes(action)) return INVALID_MOVE;
+
+  const pid = String(playerID);
+  // Older saved rooms can enter the new auction at the current seat.
+  G.bids ??= [];
+  G.bids.push({ playerID: pid, action });
+  if (action === 'call') G.caller = pid;
+  if (G.bids.length === 3 && G.caller == null) {
+    dealRound(G, random);
+    G.lastAction = '无人叫地主，已重新发牌';
+    events.endTurn({ next: String(G.firstBidder) });
+    return;
+  }
+
+  const robs = G.bids.filter((bid) => bid.action === 'rob');
+  if (action === 'rob') G.multiplier *= 2;
+  G.actionSeq += 1;
+  G.lastVoice = {
+    call: 'Order',
+    pass: 'NoOrder',
+    rob: `Rob${robs.length}`,
+    decline: 'NoRob',
+  }[action];
+  G.lastAction = `座位${Number(pid) + 1} ${bidLabels[action]}`;
+
+  // 首圈每人行动一次。不叫者出局，只有首叫者能在被抢后再抢一次。
+  if (G.bids.length < 3) {
+    events.endTurn();
+  } else if (G.bids.length === 3 && robs.length) {
+    events.endTurn({ next: G.caller });
+  } else {
+    confirmLandlord(G, events, robs.at(-1)?.playerID ?? G.caller);
+  }
 }
 
 function updateDdzActionClocks({ G, ctx }) {
@@ -206,9 +280,9 @@ export const Doudizhu = {
         doubleChoice: null,
         playCount: 0,
       })),
-      highestBid: 0,
-      highestBidder: null,
-      bidCount: 0,
+      firstBidder: 0,
+      caller: null,
+      bids: [],
       landlord: null,
       multiplier: 1,
       lastPlay: null,
@@ -252,71 +326,14 @@ export const Doudizhu = {
     },
     play: {
       turn: {
-        order: TurnOrder.RESET,
+        order: { ...TurnOrder.RESET, first: ({ G }) => G.firstBidder },
         onBegin: updateDdzActionClocks,
         onMove: updateDdzActionClocks,
       },
       moves: {
-        bidScore: {
+        bidLandlord: {
           client: false,
-          move({ G, playerID, random, events }, score) {
-            if (G.stage !== 'bid' || G.winners) return INVALID_MOVE;
-            const pid = String(playerID);
-            if (![0, 1, 2, 3].includes(score)) return INVALID_MOVE;
-            if (score > 0 && score <= G.highestBid) return INVALID_MOVE;
-
-            G.bidCount += 1;
-            if (score > G.highestBid) {
-              G.highestBid = score;
-              G.highestBidder = pid;
-            }
-
-            if (score === 3 || G.bidCount >= 3) {
-              if (!G.highestBidder) {
-                dealRound(G, random);
-                G.lastAction = '无人叫地主，已重新发牌';
-                events.endTurn({ next: '0' });
-                return;
-              }
-              const landlordId = G.highestBidder;
-              G.landlord = landlordId;
-              const bonus = getKittyBonus(G.kitty);
-              G.kittyBonus = bonus;
-              G.multiplier = G.highestBid * (bonus?.factor ?? 1);
-              G.stage = 'double';
-              G.players[Number(landlordId)].hand = sortPokerHand([
-                ...G.players[Number(landlordId)].hand,
-                ...G.kitty,
-              ]);
-              for (const p of G.players) {
-                p.doubleChoice = G.bots?.includes(p.id)
-                  ? chooseDdzDouble(G, p.id)
-                  : null;
-                G.multiplier *= p.doubleChoice ?? 1;
-              }
-              G.actionSeq = (G.actionSeq ?? 0) + 1;
-              G.lastVoice = `bid_${score}`;
-              G.lastAction =
-                `座位${Number(landlordId) + 1} 以 ${G.highestBid} 分成为地主` +
-                (bonus
-                  ? ` · 底牌${bonus.label} ×${bonus.factor}`
-                  : '，进入加倍阶段');
-              if (G.players.every((p) => p.doubleChoice != null)) {
-                G.stage = 'play';
-                events.endTurn({ next: landlordId });
-              } else {
-                events.setActivePlayers(ActivePlayers.ALL);
-              }
-              return;
-            }
-            G.actionSeq = (G.actionSeq ?? 0) + 1;
-            G.lastVoice = `bid_${score}`;
-            G.lastAction =
-              score === 0
-                ? `座位${Number(pid) + 1} 不叫`
-                : `座位${Number(pid) + 1} 叫 ${score} 分`;
-            events.endTurn();
-          },
+          move: bidLandlord,
         },
         chooseDouble: {
           client: false,
@@ -432,7 +449,7 @@ export const Doudizhu = {
           move({ G, playerID, random, events }) {
             if (!G.winners || String(playerID) !== '0') return INVALID_MOVE;
             dealRound(G, random);
-            events.endTurn({ next: '0' });
+            events.endTurn({ next: String(G.firstBidder) });
           },
         },
       },

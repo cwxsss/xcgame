@@ -23,7 +23,10 @@ import { LoveLetter } from './src/tabletop/games/love-letter/love-letter';
 import { Rummikub } from './src/tabletop/games/rummikub/rummikub';
 import { ImTheBoss } from './src/tabletop/games/im-the-boss/im-the-boss';
 import { Lifeboat } from './src/tabletop/games/lifeboat/lifeboat';
-import { Doudizhu } from './src/tabletop/games/doudizhu/doudizhu';
+import {
+  DDZ_DEAL_STEP_MS,
+  Doudizhu,
+} from './src/tabletop/games/doudizhu/doudizhu';
 import { createInteractionGate } from './src/tabletop/games/doudizhu/interactions';
 import { Guandan } from './src/tabletop/games/guandan/guandan';
 import { cardEngines } from './src/tabletop/shared/card-engines';
@@ -223,11 +226,50 @@ function nextDeadline(gameName, G) {
   if (gameName === 'splendor' && G.pause?.status === 'paused') return Infinity;
   const legacySplendor = gameName === 'splendor' && G.afkPlayers == null;
   const clocks = G.actionClocks;
+  // 同时超时会一起标记，但每个还没表态的座位都要单独提交一次不加倍。
+  if (gameName === 'doudizhu' && G.stage === 'double') {
+    return Math.min(...Object.values(clocks?.deadlines ?? {}));
+  }
   return Math.min(
     ...Object.entries(clocks?.deadlines ?? {})
       .filter(([id]) => legacySplendor || !clocks.marked?.includes(id))
       .map(([, deadline]) => deadline),
   );
+}
+
+function timeoutMove(gameName, state) {
+  const { G, ctx } = state;
+  if (gameName === 'doudizhu') {
+    if (G.stage === 'bid') {
+      return {
+        playerID: ctx.currentPlayer,
+        name: 'bidLandlord',
+        args: [G.caller == null ? 'pass' : 'decline'],
+      };
+    }
+    if (G.stage === 'double') {
+      const playerID = Object.keys(G.actionClocks.deadlines).find(
+        (id) => G.actionClocks.deadlines[id] <= Date.now(),
+      );
+      return { playerID, name: 'chooseDouble', args: [1] };
+    }
+  }
+  if (Object.hasOwn(cardEngines, gameName)) {
+    return cardEngines[gameName].bot({
+      ...state,
+      G: {
+        ...G,
+        bots: ctx.playOrder,
+        settings: { ...G.settings, difficulty: 'normal' },
+      },
+    });
+  }
+  return {
+    playerID: ['splendor', 'rummikub', 'gomoku'].includes(gameName)
+      ? ctx.currentPlayer
+      : '0',
+    name: 'markActionTimeouts',
+  };
 }
 
 const botDelay = (gameName) => (gameName === 'holdem' ? 180 : 400);
@@ -242,25 +284,33 @@ function scheduleRoom(gameName, matchID, delay = botDelay(gameName)) {
       await server.transport.getMatchQueue(matchID).add(async () => {
         let { state } = await server.db.fetch(matchID, { state: true });
         if (!state || state.ctx.gameover) return;
+        // AI 首叫会让客户端收齐整手牌。按本次发牌的时间等待，重连不重新计时。
+        const { G, ctx } = state;
+        if (
+          gameName === 'doudizhu' &&
+          G.started &&
+          G.stage === 'bid' &&
+          G.bids?.length === 0 &&
+          G.bots?.includes(ctx.currentPlayer)
+        ) {
+          const { metadata } = await server.db.fetch(matchID, {
+            metadata: true,
+          });
+          const duration =
+            G.players[ctx.currentPlayer].hand.length * DDZ_DEAL_STEP_MS;
+          const wait =
+            (metadata?.updatedAt ?? 0) +
+            duration +
+            botDelay(gameName) -
+            Date.now();
+          if (wait > 0) {
+            scheduleRoom(gameName, matchID, wait);
+            return;
+          }
+        }
         const move =
           nextDeadline(gameName, state.G) <= Date.now()
-            ? Object.hasOwn(cardEngines, gameName)
-              ? cardEngines[gameName].bot({
-                  ...state,
-                  G: {
-                    ...state.G,
-                    bots: state.ctx.playOrder,
-                    settings: { ...state.G.settings, difficulty: 'normal' },
-                  },
-                })
-              : {
-                  playerID: ['splendor', 'rummikub', 'gomoku'].includes(
-                    gameName,
-                  )
-                    ? state.ctx.currentPlayer
-                    : '0',
-                  name: 'markActionTimeouts',
-                }
+            ? timeoutMove(gameName, state)
             : await botMove(gameName, state);
         if (move) {
           const before = state._stateID;
