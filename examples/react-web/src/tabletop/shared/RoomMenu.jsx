@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 
 export function RoomMenu({
+  gameKey,
   title,
   roomCode,
   waiting,
@@ -13,6 +14,13 @@ export function RoomMenu({
   close,
 }) {
   const [confirmExit, setConfirmExit] = useState(false);
+  const [vibration, setVibration] = useState(() => {
+    try {
+      return localStorage.getItem('splendor.vibration') !== 'off';
+    } catch {
+      return true;
+    }
+  });
   const panel = useRef(null);
   useEffect(() => {
     const previous = document.activeElement;
@@ -64,6 +72,27 @@ export function RoomMenu({
         ) : (
           <>
             {roomCode}
+            {gameKey === 'splendor' && (
+              <button
+                type="button"
+                role="switch"
+                aria-label="手机震动"
+                aria-checked={vibration}
+                className="tt-vibration-switch"
+                onClick={() => {
+                  const enabled = !vibration;
+                  try {
+                    localStorage.setItem('splendor.vibration', enabled ? 'on' : 'off');
+                  } catch {
+                    return;
+                  }
+                  setVibration(enabled);
+                  if (!enabled) navigator.vibrate?.(0);
+                }}
+              >
+                手机震动 <span>{vibration ? '已开启' : '已关闭'}</span>
+              </button>
+            )}
             {waiting && (
               <button type="button" onClick={invite}>
                 邀请好友

@@ -857,17 +857,6 @@ a {
   color: rgba(241, 245, 249, 0.8);
 }
 
-.tt-hero-jump {
-  display: none;
-  padding: 0.55rem 1rem;
-  border-radius: 999px;
-  border: 1px solid rgba(251, 191, 36, 0.65);
-  background: linear-gradient(180deg, #f59e0b, #d97706);
-  color: #231400;
-  font-weight: 800;
-  font-size: 0.88rem;
-}
-
 .tt-workbench {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 360px;
@@ -924,6 +913,7 @@ a {
 .tt-search-input {
   min-width: 190px;
   flex: 0 1 230px;
+  height: 42px;
   padding: 0.42rem 0.8rem;
   border-radius: 999px;
   border: 1px solid #d6d1c6;
@@ -1124,11 +1114,6 @@ a {
 }
 
 @media (max-width: 920px) {
-  .tt-hero-jump {
-    display: inline-flex;
-    align-items: center;
-  }
-
   .tt-workbench {
     grid-template-columns: 1fr;
   }
@@ -1665,12 +1650,6 @@ a,
     line-height: 1.45;
   }
 
-  .tt-hero-jump {
-    width: 100%;
-    padding: 8px 12px;
-    font-size: 0.82rem;
-  }
-
   .tt-games {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
@@ -1777,5 +1756,93 @@ a,
   .tt-site:has(.tt-site-header.is-in-room) .tt-main {
     padding-top: 4px;
     padding-bottom: max(10px, env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (max-width: 920px) {
+  .tt-hero .tt-search-input {
+    flex: 1 0 100%;
+    width: 100%;
+    min-width: 0;
+    padding: 0 14px;
+    border-radius: 11px;
+    color: #15392f;
+    background: #fffefa;
+    font-size: 16px;
+  }
+  .tt-hero .tt-search-input:focus {
+    outline: 2px solid #f4b535;
+  }
+  .tt-workbench,
+  .tt-catalog,
+  .tt-filter-pills {
+    min-width: 0;
+  }
+  .tt-workbench {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tt-catalog {
+    gap: 10px;
+  }
+  .tt-catalog-toolbar {
+    padding: 7px;
+  }
+  .tt-filter-pills {
+    width: 100%;
+  }
+  .tt-workbench .tt-games {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+  .tt-workbench .tt-game {
+    min-width: 0;
+    padding: 0;
+    gap: 0;
+    overflow: hidden;
+    border-radius: 13px;
+  }
+  .tt-workbench .tt-game-art {
+    width: 100%;
+    height: clamp(70px, 22vw, 120px);
+    min-height: 0;
+    border-radius: 0;
+  }
+  .tt-workbench .tt-game-info {
+    width: 100%;
+    padding: 8px 10px;
+    gap: 2px;
+  }
+  .tt-workbench .tt-game-info strong {
+    font-size: clamp(14px, 3.9vw, 17px);
+  }
+  .tt-workbench .tt-game-meta {
+    font-size: 11px;
+  }
+  .tt-workbench .tt-game-desc,
+  .tt-workbench .tt-game-status {
+    display: none;
+  }
+  .tt-game-art :is(.tt-game-count-badge, .tt-game-selected-badge) {
+    font-size: 10px;
+    padding: 3px 5px;
+    top: 6px;
+  }
+  .tt-game-art .tt-game-count-badge {
+    left: 5px;
+  }
+  .tt-game-art .tt-game-selected-badge {
+    right: 5px;
+  }
+}
+@media (max-width: 620px) {
+  .tt-filter-pills {
+    display: grid;
+    grid-template-columns: auto repeat(4, 1fr);
+    gap: 2px;
+  }
+  .tt-filter-pills .tt-filter-pill {
+    padding: 8px 2px;
+    font-size: clamp(11px, 3.1vw, 14px);
+    white-space: nowrap;
   }
 }

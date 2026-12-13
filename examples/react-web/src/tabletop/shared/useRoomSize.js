@@ -3,7 +3,8 @@ import { useLayoutEffect } from 'react';
 // 只在可用视口变化时测量。牌数、消息和按钮变化都不能重新缩放牌桌。
 export function useRoomSize(active, game) {
   useLayoutEffect(() => {
-    if (!active || game === 'doudizhu') return;
+    // 这些桌面已按容器尺寸固定分区，发牌动画不参与缩放测量。
+    if (!active || ['doudizhu', 'paodekuai', 'guandan'].includes(game)) return;
     const area = document.querySelector('.tt-main > .bgio-client');
     if (!area) return;
     let last = '';

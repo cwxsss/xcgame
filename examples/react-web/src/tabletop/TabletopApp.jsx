@@ -36,6 +36,11 @@ import './mini-games.css';
 import './shared/card-room.css';
 import './shared/styles/stable-games.css';
 import './shared/styles/room-screen.css';
+import './shared/styles/mobile-tables.css';
+
+const landscapeGames = new Set([
+  'doudizhu', 'guandan', 'holdem', 'paigow', 'niuniu', 'paodekuai',
+]);
 
 const games = {
   splendor: {
@@ -54,7 +59,7 @@ const games = {
     symbol: '⚔️',
     counts: [5, 6, 7, 8, 9, 10],
     description: '秘密领取身份，组队执行任务，在投票与发言中识别敌友。',
-    category: 'party',
+    category: 'strategy',
     externalPath: '/avalon/',
   },
   gomoku: {
@@ -82,7 +87,7 @@ const games = {
   codenames: {
     title: '行动代号',
     kind: '组队猜词',
-    category: 'party',
+    category: 'strategy',
     symbol: '🕵️',
     counts: [4, 5, 6, 7, 8],
     description: '红蓝双队队长给词提示，队员默契破译所有代号，小心避开刺客。',
@@ -93,7 +98,7 @@ const games = {
   'love-letter': {
     title: '情书',
     kind: '推理卡牌',
-    category: 'party',
+    category: 'strategy',
     symbol: '💌',
     counts: [2, 3, 4],
     description: '16 张宫廷角色牌快速博弈，猜身份、比大小，把情书送达公主手中。',
@@ -126,7 +131,7 @@ const games = {
   lifeboat: {
     title: '海浪求生',
     kind: '心理求生',
-    category: 'party',
+    category: 'strategy',
     symbol: '⛵',
     counts: [4, 5, 6],
     description: '海上漂流抢夺物资、划桨靠岸，保护你的秘密挚爱并提防宿敌。',
@@ -137,7 +142,7 @@ const games = {
   doudizhu: {
     title: '斗地主',
     kind: '扑克竞技',
-    category: 'board',
+    category: 'poker',
     symbol: '🃏',
     counts: [3],
     description: '3 人叫抢地主，支持癞子、不洗牌和智能出牌提示。',
@@ -148,7 +153,7 @@ const games = {
   guandan: {
     title: '掼蛋',
     kind: '扑克竞技',
-    category: 'board',
+    category: 'poker',
     symbol: '🂡',
     counts: [4],
     description: '4 人 2v2 对家配合，含级牌、红心逢人配百搭、同花顺、接风与升级赛制。',
@@ -160,7 +165,7 @@ const games = {
   mahjong: {
     title: '经典麻将',
     kind: '麻将棋牌',
-    category: 'board',
+    category: 'tiles',
     symbol: '🀅',
     counts: [4],
     description: '136 张经典四人麻将，支持吃/碰/明暗杠/抢杠胡与实时听牌提示。',
@@ -403,6 +408,13 @@ function Home() {
     laizi: false,
     noShuffle: false,
   });
+  const [compactHall, setCompactHall] = useState(() => window.matchMedia('(max-width: 920px)').matches);
+  useEffect(() => {
+    const media = window.matchMedia('(max-width: 920px)');
+    const update = () => setCompactHall(media.matches);
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
   const [category, setCategory] = useState('all');
   const [searchText, setSearchText] = useState('');
   const [panelTab, setPanelTab] = useState('create');
@@ -438,6 +450,16 @@ function Home() {
     }
   }, [accessInfo, game]);
 
+  const searchBox = (
+    <input
+      type="search"
+      className="tt-search-input"
+      value={searchText}
+      onChange={(e) => setSearchText(e.target.value)}
+      placeholder="搜索游戏名或玩法…"
+      aria-label="搜索游戏"
+    />
+  );
   const filteredEntries = allEntries.filter(([key, item]) => {
     const cat = item.category ?? 'strategy';
     if (category !== 'all' && cat !== category) return false;
@@ -512,20 +534,10 @@ function Home() {
           <span className="tt-hero-badge">在线桌游大厅 · 共 {allEntries.length} 款可玩</span>
           <h1 id="tt-title">找朋友，随时开一局。</h1>
           <p>
-            点选左侧任意游戏，在右侧面板填好昵称即可一键建房，把邀请链接发给好友即刻开黑。
+            选择游戏，填好昵称即可建房，分享链接邀请好友加入。
           </p>
         </div>
-        <button
-          type="button"
-          className="tt-hero-jump"
-          onClick={() =>
-            document
-              .getElementById('lobby-action-dock')
-              ?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
-          }
-        >
-          立即开房 · {games[game]?.title ?? ''} ↓
-        </button>
+        {compactHall && searchBox}
       </section>
 
       <div className="tt-workbench">
@@ -534,9 +546,10 @@ function Home() {
             <div className="tt-filter-pills" role="tablist" aria-label="游戏分类">
               {[
                 { id: 'all', label: `全部 (${allEntries.length})` },
-                { id: 'strategy', label: '策略与组合' },
-                { id: 'party', label: '推理与聚会' },
-                { id: 'board', label: '棋牌竞技' },
+                { id: 'strategy', label: '策略桌游' },
+                { id: 'tiles', label: '传统牌类' },
+                { id: 'board', label: '休闲游戏' },
+                { id: 'poker', label: '扑克类' },
               ].map((tab) => (
                 <button
                   key={tab.id}
@@ -550,14 +563,7 @@ function Home() {
                 </button>
               ))}
             </div>
-            <input
-              type="search"
-              className="tt-search-input"
-              value={searchText}
-              onChange={(e) => setSearchText(e.target.value)}
-              placeholder="搜索游戏名或玩法…"
-              aria-label="搜索游戏"
-            />
+            {!compactHall && searchBox}
           </div>
 
           {filteredEntries.length === 0 ? (
@@ -766,7 +772,7 @@ function Room({ room, roomCodeButton }) {
   const [showRecovery, setShowRecovery] = useState(false);
   const [showRoomMenu, setShowRoomMenu] = useState(false);
   const [orientation, setOrientation] = useState('auto');
-  const fixedLandscape = room.game === 'doudizhu';
+  const fixedLandscape = landscapeGames.has(room.game);
   const [exited, setExited] = useState(false);
   const [waiting, setWaiting] = useState(false);
   const invitePanel = React.useRef(null);
@@ -1212,7 +1218,7 @@ function Room({ room, roomCodeButton }) {
           aria-label="打开房间功能菜单" title="房间功能菜单">☰</button>
       )}
       {showRoomMenu && seat && (
-        <RoomMenu title={game.title} roomCode={roomCodeButton} waiting={waiting}
+        <RoomMenu gameKey={room.game} title={game.title} roomCode={roomCodeButton} waiting={waiting}
           orientation={fixedLandscape ? null : orientation} close={closeMenu}
           invite={() => { closeMenu(); setShowInvite(true); setInviteStatus(''); }}
           recovery={() => {
@@ -1625,7 +1631,9 @@ export function TabletopApp() {
   );
 
   return (
-    <div className="tt-site" data-game={room?.game}>
+    <div className="tt-site" data-game={room?.game}
+      data-table-tools={['guandan', 'holdem', 'paigow', 'niuniu', 'paodekuai'].includes(room?.game)
+        ? 'top' : room?.game === 'zjh' ? 'landscape' : undefined}>
       <header className={`tt-site-header${room ? ' is-in-room' : ''}`}>
         <div className="tt-header-left">
           <a

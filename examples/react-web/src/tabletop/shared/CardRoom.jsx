@@ -8,6 +8,7 @@ import {
   playerNameFromMatch,
 } from './SharedGameLobby';
 import { NiuNiuBoard } from '../games/niuniu/NiuNiuBoard';
+import { TurnClock } from '../games/doudizhu/TableActions';
 import { cardEngines } from './card-engines';
 import { cardCatalog } from './card-games';
 
@@ -278,7 +279,8 @@ function CardTable({
   const marked = winningCards(game, winners, board, players);
   const dealer = G.banker ?? G.dealer;
   const others = seatsAround(players, me);
-  const resign = game === 'colorcards' && actions.find((a) => a.name === 'resign');
+  const resign =
+    game === 'colorcards' && actions.find((a) => a.name === 'resign');
   const draw = actions.find((a) => a.name === 'drawCard');
   const reveal = ['zjh', 'niuniu', 'holdem'].includes(game);
   const passOnly =
@@ -464,7 +466,7 @@ function CardTable({
             matchData={names}
           />
           {G.handResult && (
-            <RoundResult {...{ G, playerID, moves, name, isConnected }} />
+            <RoundResult {...{ game, G, playerID, moves, name, isConnected }} />
           )}
           {winners.length > 0 && (
             <div className="cr-sparks" aria-hidden="true">
@@ -657,7 +659,10 @@ function CardTable({
             </p>
           )}
           {!over && (
-            <div className="cr-actions" aria-busy={!!waiting}>
+            <div
+              className={game === 'colorcards' ? 'cr-actions' : 'cr-actions ddz-action-row ddz-decisions'}
+              aria-busy={!!waiting}
+            >
               {waiting && (
                 <span className="cr-confirm" role="status">
                   {pending.label} · 等待确认
@@ -666,6 +671,7 @@ function CardTable({
               {!passOnly && picked.length > 0 && game === 'paodekuai' && (
                 <button
                   type="button"
+                  className="ddz-choice is-decline"
                   onClick={() => {
                     setPicked([]);
                     setError('');
@@ -674,35 +680,52 @@ function CardTable({
                   重选
                 </button>
               )}
-              {actions.filter((a) => a !== resign).map((a, i) => (
-                <React.Fragment key={i}>
-                  <button
-                    type="button"
-                    key={i}
-                    data-color={a.color}
-                    data-move={a.name}
-                    className={a.primary ? 'cr-primary' : ''}
-                    disabled={!isConnected || !!waiting}
-                    onClick={() => act(a)}
-                  >
-                    {a.label}
-                    {a.min != null ? raise || a.min : null}
-                  </button>
-                  {a.min != null && (
-                    <input
-                      type="number"
-                      disabled={!!waiting}
-                      inputMode="numeric"
-                      min={a.min}
-                      max={a.max}
-                      aria-label="加注目标总额"
-                      placeholder={String(a.min)}
-                      value={raise}
-                      onChange={(e) => setRaise(e.target.value)}
-                    />
-                  )}
-                </React.Fragment>
-              ))}
+              {game !== 'colorcards' && me?.active && (
+                <TurnClock
+                  deadline={G.cardDeadline}
+                  connected={isConnected && !over}
+                  limit={G.settings?.seconds}
+                  hideWhenMissing
+                />
+              )}
+              {actions
+                .filter((a) => a !== resign)
+                .map((a, i) => (
+                  <React.Fragment key={i}>
+                    <button
+                      type="button"
+                      key={i}
+                      data-color={a.color}
+                      data-move={a.name}
+                      className={[
+                        game !== 'colorcards' && 'ddz-choice',
+                        a.primary && 'cr-primary',
+                        ['passTurn', 'fold', 'decline', 'hint'].includes(a.name) &&
+                          'is-decline',
+                      ]
+                        .filter(Boolean)
+                        .join(' ')}
+                      disabled={!isConnected || !!waiting}
+                      onClick={() => act(a)}
+                    >
+                      {a.label}
+                      {a.min != null ? raise || a.min : null}
+                    </button>
+                    {a.min != null && (
+                      <input
+                        type="number"
+                        disabled={!!waiting}
+                        inputMode="numeric"
+                        min={a.min}
+                        max={a.max}
+                        aria-label="加注目标总额"
+                        placeholder={String(a.min)}
+                        value={raise}
+                        onChange={(e) => setRaise(e.target.value)}
+                      />
+                    )}
+                  </React.Fragment>
+                ))}
             </div>
           )}
         </article>
@@ -784,7 +807,7 @@ export const cardRooms = Object.fromEntries(
       key,
       {
         ...cardCatalog[key],
-        category: 'board',
+        category: key === 'colorcards' ? 'strategy' : key === 'paigow' ? 'tiles' : 'poker',
         kind:
           key === 'colorcards'
             ? '休闲接龙'
