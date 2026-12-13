@@ -1,3 +1,4 @@
+import { chooseDdzServerMove } from '../../examples/react-web/tabletop-douzero';
 import {
   chooseDdzDouble,
   chooseDoudizhuMove,
@@ -140,3 +141,30 @@ describe('斗地主机器人', () => {
     expect(play(G)).toEqual([3]);
   });
 });
+
+test.each([
+  ['2', [7, 7], [11, 11, 4, 6, 9], [11, 11]],
+  ['1', [4], [3, 3, 6, 7, 11, 13, 13, 13, 14, 14, 16], [11]],
+  ['1', [11], [4, 7, 12, 14, 14, 16], [12]],
+  ['1', [11], [4, 7, 13, 13, 13, 14, 14, 16], []],
+])(
+  '左家跟牌，地主 %s，上手 %j',
+  async (landlord, previous, ranks, expected) => {
+    const G = table(ranks, {
+      landlord,
+      lastPlayer: '2',
+      lastPlay: {
+        ...(previous.length === 1 ? single : pair),
+        rank: previous[0],
+      },
+      options: { botLevel: 'douzero' },
+      kitty: [],
+      playHistory: [previous],
+    });
+    expect(play(G)).toEqual(expected);
+    const result = await chooseDdzServerMove(G, '0', ({ legalActions }) =>
+      legalActions.findIndex((move) => move.length === 0),
+    );
+    expect((result.args[0] ?? []).map((id) => ranks[id])).toEqual(expected);
+  },
+);
