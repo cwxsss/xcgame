@@ -119,7 +119,9 @@ export function usePlayFeedback(
     if (
       !G.started ||
       document.hidden ||
-      (prev && G.actionSeq < prev.actionSeq)
+      (prev &&
+        G.actionSeq < prev.actionSeq &&
+        !(G.series?.round > prev.series?.round))
     ) {
       setEffect(null);
       audio.stop();

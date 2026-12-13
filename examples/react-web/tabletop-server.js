@@ -337,8 +337,9 @@ class TabletopTransport extends SocketIO {
     super.init(app, registeredGames, origins);
     for (const game of registeredGames) {
       this.io.of('/' + game.name).use((socket, next) => {
-        const allowInteraction =
-          game.name === 'doudizhu' ? createInteractionGate() : null;
+        const allowInteraction = ['doudizhu', 'paodekuai'].includes(game.name)
+          ? createInteractionGate()
+          : null;
         socket.use(async ([event, ...args], accept) => {
           // Transient table reactions do not advance the game or reschedule AI.
           if (event === 'chat') {

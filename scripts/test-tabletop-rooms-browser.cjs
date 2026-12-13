@@ -751,14 +751,7 @@ async function main() {
       }
       if (
         process.env.TABLETOP_TEST_CARDS &&
-        [
-          'holdem',
-          'zjh',
-          'niuniu',
-          'paigow',
-          'paodekuai',
-          'colorcards',
-        ].includes(game)
+        ['holdem', 'zjh', 'niuniu', 'paigow', 'colorcards'].includes(game)
       ) {
         page.setDefaultTimeout(8000);
         await page.getByRole('button', { name: /AI补齐开局/ }).click();
@@ -863,15 +856,7 @@ async function main() {
           const last = await page.locator('.cr-me').textContent();
           const click = async (sel) =>
             page.locator(sel).first().click({ timeout: 3000 });
-          if (game === 'paodekuai') {
-            if (await page.locator('[data-move=hint]').count()) {
-              await click('[data-move=hint]');
-              await click('[data-move=playCards]');
-            } else {
-              assert.equal(await page.locator('.cr-actions button').count(), 1);
-              await click('[data-move=passTurn]');
-            }
-          } else if (game === 'colorcards') {
+          if (game === 'colorcards') {
             const legal = '.cr-hand button[data-playable=true]';
             assert.equal(
               await page.locator(legal).count(),
@@ -911,6 +896,46 @@ async function main() {
           'finished',
           await page.locator('.mg-result-banner').textContent(),
         );
+        await page.getByText('再来一局', { exact: true }).click();
+        await page.locator('.mg-lobby').waitFor();
+      }
+      if (game === 'paodekuai' && process.env.TABLETOP_TEST_CARDS) {
+        await page.getByRole('button', { name: /AI补齐开局/ }).click();
+        const table = page.locator('.ddz-arena');
+        await table.waitFor();
+        const layout = () =>
+          table.evaluate((el) => {
+            const box = el.getBoundingClientRect();
+            return [box.top, box.height, window.scrollY];
+          });
+        const before = await layout();
+        const counter = page.getByLabel('记牌器', { exact: true });
+        await counter.click();
+        assert.equal(await page.locator('.ddz-counter-cell').count(), 13);
+        await counter.click();
+        const actions = page.locator('.ddz-play-actions');
+        for (let turn = 0; turn < 50; turn++) {
+          await page
+            .locator('.ddz-play-actions, .ddz-settlement')
+            .first()
+            .waitFor();
+          if (await page.locator('.ddz-settlement').count()) break;
+          assert.deepEqual(await layout(), before);
+          const hint = actions.getByText('提示', { exact: true });
+          if (await hint.count()) {
+            await hint.click();
+            await actions.getByText('出牌', { exact: true }).click();
+          } else {
+            await actions.getByText('不出', { exact: true }).click();
+          }
+          await actions.waitFor({ state: 'hidden', timeout: 5000 });
+        }
+        await page.locator('.ddz-settlement').waitFor();
+        console.log(
+          '跑得快结算',
+          await page.locator('.ddz-settlement').textContent(),
+        );
+        assert.deepEqual(await layout(), before);
         await page.getByText('再来一局', { exact: true }).click();
         await page.locator('.mg-lobby').waitFor();
       }
