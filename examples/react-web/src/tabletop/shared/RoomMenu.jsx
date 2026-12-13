@@ -1,0 +1,111 @@
+import React, { useEffect, useRef, useState } from 'react';
+
+export function RoomMenu({
+  title,
+  roomCode,
+  waiting,
+  invite,
+  recovery,
+  refresh,
+  orientation,
+  rotate,
+  exit,
+  close,
+}) {
+  const [confirmExit, setConfirmExit] = useState(false);
+  const panel = useRef(null);
+  useEffect(() => {
+    const previous = document.activeElement;
+    panel.current.querySelector('button').focus({ preventScroll: true });
+    return () => previous?.focus({ preventScroll: true });
+  }, []);
+  return (
+    <div className="tt-room-shade" onClick={close}>
+      <section
+        className="tt-room-drawer"
+        ref={panel}
+        role="dialog"
+        aria-modal="true"
+        aria-label="房间功能菜单"
+        onClick={(event) => event.stopPropagation()}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') close();
+          if (event.key !== 'Tab') return;
+          const items = panel.current.querySelectorAll('button, a[href]');
+          const last = items[items.length - 1];
+          if (event.shiftKey && event.target === items[0]) {
+            event.preventDefault();
+            last.focus();
+          } else if (!event.shiftKey && event.target === last) {
+            event.preventDefault();
+            items[0].focus();
+          }
+        }}
+      >
+        <header>
+          <strong>{title}</strong>
+          <button type="button" aria-label="关闭菜单" onClick={close}>
+            ×
+          </button>
+        </header>
+        {confirmExit ? (
+          <>
+            <h3>退出游戏？</h3>
+            <p>
+              将断开牌桌和语音连接，保留本机座位。对局和倒计时会继续，不会替你认输。
+            </p>
+            <button type="button" className="tt-exit" onClick={exit}>
+              确认退出
+            </button>
+            <button type="button" onClick={() => setConfirmExit(false)}>
+              取消
+            </button>
+          </>
+        ) : (
+          <>
+            {roomCode}
+            {waiting && (
+              <button type="button" onClick={invite}>
+                邀请好友
+              </button>
+            )}
+            <button type="button" onClick={recovery}>
+              生成回座密码
+            </button>
+            {!waiting && (
+              <div className="tt-directions" role="group" aria-label="牌桌方向">
+                {Object.entries({
+                  auto: '自动',
+                  landscape: '横屏',
+                  portrait: '竖屏',
+                }).map(([mode, name]) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    aria-pressed={orientation === mode}
+                    onClick={() => rotate(mode)}
+                  >
+                    {name}
+                  </button>
+                ))}
+              </div>
+            )}
+            <button type="button" onClick={refresh}>
+              同步房间信息<small>重新获取玩家列表并核对我的座位</small>
+            </button>
+            <a href="#/" onClick={close}>
+              返回游戏大厅
+            </a>
+            <button
+              type="button"
+              className="tt-exit"
+              onClick={() => setConfirmExit(true)}
+            >
+              退出游戏
+            </button>
+          </>
+        )}
+      </section>
+    </div>
+  );
+}

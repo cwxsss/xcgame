@@ -384,7 +384,11 @@ class TabletopTransport extends SocketIO {
             });
             if (metadata?.gameName === game.name) {
               accept();
-              scheduleRoom(game.name, matchID);
+              const move = event === 'update' ? args[0]?.payload : null;
+              const passed =
+                ['passTurn', 'restTurn', 'passDeal'].includes(move?.type) ||
+                (move?.type === 'respondClaim' && move.args?.[0] === 'pass');
+              scheduleRoom(game.name, matchID, passed ? 160 : undefined);
             }
           } catch (error) {
             console.error('Could not load room:', error);
@@ -1062,7 +1066,7 @@ async function seatMatch(ctx, gameName, matchID) {
   ctx.body = result ?? { ok: true };
 }
 
-async function createSplendorSeatRecovery(ctx, matchID) {
+async function createSeatRecovery(ctx, gameName, matchID) {
   const { playerID, credentials, targetPlayerID } = ctx.request.body ?? {};
   if (
     typeof playerID !== 'string' ||
@@ -1078,11 +1082,7 @@ async function createSplendorSeatRecovery(ctx, matchID) {
     metadata: true,
     state: true,
   });
-  if (
-    (metadata?.gameName !== 'splendor' && metadata?.gameName !== 'rummikub') ||
-    !state
-  )
-    ctx.throw(404);
+  if (metadata?.gameName !== gameName || !state) ctx.throw(404);
   const actor = metadata.players[playerID];
   if (
     !actor?.name ||
@@ -1095,6 +1095,8 @@ async function createSplendorSeatRecovery(ctx, matchID) {
     ctx.throw(403, 'Invalid credentials');
 
   const targetID = targetPlayerID ?? playerID;
+  if (targetID !== playerID && !['splendor', 'rummikub'].includes(gameName))
+    ctx.throw(403, '仅可为自己的座位生成回座密码');
   const targetPlayer = metadata.players[targetID];
   if (!targetPlayer?.name || typeof targetPlayer.credentials !== 'string') {
     ctx.throw(404, '未找到指定的玩家座位');
@@ -1115,7 +1117,7 @@ async function createSplendorSeatRecovery(ctx, matchID) {
   };
 }
 
-async function recoverSplendorSeat(ctx, matchID) {
+async function recoverSeat(ctx, gameName, matchID) {
   const { recoveryCode } = ctx.request.body ?? {};
   if (typeof recoveryCode !== 'string' || recoveryCode.length > 64)
     ctx.throw(400, 'recoveryCode is invalid');
@@ -1123,11 +1125,7 @@ async function recoverSplendorSeat(ctx, matchID) {
     metadata: true,
     state: true,
   });
-  if (
-    (metadata?.gameName !== 'splendor' && metadata?.gameName !== 'rummikub') ||
-    !state
-  )
-    ctx.throw(404);
+  if (metadata?.gameName !== gameName || !state) ctx.throw(404);
   const playerCredentials = await server.auth.generateCredentials(ctx);
   const consumed = consumeSeatRecovery(
     { ...metadata, _seatRecovery: activeSeatRecoveryRecords(matchID) },
@@ -1336,26 +1334,18 @@ server.app.use(async (ctx, next) => {
           .add(() => swapSplendorSeats(ctx, matchID)),
       );
     }
-    if (
-      ctx.method === 'POST' &&
-      (gameName === 'splendor' || gameName === 'rummikub') &&
-      action === 'seat-recovery-code'
-    ) {
+    if (ctx.method === 'POST' && action === 'seat-recovery-code') {
       return parseRoomRequest(ctx, () =>
         server.transport
           .getMatchQueue(matchID)
-          .add(() => createSplendorSeatRecovery(ctx, matchID)),
+          .add(() => createSeatRecovery(ctx, gameName, matchID)),
       );
     }
-    if (
-      ctx.method === 'POST' &&
-      (gameName === 'splendor' || gameName === 'rummikub') &&
-      action === 'recover-seat'
-    ) {
+    if (ctx.method === 'POST' && action === 'recover-seat') {
       return parseRoomRequest(ctx, () =>
         server.transport
           .getMatchQueue(matchID)
-          .add(() => recoverSplendorSeat(ctx, matchID)),
+          .add(() => recoverSeat(ctx, gameName, matchID)),
       );
     }
     if (ctx.method === 'POST' && action === 'reclaim-seat') {

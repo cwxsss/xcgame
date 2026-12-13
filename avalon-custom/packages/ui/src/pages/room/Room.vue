@@ -1,14 +1,72 @@
 <template>
-  <div class="room d-flex align-center justify-space-around">
+  <div class="room d-flex align-center justify-space-around" :data-orientation="orientationMode">
     <span class="online">{{ $t('mainPage.online', { count: online }) }}</span>
     <div v-if="errorMessage" class="room-connection-actions">
       <h1>{{ $t(errorMessage.error === 'errorNotFound' ? 'room.errorNotFound' : 'room.connectionFailed') }}</h1>
       <v-btn v-if="errorMessage.error !== 'errorNotFound'" :loading="loadingRoom" color="primary" @click="refreshRoom">
         {{ $t('room.reconnect') }}
       </v-btn>
-      <LocaleLink :to="{ name: 'lobby' }"><v-btn variant="text">{{ $t('room.backToLobby') }}</v-btn></LocaleLink>
+      <LocaleLink :to="{ name: 'lobby' }"
+        ><v-btn variant="text">{{ $t('room.backToLobby') }}</v-btn></LocaleLink
+      >
     </div>
     <template v-else-if="roomState?.roomID === uuid">
+      <div v-if="roomState" class="room-menu-dock">
+        <button
+          class="room-menu-toggle"
+          type="button"
+          :aria-expanded="roomMenuOpen"
+          aria-controls="room-menu-panel"
+          aria-label="打开房间菜单"
+          @click="roomMenuOpen = !roomMenuOpen"
+        >
+          <span aria-hidden="true">☰</span>
+        </button>
+        <nav v-if="roomMenuOpen" id="room-menu-panel" class="room-menu-panel" aria-label="房间菜单">
+          <slot name="roomTools" />
+          <button type="button" @click="copyRoomId">
+            <span aria-hidden="true">⧉</span>
+            复制房间号
+          </button>
+          <button type="button" title="从服务器重新获取当前房间状态，适合网络断线后恢复" @click="refreshRoom">
+            <span aria-hidden="true">↻</span>
+            同步房间信息
+          </button>
+          <div class="room-menu-section" aria-label="屏幕方向">
+            <div class="room-menu-section-title">屏幕方向</div>
+            <div class="room-orientation-options" role="radiogroup" aria-label="选择屏幕方向">
+              <button
+                v-for="option in orientationOptions"
+                :key="option.value"
+                type="button"
+                class="room-orientation-option"
+                :class="{ selected: orientationMode === option.value }"
+                :aria-checked="orientationMode === option.value"
+                role="radio"
+                @click="setOrientationMode(option.value)"
+              >
+                {{ option.label }}
+              </button>
+            </div>
+          </div>
+          <div class="room-menu-info">
+            <span aria-hidden="true">⌂</span>
+            <span>
+              <strong>回座说明</strong>
+              <small>本机回座无需密码，重新打开本房间链接即可。</small>
+            </span>
+          </div>
+          <button type="button" @click="leaveRoom">
+            <span aria-hidden="true">↪</span>
+            退出游戏
+          </button>
+          <button type="button" class="room-menu-home" @click="backToLobby">
+            <span aria-hidden="true">←</span>
+            返回游戏大厅
+          </button>
+        </nav>
+        <span v-if="menuNotice" class="room-menu-notice" role="status">{{ menuNotice }}</span>
+      </div>
       <p v-if="loadingRoom" class="room-reconnecting" role="status">{{ $t('room.reconnecting') }}</p>
       <BeginnerTips
         v-if="
@@ -70,7 +128,8 @@
               :to="{ name: 'room', params: { uuid: roomState.nextRoomID } }"
               color="primary"
               class="restart-button"
-            >{{ $t('room.goToNextGame') }}</v-btn>
+              >{{ $t('room.goToNextGame') }}</v-btn
+            >
             <BotRematchButton
               v-if="
                 roomState.ai &&
@@ -172,6 +231,8 @@ import BotRematchButton from '@/components/view/board/modules/BotRematchButton.v
 import BeginnerTips from '@/components/view/information/BeginnerTips.vue';
 import { beginnerTipsSession as tipsSession, startBeginnerTips } from '@/helpers/beginner-tips-session';
 
+type OrientationMode = 'auto' | 'landscape' | 'portrait';
+
 export default defineComponent({
   name: 'Room',
   components: {
@@ -228,6 +289,14 @@ export default defineComponent({
     });
     const hideStickers = ref(false);
     const chatOpen = ref(false);
+    const roomMenuOpen = ref(false);
+    const menuNotice = ref('');
+    const orientationOptions: ReadonlyArray<{ value: OrientationMode; label: string }> = [
+      { value: 'auto', label: '自动' },
+      { value: 'landscape', label: '横屏' },
+      { value: 'portrait', label: '竖屏' },
+    ];
+    const orientationMode = ref<OrientationMode>('auto');
     provide(roomChatKey, { open: chatOpen, roomID: () => props.uuid });
     watch(
       () => props.uuid,
@@ -304,6 +373,34 @@ export default defineComponent({
     );
     const initState = session.load;
     const refreshRoom = () => initState(props.uuid);
+    let menuNoticeTimer: ReturnType<typeof setTimeout> | undefined;
+    const showMenuNotice = (message: string) => {
+      menuNotice.value = message;
+      if (menuNoticeTimer) clearTimeout(menuNoticeTimer);
+      menuNoticeTimer = setTimeout(() => (menuNotice.value = ''), 2200);
+    };
+    const copyRoomId = async () => {
+      try {
+        await navigator.clipboard.writeText(props.uuid);
+        showMenuNotice('房间号已复制');
+      } catch {
+        showMenuNotice(`房间号：${props.uuid}`);
+      }
+    };
+    const leaveRoom = () => {
+      void router.push(localizedPath('/', i18n.global.locale.value));
+    };
+    const backToLobby = () => {
+      if (process.env.VUE_APP_HALL_BASE === '/avalon/') window.location.assign('/');
+      else void router.push(localizedPath('/', i18n.global.locale.value));
+    };
+    const setOrientationMode = (mode: OrientationMode) => {
+      orientationMode.value = mode;
+      roomMenuOpen.value = false;
+    };
+    onUnmounted(() => {
+      if (menuNoticeTimer) clearTimeout(menuNoticeTimer);
+    });
     onUnmounted(session.dispose);
 
     const handleRestart = (uuid: string, previousRoomID?: string) => {
@@ -391,6 +488,10 @@ export default defineComponent({
       hideStickers,
       chatOpen,
       roomState,
+      roomMenuOpen,
+      menuNotice,
+      orientationOptions,
+      orientationMode,
       errorMessage,
       loadingRoom,
       refreshRoom,
@@ -403,6 +504,10 @@ export default defineComponent({
       online,
       userID,
       restartGame,
+      copyRoomId,
+      leaveRoom,
+      backToLobby,
+      setOrientationMode,
     };
   },
 
@@ -441,6 +546,150 @@ export default defineComponent({
   box-shadow: 0 2px 8px #0002;
   font-size: 14px;
   pointer-events: none;
+}
+.room-menu-dock {
+  position: fixed;
+  z-index: 30;
+  left: max(12px, env(safe-area-inset-left));
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.room-menu-toggle,
+.room-menu-panel button {
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.18);
+  color: rgb(var(--v-theme-on-surface));
+  background: rgb(var(--v-theme-surface));
+  box-shadow: 0 5px 18px rgba(0, 0, 0, 0.14);
+}
+.room-menu-toggle {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.room-menu-toggle:hover,
+.room-menu-toggle:focus-visible,
+.room-menu-panel button:not(:disabled):hover,
+.room-menu-panel button:not(:disabled):focus-visible {
+  border-color: rgb(var(--v-theme-primary));
+  outline: 2px solid rgba(var(--v-theme-primary), 0.22);
+  outline-offset: 2px;
+}
+.room-menu-panel {
+  width: min(236px, calc(100vw - 80px));
+  padding: 8px;
+  display: grid;
+  gap: 6px;
+  border-radius: 14px;
+  background: rgb(var(--v-theme-surface));
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.22);
+}
+.room-menu-heading {
+  padding: 6px 10px 4px;
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+.room-menu-panel button {
+  min-height: 38px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  cursor: pointer;
+}
+.room-menu-panel button small {
+  margin-left: auto;
+  opacity: 0.6;
+}
+.room-menu-section {
+  padding: 6px 4px 4px;
+  border-top: 1px solid rgba(var(--v-theme-on-surface), 0.12);
+}
+.room-menu-section-title {
+  padding: 2px 6px 6px;
+  font-size: 0.78rem;
+  opacity: 0.7;
+}
+.room-orientation-options {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+.room-menu-panel .room-orientation-option {
+  min-height: 32px;
+  padding: 4px 5px;
+  justify-content: center;
+  border-color: rgba(var(--v-theme-on-surface), 0.14);
+  box-shadow: none;
+  font-size: 0.8rem;
+  text-align: center;
+}
+.room-menu-panel .room-orientation-option.selected {
+  color: rgb(var(--v-theme-primary));
+  border-color: rgb(var(--v-theme-primary));
+  background: rgba(var(--v-theme-primary), 0.1);
+  font-weight: 700;
+}
+.room-menu-panel .room-orientation-option:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+.room-menu-info {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 10px;
+  border-top: 1px solid rgba(var(--v-theme-on-surface), 0.12);
+  color: rgba(var(--v-theme-on-surface), 0.8);
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+.room-menu-info > .material-icons {
+  flex: 0 0 auto;
+  font-size: 18px;
+  opacity: 0.72;
+}
+.room-menu-info strong,
+.room-menu-info small {
+  display: block;
+}
+.room-menu-info small {
+  margin-top: 2px;
+  opacity: 0.68;
+}
+.room-menu-panel .room-menu-home {
+  color: rgb(var(--v-theme-primary));
+  border-color: rgba(var(--v-theme-primary), 0.3);
+}
+.room-menu-notice {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 8px);
+  width: max-content;
+  max-width: 240px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  color: rgb(var(--v-theme-on-surface));
+  background: rgb(var(--v-theme-surface));
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+  font-size: 0.8rem;
+}
+@media (max-width: 600px) {
+  .room-menu-dock {
+    top: auto;
+    bottom: max(76px, calc(env(safe-area-inset-bottom) + 64px));
+    transform: none;
+  }
+  .room-menu-panel {
+    width: min(236px, calc(100vw - 72px));
+  }
 }
 .ai-room-status {
   position: fixed;
@@ -496,9 +745,46 @@ export default defineComponent({
 .room {
   width: 100vw;
   height: 100dvh;
-  padding-top: 50px;
+  padding-top: 0;
   box-sizing: border-box;
   overflow: clip;
+}
+
+@media (orientation: portrait) {
+  .room[data-orientation='landscape'] {
+    position: fixed;
+    inset: 0 auto auto 100dvw;
+    width: 100dvh;
+    height: 100dvw;
+    transform: rotate(90deg);
+    transform-origin: top left;
+  }
+}
+@media (orientation: landscape) {
+  .room[data-orientation='portrait'] {
+    position: fixed;
+    inset: 100dvh auto auto 0;
+    width: 100dvh;
+    height: 100dvw;
+    transform: rotate(-90deg);
+    transform-origin: top left;
+  }
+}
+.room-menu-panel {
+  max-height: calc(100vmin - 110px);
+  max-height: max(180px, calc(100cqh - 145px));
+  overflow: auto;
+}
+.room {
+  container-type: size;
+}
+.room-menu-dock {
+  top: auto;
+  bottom: max(76px, calc(env(safe-area-inset-bottom) + 64px));
+  transform: none;
+}
+.room-menu-toggle {
+  order: 2;
 }
 </style>
 

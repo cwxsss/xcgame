@@ -1,0 +1,522 @@
+/* 入座后保留浏览器原生缩放，游戏填满可视区域。 */
+.tt-site:has(.tt-floating-menu-btn) .tt-main {
+  padding-top: 0;
+}
+.tt-site:not(:has(.ddz-arena)) .tt-main > .tt-floating-menu-btn {
+  position: fixed;
+  z-index: 42;
+  display: grid;
+  place-items: center;
+  bottom: max(7px, env(safe-area-inset-bottom));
+  left: max(9px, env(safe-area-inset-left));
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid #d6bc82a6;
+  background: #082931f2;
+  color: #fff4ca;
+  font-size: 20px;
+  box-shadow: 0 2px 8px #0004;
+}
+.tt-main .tt-invite-under {
+  display: block;
+  margin: 12px auto 55px;
+  grid-column: 1/-1;
+}
+.tt-main .tt-standby {
+  max-width: 430px;
+  margin: 12vh auto;
+  text-align: center;
+}
+.tt-standby a {
+  display: inline-block;
+  margin: 8px;
+}
+.tt-room-shade {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: flex;
+  align-items: center;
+  padding: 8px max(10px, env(safe-area-inset-left));
+  background: #02111580;
+}
+.tt-room-drawer {
+  width: min(320px, 100%);
+  max-height: 100%;
+  padding: 14px;
+  overflow: auto;
+  background: linear-gradient(155deg, #153e43, #081e28);
+  color: #f7f1df;
+  border: 1px solid #dbbd7a85;
+  border-radius: 18px;
+  box-shadow: 0 16px 40px #0005;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  text-align: left;
+}
+.tt-room-drawer header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 19px;
+  padding-left: 8px;
+  color: #f6d494;
+}
+.tt-room-drawer button,
+.tt-room-drawer a {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  flex: none;
+  text-decoration: none;
+  min-height: 42px;
+  border-radius: 10px;
+  padding: 9px 13px;
+  text-align: left;
+  font-size: 15px;
+  color: #f6faf6;
+  background: #ffffff0c;
+  border: 1px solid #ffffff1a;
+  cursor: pointer;
+}
+.tt-room-drawer header button {
+  font-size: 24px;
+  padding: 0 12px;
+  border: 0;
+}
+.tt-room-drawer :is(button, a):hover {
+  background: #ffffff1c;
+}
+.tt-room-drawer .tt-header-room-code {
+  display: flex;
+  max-width: none;
+  justify-content: space-between;
+  white-space: normal;
+}
+.tt-room-drawer .tt-header-room-code code {
+  color: #ffdf94;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+}
+.tt-room-drawer .tt-header-copy-tip {
+  display: inline;
+  color: #ffdf94;
+}
+.tt-room-drawer .tt-exit {
+  color: #ffb4a7;
+}
+.tt-room-drawer small {
+  display: block;
+  width: 100%;
+  font-size: 12px;
+  color: #aac6c7;
+}
+.tt-room-drawer p,
+.tt-room-drawer h3 {
+  margin: 4px 8px;
+}
+.tt-main .tt-recovery-dialog {
+  max-height: 95%;
+  overflow: auto;
+}
+.tt-main:has(.tt-floating-menu-btn) > .splendor-mobile-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 301;
+}
+@media (max-height: 480px) {
+  .tt-room-drawer {
+    padding: 8px;
+    gap: 4px;
+  }
+  .tt-room-drawer button,
+  .tt-room-drawer a {
+    min-height: 34px;
+    padding: 5px 10px;
+  }
+}
+body.tt-in-game .tt-site:not([data-game='doudizhu']) {
+  position: fixed;
+  inset: 0;
+  width: 100dvw;
+  height: 100dvh;
+  min-height: 0;
+  background: #0b2227;
+  overflow: hidden;
+  --room-height: 100dvh;
+  --room-tools: 52px;
+  --play-height: calc(
+    var(--room-height) - var(--room-tools) - env(safe-area-inset-top) -
+      env(safe-area-inset-bottom)
+  );
+  padding: env(safe-area-inset-top) env(safe-area-inset-right)
+    env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+body.tt-in-game .tt-site:not([data-game='doudizhu']) .tt-main {
+  padding: 0;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  position: relative;
+}
+body.tt-in-game .tt-site:not([data-game='doudizhu']) .bgio-client {
+  width: 100%;
+  height: var(--play-height);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  overflow-anchor: none;
+}
+body.tt-in-game
+  .tt-site:not([data-game='doudizhu'])
+  .bgio-client
+  > :is(.mg-board-wrap, .tabletop-shell, .cr-table) {
+  width: 100%;
+  max-width: none;
+  min-height: 100%;
+  margin: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+body.tt-in-game .tt-site .bgio-client > .cr-table {
+  height: max(var(--play-height), calc(var(--tray) + var(--arena) + 86px));
+}
+body.tt-in-game .tt-site:not([data-game='doudizhu']) .voice-panel.is-collapsed {
+  bottom: max(6px, env(safe-area-inset-bottom));
+  right: max(9px, env(safe-area-inset-right));
+  max-width: calc(100% - 66px);
+}
+@media (max-width: 620px) {
+  body.tt-in-game:not(.tt-force-landscape) .tt-site[data-game='splendor'] {
+    --room-tools: 0px;
+  }
+}
+.tt-site:has(.tt-floating-menu-btn) > .tt-site-header {
+  display: none !important;
+}
+.tt-site:has(.tt-floating-menu-btn):not(:has(.ddz-arena))
+  .tt-main
+  > .tt-floating-menu-btn {
+  touch-action: manipulation;
+}
+.tt-site:has(.mg-lobby) .tt-main {
+  grid-row: 2;
+}
+.tt-site:has(.tt-floating-menu-btn) .tt-main .mg-btn {
+  touch-action: manipulation;
+}
+.tt-submitting {
+  position: absolute;
+  left: 50%;
+  top: 33%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 33;
+  background: #092630f2;
+  color: #ffe8a7;
+  padding: 8px 15px;
+  border: 1px solid #c39955;
+  border-radius: 20px;
+  white-space: nowrap;
+  font-weight: 700;
+}
+.bgio-client:has(> .tt-submitting[aria-busy='true'])
+  :is(.ddz-action-row, .gd-action-capsule) {
+  pointer-events: none;
+  opacity: 0.68;
+}
+.tt-site:not([data-game='doudizhu'])
+  .bgio-client
+  > :is(.mg-board-wrap, .tabletop-shell, .cr-table) {
+  zoom: var(--room-scale, 1);
+}
+body.tt-in-game .tt-site:not([data-game='doudizhu']) .bgio-client {
+  container: room-area / size;
+}
+body.tt-in-game .tt-site .bgio-client > .cr-table {
+  background-color: #091f22;
+}
+.tt-site .gm-arena .gomoku-board {
+  width: min(100%, max(265px, calc(var(--play-height) - 254px)));
+}
+.tt-site .xq-arena .xq-svg-shell {
+  max-width: min(100%, max(250px, calc((var(--play-height) - 282px) * 0.86)));
+}
+.tt-site .gm-opening {
+  justify-content: center;
+}
+.tt-site .gm-opening > * {
+  width: min(96%, 580px);
+  margin-inline: auto;
+}
+@container room-area (min-width:540px) and (max-height:540px) {
+  body.tt-in-game .tt-site .bgio-client > .cr-table {
+    grid-template-columns: minmax(0, 1fr) minmax(244px, 38%);
+    grid-template-rows: 34px minmax(0, 1fr) 22px;
+    gap: 2px 8px;
+    height: 100%;
+    padding: 3px 6px;
+  }
+  .cr-table > header {
+    grid-column: 1/-1;
+  }
+  .cr-table > .cr-seats {
+    grid-area: 2/1/3/2;
+    container-type: size;
+  }
+  .cr-table > .cr-notes {
+    grid-area: 3/1/4/2;
+  }
+  .cr-table > .cr-me {
+    grid-area: 2/2/4/3;
+    min-width: 0;
+    overflow: auto;
+    align-content: center;
+    gap: 2px;
+    padding: 3px;
+    --cw: 38px;
+  }
+  .cr-table .cr-me .cr-line {
+    height: 30px;
+    font-size: 11px;
+  }
+  .cr-table .cr-me .rh-root {
+    --rh-height: 70px;
+  }
+  .cr-table .cr-me .rh-toolbar {
+    font-size: 10px;
+    gap: 2px;
+  }
+  .cr-table .cr-me .rh-choice {
+    padding: 3px 4px;
+  }
+  .cr-table .cr-me .cr-actions {
+    gap: 3px;
+    flex-wrap: wrap;
+  }
+  .cr-table .cr-me .cr-actions button {
+    min-height: 32px;
+    min-width: 38px;
+    padding: 3px 6px;
+    font-size: 12px;
+  }
+  .cr-table .cr-me .cr-fan {
+    height: 90px;
+  }
+  .cr-table .cr-seats .cr-center {
+    --cw: clamp(24px, min(9cqw, 15cqh), 50px);
+    font-size: 11px;
+  }
+  .cr-table .cr-seats article {
+    zoom: 0.8;
+  }
+}
+@container room-area (min-width:540px) and (max-height:500px) {
+  .tt-site .bgio-client > :is(.xq-arena, .gm-arena:not(.gm-opening)) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(174px, 32%);
+    grid-auto-rows: auto;
+    align-items: center;
+    align-content: center;
+    gap: 6px;
+    padding: 4px;
+  }
+  .tt-site :is(.xq-svg-shell, .gomoku-board) {
+    grid-area: 1/1/8/2;
+  }
+  .tt-site .gm-arena .gomoku-board {
+    width: min(100%, calc(var(--play-height) - 14px));
+  }
+  .tt-site .xq-arena .xq-svg-shell {
+    max-width: min(100%, calc((var(--play-height) - 14px) * 0.88));
+  }
+  .tt-site
+    .bgio-client
+    > :is(.xq-arena, .gm-arena:not(.gm-opening))
+    > :not(.xq-svg-shell, .gomoku-board, .mg-result-banner) {
+    grid-column: 2;
+  }
+}
+.tt-directions {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+.tt-directions button {
+  justify-content: center;
+}
+.tt-directions button[aria-pressed='true'] {
+  color: #132a30;
+  background: #f5d995;
+}
+@media (orientation: landscape) {
+  body.tt-in-game.tt-force-portrait .tt-site[data-game] {
+    inset: 100dvh auto auto 0;
+    width: 100dvh;
+    height: 100dvw;
+    --room-height: 100dvw;
+    transform: rotate(-90deg);
+    transform-origin: top left;
+    padding: env(safe-area-inset-left) env(safe-area-inset-top)
+      env(safe-area-inset-right) env(safe-area-inset-bottom);
+  }
+}
+@media (orientation: portrait) {
+  body.tt-in-game.tt-force-landscape .tt-site[data-game] {
+    inset: 0 auto auto 100dvw;
+    width: 100dvh;
+    height: 100dvw;
+    --room-height: 100dvw;
+    transform: rotate(90deg);
+    transform-origin: top left;
+    padding: env(safe-area-inset-right) env(safe-area-inset-bottom)
+      env(safe-area-inset-left) env(safe-area-inset-top);
+  }
+}
+
+@container room-area (min-width:540px) and (max-height:500px) {
+  .tt-site
+    .bgio-client
+    > .mg-board-wrap:has(
+      > :is(.cn-grid, .ll-hand-dock, .boss-deal-card, .lb-supply-section)
+    ) {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(290px, 2fr);
+    grid-auto-rows: auto;
+    align-content: center;
+    gap: 5px;
+    padding: 5px;
+  }
+  .tt-site .cn-grid {
+    grid-area: 1/1/5/2;
+    gap: 4px;
+  }
+  .tt-site .cn-grid .cn-card {
+    min-height: 52px;
+    padding: 3px;
+  }
+  .tt-site :is(.cn-top-bar, .cn-command-slot, .cn-log-box) {
+    grid-column: 2;
+  }
+  .tt-site .ll-hand-dock {
+    grid-area: 1/2/5/3;
+  }
+  .tt-site :is(.ll-top-bar, .ll-peek-slot, .ll-royal-table, .ll-chronicle-log) {
+    grid-column: 1;
+  }
+  .tt-site :is(.boss-top-bar, .lb-top-bar) {
+    grid-column: 1/-1;
+  }
+  .tt-site :is(.boss-players-grid, .lb-players-grid) {
+    grid-area: 2/1/4/2;
+  }
+  .tt-site
+    :is(.boss-deal-card, .lb-secret-bar, .boss-action-slot, .lb-action-slot) {
+    grid-column: 2;
+  }
+  .tt-site :is(.boss-hand-section, .lb-supply-section) {
+    grid-column: 1;
+  }
+  .tt-site :is(.gd-arena, .mj-arena) {
+    padding: 3px;
+    gap: 2px;
+    height: auto;
+    --stable-actions-height: 40px;
+  }
+  .tt-site .mj-arena .mj-felt-table {
+    min-height: 236px;
+    gap: 2px;
+  }
+  .tt-site .gd-arena .gd-felt-table {
+    min-height: 154px;
+    height: 154px;
+  }
+  .tt-site .splendor-board .splendor-mobile {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(350px, 1fr);
+    grid-template-rows: auto auto auto 1fr auto;
+    align-content: center;
+    gap: 4px;
+  }
+  .tt-site .splendor-mobile > .splendor-mobile-tableau {
+    grid-area: 1/1/6/2;
+    align-self: center;
+    width: 100%;
+  }
+  .tt-site
+    .splendor-mobile
+    > :is(
+      .splendor-mobile-status,
+      .splendor-mobile-players,
+      .splendor-purchase-notice,
+      .splendor-mobile-action-panel,
+      .splendor-mobile-self
+    ) {
+    grid-column: 2;
+  }
+  .tt-site .avalon-desktop {
+    display: grid;
+    grid-template-columns: 30% minmax(0, 1fr);
+    gap: 3px;
+  }
+  .tt-site .avalon-desktop > .tabletop-grid {
+    grid-area: 1/2/8/3;
+    grid-template-columns: 1fr 1fr;
+    max-height: 480px;
+    overflow: auto;
+  }
+}
+
+@container room-area (max-width:540px) {
+  .tt-site .splendor-board > .splendor-mobile {
+    --table-width: 100cqw;
+    width: 100%;
+    max-width: 100%;
+  }
+}
+@container room-area (min-width:540px) and (max-height:500px) {
+  .tt-site .splendor-board > .splendor-mobile {
+    --table-width: 490px;
+    width: 100%;
+    max-width: none;
+    min-width: 950px;
+    grid-template-columns: minmax(510px, 1.3fr) minmax(420px, 1fr);
+  }
+  .tt-site .splendor-board .splendor-mobile-tableau {
+    --noble-size: 76px;
+    --cost-height: 14px;
+    grid-template-columns: minmax(0, 1fr) 76px;
+  }
+  .tt-site
+    .splendor-board
+    .splendor-mobile-tableau
+    .splendor-mobile-market-row {
+    grid-template-columns: 0.55fr repeat(4, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .tt-site
+    .splendor-board
+    .splendor-mobile-tableau
+    .splendor-mobile-market-card {
+    height: 70px;
+    aspect-ratio: auto;
+  }
+  .tt-site .splendor-board .splendor-mobile-tableau .splendor-mobile-card-art {
+    height: 38px;
+  }
+  .tt-site .splendor-board .splendor-mobile-tableau .splendor-mobile-card-top {
+    font-size: 16px;
+  }
+  .tt-site .splendor-board .splendor-mobile-players {
+    display: flex;
+  }
+  .tt-site .splendor-board .splendor-mobile-players > * {
+    flex: 1;
+    min-width: 0;
+  }
+}

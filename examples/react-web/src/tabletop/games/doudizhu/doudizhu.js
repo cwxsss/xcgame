@@ -118,6 +118,7 @@ export const DDZ_TYPE_LABEL = {
 };
 
 function dealRound(G, random) {
+  G.dealSeq = (G.dealSeq ?? 0) + 1;
   const deck = createDeck(random, G.options?.noShuffle);
   G.wildRank = G.options?.laizi ? random.Die(13) + 2 : null;
   G.playHistory = [];

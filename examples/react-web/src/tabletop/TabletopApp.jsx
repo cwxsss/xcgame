@@ -1,5 +1,7 @@
 import React, { useContext, useEffect, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { useMoveFeedback } from './shared/MoveFeedback';
+import { useRoomSize } from './shared/useRoomSize';
+import { RoomMenu } from './shared/RoomMenu';
 import { Client } from 'boardgame.io/react';
 import { SocketIO } from 'boardgame.io/multiplayer';
 import { Avalon } from './games/avalon/avalon';
@@ -40,6 +42,7 @@ import './tabletop.css';
 import './mini-games.css';
 import './shared/card-room.css';
 import './shared/styles/stable-games.css';
+import './shared/styles/room-screen.css';
 
 const games = {
   splendor: {
@@ -185,7 +188,11 @@ const clients = Object.fromEntries(
         useEffect(() => {
           onWaitingChange(waiting);
         }, [onWaitingChange, waiting]);
-        return <Board {...props} />;
+        const { guarded, feedback } = useMoveFeedback(
+          props,
+          !waiting && !props.ctx.gameover && !Object.hasOwn(cardRooms, key),
+        );
+        return <><Board {...props} moves={guarded} />{feedback}</>;
       },
       multiplayer: SocketIO({
         socketOpts: {
@@ -194,9 +201,7 @@ const clients = Object.fromEntries(
           reconnectionDelayMax: 4000,
           timeout: 20000,
         },
-        ...(key === 'splendor' || key === 'rummikub'
-          ? { onSeatLost: announceSeatLost }
-          : {}),
+        onSeatLost: announceSeatLost,
       }),
       loading: () => (
         <p className="tt-notice" role="status">
@@ -855,7 +860,8 @@ function Room({ room, roomCodeButton }) {
   const [showInvite, setShowInvite] = useState(false);
   const [showRecovery, setShowRecovery] = useState(false);
   const [showRoomMenu, setShowRoomMenu] = useState(false);
-  const [landscapeMode, setLandscapeMode] = useState(false);
+  const [orientation, setOrientation] = useState('auto');
+  const [exited, setExited] = useState(false);
   const [waiting, setWaiting] = useState(false);
   const invitePanel = React.useRef(null);
   useEffect(() => {
@@ -877,7 +883,6 @@ function Room({ room, roomCodeButton }) {
   const game = games[room.game];
   const GameClient = clients[room.game];
   const isAvalon = room.game === 'avalon';
-  const isDoudizhu = room.game === 'doudizhu';
   const seatingOpen = Boolean(info?.seatingOpen);
   const canChangeSeat = seatingOpen && waiting && seat && seat.playerID !== '0';
   const inviteUrl = new URL(roomHash(room), window.location.origin).href;
@@ -886,7 +891,7 @@ function Room({ room, roomCodeButton }) {
     const handleSeatRevoked = (event) => {
       const detail = event.detail;
       if (
-        (room.game !== 'splendor' && room.game !== 'rummikub') || !seat || detail?.matchID !== room.matchID ||
+        !seat || detail?.matchID !== room.matchID ||
         detail.playerID !== seat.playerID || detail.credentials !== seat.credentials
       ) return;
       clearSeat(room, seat.credentials);
@@ -897,7 +902,7 @@ function Room({ room, roomCodeButton }) {
       setRecoverySeconds(0);
       setRecoveryStatus('');
       setError(detail.replaced
-        ? '这个座位已在另一台设备恢复，当前设备已退出座位。如需回到该座位，请让当前持有该座位的设备点击右上角「生成回座密码」再在此输入。'
+        ? '这个座位已在另一台设备恢复，当前设备已退出座位。如需回到该座位，请让当前持有该座位的设备打开房间菜单并点击「生成回座密码」再在此输入。'
         : '当前设备的座位凭证已失效。请让当前持有该座位的设备生成 4 位回座密码并在此输入。');
     };
     window.addEventListener('tabletop-seat-revoked', handleSeatRevoked);
@@ -905,33 +910,17 @@ function Room({ room, roomCodeButton }) {
   }, [room, seat]);
 
   React.useLayoutEffect(() => {
-    const inGame = Boolean(seat && !waiting);
+    const inGame = Boolean(seat && info && seatVerified && !waiting && !exited);
     document.body.classList.toggle('tt-in-game', inGame);
-    document.body.classList.toggle(
-      'tt-force-landscape',
-      isDoudizhu || (inGame && landscapeMode),
-    );
+    const mode = inGame ? orientation : 'auto';
+    document.body.classList.toggle('tt-force-landscape', mode === 'landscape');
+    document.body.classList.toggle('tt-force-portrait', mode === 'portrait');
     return () => {
-      document.body.classList.remove('tt-in-game');
-      document.body.classList.remove('tt-force-landscape');
+      document.body.classList.remove('tt-in-game', 'tt-force-landscape', 'tt-force-portrait');
     };
-  }, [seat, waiting, landscapeMode, isDoudizhu]);
+  }, [seat, Boolean(info), seatVerified, waiting, orientation, exited]);
 
-  function toggleLandscapeMode() {
-    setLandscapeMode((prev) => {
-      const next = !prev;
-      try {
-        if (next) {
-          void window.screen?.orientation?.lock?.('landscape')?.catch?.(() => {});
-        } else {
-          window.screen?.orientation?.unlock?.();
-        }
-      } catch {
-        // 部分浏览器不支持原生方向锁定，走 CSS 横屏布局
-      }
-      return next;
-    });
-  }
+  useRoomSize(Boolean(seat && info && seatVerified && !waiting && !exited), room.game);
 
   useEffect(() => {
     if (!issuedRecovery?.expiresAt) {
@@ -1259,17 +1248,12 @@ function Room({ room, roomCodeButton }) {
   }
 
   async function issueRecoveryCode() {
-    if (
-      recoveryBusy ||
-      !seat ||
-      (room.game !== 'splendor' && room.game !== 'rummikub')
-    )
-      return;
+    if (recoveryBusy || !seat) return;
     setRecoveryBusy(true);
     setRecoveryError('');
     setRecoveryStatus('');
     try {
-      const targetID = recoveryTargetID || seat.playerID;
+      const targetID = canAssist && recoveryTargetID ? recoveryTargetID : seat.playerID;
       const result = await request(`${roomPath(room)}/seat-recovery-code`, {
         playerID: seat.playerID,
         credentials: seat.credentials,
@@ -1304,142 +1288,47 @@ function Room({ room, roomCodeButton }) {
     }
   }
 
-  const showRecoveryTrigger =
-    info && seat && (room.game === 'splendor' || room.game === 'rummikub');
-  const [headerRightSlot, setHeaderRightSlot] = useState(null);
-
-  useEffect(() => {
-    setHeaderRightSlot(document.getElementById('tt-header-right-slot'));
-  }, []);
-
-  const headerActionButtons =
-    showRecoveryTrigger || waiting ? (
-      <div className="tt-room-header-actions tt-in-topbar">
-        {showRecoveryTrigger && (
-          <button
-            type="button"
-            className="tt-button tt-secondary tt-topbar-action-btn"
-            onClick={() => {
-              setShowRecovery(true);
-              setRecoveryError('');
-              setRecoveryStatus('');
-            }}
-          >
-            生成回座密码
-          </button>
-        )}
-        {waiting && (
-          <button
-            type="button"
-            className="tt-button tt-primary tt-topbar-action-btn"
-            onClick={() => {
-              setShowInvite(!showInvite);
-              setInviteStatus('');
-            }}
-            aria-controls="tt-room-invite"
-            aria-expanded={showInvite}
-          >
-            邀请好友
-          </button>
-        )}
-      </div>
-    ) : null;
-
+  const canAssist = room.game === 'splendor' || room.game === 'rummikub';
+  const closeMenu = () => setShowRoomMenu(false);
+  if (exited) {
+    return (
+      <section className="tt-panel tt-standby">
+        <h2>已退出{game.title}</h2>
+        <p>房间号 {room.matchID} · 已保留座位</p>
+        <button className="tt-button tt-primary" type="button" onClick={() => {
+          setSeatVerified(false);
+          setRetry(v => v + 1);
+          setExited(false);
+        }}>重新进入游戏</button>
+        <a className="tt-button tt-secondary" href="#/">返回游戏大厅</a>
+      </section>
+    );
+  }
   return (
     <>
-      {headerRightSlot && headerActionButtons
-        ? createPortal(headerActionButtons, headerRightSlot)
-        : null}
-      {seat && !waiting && (
-        <button
-          type="button"
-          className="tt-floating-menu-btn"
-          onClick={() => setShowRoomMenu(true)}
-          title="房间功能菜单（返回大厅 / 回座密码）"
-          aria-label="打开房间功能菜单"
-        >
-          ☰
-        </button>
+      {seat && info && seatVerified && (
+        <button type="button" className="tt-floating-menu-btn"
+          onClick={() => setShowRoomMenu(true)} aria-expanded={showRoomMenu}
+          aria-label="打开房间功能菜单" title="房间功能菜单">☰</button>
       )}
-      {showRoomMenu && (
-        <div
-          className="splendor-mobile-overlay"
-          role="presentation"
-          onClick={() => setShowRoomMenu(false)}
-        >
-          <section
-            className="splendor-mobile-dialog tt-room-menu-dialog"
-            role="dialog"
-            aria-modal="true"
-            aria-label="房间功能菜单"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className="splendor-mobile-dialog-heading">
-              <strong>{game.title} · 房间菜单</strong>
-              <button
-                type="button"
-                onClick={() => setShowRoomMenu(false)}
-                aria-label="关闭菜单"
-              >
-                ×
-              </button>
-            </div>
-            <p className="tt-recovery-desc">
-              {isDoudizhu ? (
-                roomCodeButton
-              ) : (
-                <>房间号：<code>{room.matchID}</code></>
-              )}
-            </p>
-            <div className="tt-room-menu-actions">
-              {!isDoudizhu && (
-                <button
-                  type="button"
-                  className="tt-button tt-secondary"
-                  onClick={() => {
-                    toggleLandscapeMode();
-                    setShowRoomMenu(false);
-                  }}
-                >
-                  {landscapeMode ? '📱 恢复竖屏模式' : '📱 切换横屏模式'}
-                </button>
-              )}
-              {info && seat && (room.game === 'splendor' || room.game === 'rummikub') && (
-                <button
-                  type="button"
-                  className="tt-button tt-secondary"
-                  onClick={() => {
-                    setShowRoomMenu(false);
-                    setShowRecovery(true);
-                    setRecoveryError('');
-                    setRecoveryStatus('');
-                  }}
-                >
-                  🔑 生成回座密码
-                </button>
-              )}
-              <button
-                type="button"
-                className="tt-button tt-secondary"
-                onClick={() => {
-                  setShowRoomMenu(false);
-                  setRetry((value) => value + 1);
-                }}
-              >
-                🔄 刷新同步房间
-              </button>
-              <a
-                href="#/"
-                className="tt-button tt-primary"
-                onClick={() => setShowRoomMenu(false)}
-              >
-                ← 返回游戏大厅
-              </a>
-            </div>
-          </section>
-        </div>
+      {showRoomMenu && seat && (
+        <RoomMenu title={game.title} roomCode={roomCodeButton} waiting={waiting}
+          orientation={orientation} close={closeMenu}
+          invite={() => { closeMenu(); setShowInvite(true); setInviteStatus(''); }}
+          recovery={() => {
+            closeMenu();
+            setRecoveryTargetID(seat.playerID);
+            setIssuedRecovery(null);
+            setShowRecovery(true);
+            setRecoveryError('');
+            setRecoveryStatus('');
+          }}
+          rotate={mode => { setOrientation(mode); closeMenu(); }}
+          refresh={() => { closeMenu(); setError(''); setRetry(v => v + 1); }}
+          exit={() => { closeMenu(); setShowInvite(false); setExited(true); }}
+        />
       )}
-      {showRecovery && info && seat && (room.game === 'splendor' || room.game === 'rummikub') && (
+      {showRecovery && info && seat && (
         <div
           className="splendor-mobile-overlay"
           role="presentation"
@@ -1463,9 +1352,9 @@ function Room({ room, roomCodeButton }) {
               </button>
             </div>
             <p className="tt-recovery-desc">
-              先选择需要回座的玩家，为其生成一次性 4 位回座密码（10 分钟内有效，使用后立即失效）。
+              {canAssist ? '选择需要回座的玩家。' : '换设备时使用。'}一次性 4 位回座密码有效期 10 分钟，使用后立即失效。
             </p>
-            <label className="tt-recovery-target-label">
+            {canAssist && <label className="tt-recovery-target-label">
               选择玩家
               <select
                 value={recoveryTargetID || seat.playerID}
@@ -1485,7 +1374,7 @@ function Room({ room, roomCodeButton }) {
                     </option>
                   ))}
               </select>
-            </label>
+            </label>}
             {!issuedRecovery ? (
               <button
                 type="button"
@@ -1493,7 +1382,7 @@ function Room({ room, roomCodeButton }) {
                 disabled={recoveryBusy}
                 onClick={issueRecoveryCode}
               >
-                {recoveryBusy ? '正在生成…' : '为该玩家生成一次性回座密码'}
+                {recoveryBusy ? '正在生成…' : canAssist ? '为该玩家生成一次性回座密码' : '生成我的回座密码'}
               </button>
             ) : (
               <div className="tt-seat-recovery-code" role="status">
@@ -1646,11 +1535,7 @@ function Room({ room, roomCodeButton }) {
               key={`voice:${seat.playerID}`}
               gameName={room.game}
               matchID={room.matchID}
-              onSeatReplaced={
-                room.game === 'splendor' || room.game === 'rummikub'
-                  ? announceSeatLost
-                  : undefined
-              }
+              onSeatReplaced={announceSeatLost}
               {...seat}
             />
           </>
@@ -1728,7 +1613,6 @@ function Room({ room, roomCodeButton }) {
                 </button>
               )}
             </form>
-            {(room.game === 'splendor' || room.game === 'rummikub') && (
               <form className="tt-panel tt-seat-recovery tt-join-recovery" onSubmit={recoverSeat}>
                 <h2>已有{games[room.game]?.title ?? ''}座位？</h2>
                 <p>输入当前设备生成的一次性回座码，恢复原来的座位与游戏进度。</p>
@@ -1777,9 +1661,11 @@ function Room({ room, roomCodeButton }) {
                   </p>
                 )}
               </form>
-            )}
           </>
         ))}
+      {seat && waiting && !showInvite && (
+        <button className="tt-button tt-primary tt-invite-under" type="button" onClick={() => { setInviteStatus(''); setShowInvite(true); }}>邀请好友</button>
+      )}
       {waiting && showInvite && (
         <section
           ref={invitePanel}
@@ -1844,7 +1730,7 @@ export function TabletopApp() {
       setCopiedId(true);
       setTimeout(() => setCopiedId(false), 1600);
     } catch {
-      // 忽略剪贴板权限拒绝
+      window.prompt('复制房间号', room.matchID);
     }
   }
 
@@ -1853,7 +1739,7 @@ export function TabletopApp() {
       type="button"
       className="tt-header-room-code"
       onClick={handleCopyRoomId}
-      title="点击复制房间号"
+      aria-label="复制房间号" title="点击复制房间号"
     >
       <span>房间号</span>
       <code>{room.matchID}</code>

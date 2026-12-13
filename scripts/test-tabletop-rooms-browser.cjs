@@ -106,8 +106,7 @@ async function checkDoudizhuLandscape(page) {
   };
 
   const picker = page.getByRole('button', { name: /牌面/ });
-  await page.locator('body.tt-force-landscape .mg-lobby').waitFor();
-  await checkLandscape();
+  await page.locator('.mg-lobby').waitFor();
   assert.equal(await picker.count(), 0);
   // 通过浏览器解码已发布的五段 MP3，避免把回退的 HTML 页面当作音频。
   await page.evaluate(async () => {
@@ -130,7 +129,9 @@ async function checkDoudizhuLandscape(page) {
   await tap('关闭音乐设置');
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await tap(/AI补齐开局/);
-  await page.locator('body.tt-force-landscape .ddz-arena').waitFor();
+  await page.locator('.ddz-arena').waitFor();
+  const wild = Boolean(process.env.TABLETOP_TEST_LAIZI);
+  if (wild) await page.locator('.ddz-wild-strip').waitFor();
   await page.waitForFunction(() => {
     const hand = document.querySelectorAll('.ddz-hand-fan .ddz-card');
     return (
@@ -150,21 +151,76 @@ async function checkDoudizhuLandscape(page) {
   await tap('打开房间功能菜单');
   await menu.waitFor();
   assert.equal(
-    await menu.getByRole('button', { name: /[横竖][屏版]/ }).count(),
-    0,
+    await menu
+      .getByRole('button', { name: '自动' })
+      .getAttribute('aria-pressed'),
+    'true',
   );
   await tap('关闭菜单');
+  for (const [width, height] of [
+    [320, 680],
+    [390, 844],
+    [844, 390],
+  ]) {
+    await page.setViewportSize({ width, height });
+    const area = await page.locator('.ddz-arena').boundingBox();
+    assert.ok(
+      Math.abs(area.width - width) <= 1 && Math.abs(area.height - height) <= 1,
+    );
+    if (!wild) assert.equal(await page.locator('.ddz-wild-reveal').count(), 0);
+  }
+  await tap('打开房间功能菜单');
+  await tap('竖屏');
+  assert.equal(
+    await page.locator('.tt-site').evaluate((el) => el.clientWidth),
+    390,
+  );
+  await page.setViewportSize({ width: 390, height: 844 });
+  await tap('打开房间功能菜单');
+  await tap('横屏');
+  await checkLandscape();
   assert.equal(await picker.count(), 0);
   assert.equal(await page.locator('.ddz-kitty-back img').count(), 3);
   await checkTable();
   await tap('记牌器');
   assert.equal(await counter.locator('.ddz-kitty-back img').count(), 3);
   assert.equal(await remaining(), 37);
-  await tap('叫 3 分');
+  // 延迟发送，验证首次点击已反馈，重复提交被拦截。
+  const submitted = await page
+    .getByRole('button', { name: '叫 3 分' })
+    .evaluate(async (button) => {
+      const send = WebSocket.prototype.send;
+      let sent = 0;
+      WebSocket.prototype.send = function (data) {
+        if (typeof data === 'string' && data.includes('bidScore')) {
+          sent++;
+          setTimeout(() => send.call(this, data), 350);
+        } else send.call(this, data);
+      };
+      try {
+        button.click();
+        button.click();
+        await new Promise(requestAnimationFrame);
+        return [sent, document.querySelector('.tt-submitting')?.textContent];
+      } finally {
+        WebSocket.prototype.send = send;
+      }
+    });
+  assert.deepEqual(submitted, [1, '叫分 · 提交中…']);
   await tap('不加倍');
   await page.getByRole('button', { name: '提示' }).waitFor();
   assert.equal(await music.getAttribute('data-section'), 'normal');
   assert.equal(await cards.count(), 20);
+  if (wild) {
+    const flags = await cards.evaluateAll((hand) =>
+      hand.map((card) => Number(card.classList.contains('is-wild'))),
+    );
+    assert.deepEqual(
+      flags,
+      [...flags].sort((a, b) => b - a),
+      '补底牌后癞子仍在左侧',
+    );
+  }
   assert.equal(await cards.locator('.ddz-gilded').count(), 20);
   assert.equal(await page.locator('.ddz-kitty-chip .ddz-gilded').count(), 3);
   assert.equal(await page.locator('#ddz-heart-ink').count(), 1);
@@ -338,6 +394,9 @@ async function main() {
       });
       const { matchID } = await post(`/games/${game}/create`, {
         numPlayers: count,
+        ...(game === 'doudizhu' && process.env.TABLETOP_TEST_LAIZI
+          ? { setupData: { laizi: true } }
+          : {}),
         unlisted: true,
       });
       const seat = await post(`/games/${game}/${matchID}/join`, {
@@ -397,6 +456,17 @@ async function main() {
           html.slice(0, 1500),
         );
         throw error;
+      }
+      await page.getByLabel('打开房间功能菜单').click();
+      const drawer = page.getByRole('dialog', { name: '房间功能菜单' });
+      await drawer.getByRole('button', { name: '复制房间号' }).waitFor();
+      if (game === 'doudizhu') {
+        await drawer.getByText('生成回座密码').click();
+        await page.getByText('生成我的回座密码').click();
+        await page.locator('.tt-seat-recovery-code strong').waitFor();
+        await page.getByLabel('关闭弹窗').click();
+      } else {
+        await drawer.getByLabel('关闭菜单').click();
       }
       if (
         process.env.TABLETOP_TEST_CARDS &&

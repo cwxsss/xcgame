@@ -1,11 +1,10 @@
 <template>
-  <header class="header">
+  <header v-if="currentRoute !== 'room'" class="header">
     <div class="header-left-container d-flex align-center">
       <RouterLink class="home-link" :to="homePath" :aria-label="$t('menu.home')">
         <v-icon class="home-icon" size="20" icon="fa:fa-solid fa-house" aria-hidden="true" />
       </RouterLink>
       <a v-if="embeddedInHall" class="hall-link" href="/">游戏大厅</a>
-      <ConnectStatus v-if="currentRoute === 'room'" class="connect-status" />
     </div>
     <nav class="header-navigation" :aria-label="$t('menu.menu')">
       <LocaleLink class="desktop-navigation" :to="{ name: 'wiki' }" :class="{ active: inSection('/wiki/') }">{{
@@ -13,7 +12,6 @@
       }}</LocaleLink>
     </nav>
     <div class="header-right-container d-flex align-center">
-      <SpoilerEye v-if="currentRoute === 'room'" />
       <button
         v-if="$store.state.profile"
         type="button"
@@ -30,7 +28,19 @@
   <RouterView v-slot="{ Component }">
     <template v-if="Component">
       <Suspense>
-        <component :is="Component" class="page"></component>
+        <component :is="Component" class="page">
+          <template #roomTools>
+            <div class="room-profile-tools">
+              <ConnectStatus class="connect-status" />
+              <SpoilerEye />
+              <LocaleLink :to="{ name: 'wiki' }">{{ $t('menu.rulesRoles') }}</LocaleLink>
+            </div>
+            <button v-if="$store.state.profile" type="button" class="guest-profile" @click="openAvatarModal">
+              <Avatar :avatarID="$store.state.profile.avatar" alt="" />
+              <span class="guest-name">{{ $store.state.profile.name }}</span>
+            </button>
+          </template>
+        </component>
 
         <template #fallback> {{ $t('mainPage.loading') }} </template>
       </Suspense>
@@ -234,7 +244,13 @@ a {
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.025);
 }
 
-.page {
+.room-profile-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.page:not(.room) {
   padding-top: 50px;
 }
 
