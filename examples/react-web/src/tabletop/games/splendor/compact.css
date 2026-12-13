@@ -1,0 +1,417 @@
+/* 横屏按可用高度分配行，玩家、市场、操作区和自己的资源各占一行。 */
+@media (orientation: landscape) and (max-height: 550px) {
+  body.tt-in-game:not(.tt-force-portrait) .tt-site[data-game='splendor'] {
+    --room-tools: 0px;
+  }
+}
+@media (orientation: portrait) and (max-width: 550px) {
+  body.tt-in-game.tt-force-landscape .tt-site[data-game='splendor'] {
+    --room-tools: 0px;
+  }
+}
+body.tt-in-game .tt-site[data-game='splendor'] .tt-main:has(.splendor-mobile) {
+  min-height: 0;
+  container: gem-tools / size;
+}
+@container gem-tools (orientation:landscape) and (max-height:550px) {
+  body.tt-in-game
+    .tt-site[data-game='splendor']
+    .tt-main
+    .voice-panel.is-collapsed {
+    position: absolute;
+    right: 5px;
+    bottom: 8px;
+  }
+  body.tt-in-game
+    .tt-site[data-game='splendor']
+    .tt-main
+    > .tt-floating-menu-btn {
+    left: 5px;
+    bottom: 8px;
+  }
+}
+@container room-area (orientation:portrait) and (max-width:620px) {
+  .tt-site
+    .splendor-board
+    .splendor-mobile-tableau
+    .splendor-mobile-market-card.has-animal-art {
+    container-type: size;
+  }
+  .tt-site
+    .splendor-board
+    .splendor-mobile-tableau
+    .splendor-mobile-market-card.has-animal-art
+    > .splendor-mobile-card-art {
+    position: absolute;
+    left: 55%;
+    top: 52%;
+    width: min(64cqw, 80cqh);
+    height: min(64cqw, 80cqh);
+    transform: translate(-50%, -50%);
+    aspect-ratio: 1;
+  }
+}
+@container room-area (orientation:landscape) and (max-height:540px) {
+  body.tt-in-game
+    .tt-site[data-game='splendor']
+    .bgio-client
+    > .splendor-board {
+    height: 100%;
+    zoom: 1;
+  }
+  .tt-site .splendor-board > .splendor-mobile {
+    display: grid;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    min-height: 0;
+    grid-template-columns: 45% minmax(0, 1fr);
+    grid-template-rows: 7% 17% minmax(0, 1fr) 11% 18%;
+    gap: 2px;
+    padding: 3px 6px 6px;
+    align-items: stretch;
+  }
+  .tt-site .splendor-mobile > .splendor-mobile-status {
+    grid-area: 1/1;
+    min-height: 0;
+    padding: 0;
+    gap: 4px;
+    font-size: 10px;
+  }
+  .tt-site .splendor-mobile-status > * {
+    padding: 1px 5px;
+    min-height: 0;
+    font-size: 10px;
+  }
+  .tt-site .splendor-mobile > .splendor-purchase-notice {
+    grid-area: 1/2;
+    min-height: 0;
+    height: auto;
+    padding: 0;
+    font-size: 10px;
+  }
+  .tt-site .splendor-mobile > .splendor-mobile-players {
+    grid-area: 2/1/3/3;
+    display: flex;
+    gap: 3px;
+  }
+  .tt-site .splendor-mobile-players > button {
+    min-width: 0;
+    flex: 1;
+    min-height: 0;
+    height: 100%;
+    padding: 1px 3px;
+    gap: 1px;
+    font-size: 10px;
+  }
+  .tt-site .splendor-board .splendor-mobile > .splendor-mobile-tableau {
+    grid-area: 3/1/4/3;
+    grid-template-columns: minmax(0, 1fr) 15cqh;
+    --noble-size: 7.85cqh;
+    --cost-height: 12px;
+    grid-template-rows: 17% minmax(0, 1fr);
+    min-height: 0;
+    width: 100%;
+    max-width: none;
+    gap: 2px 5px;
+    align-items: stretch;
+  }
+  .tt-site .splendor-mobile-tableau > .splendor-mobile-supply {
+    grid-area: 1/1;
+    min-height: 0;
+    padding: 0;
+    margin: 0;
+  }
+  .tt-site .splendor-mobile-tableau .splendor-mobile-gems {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    height: 100%;
+    gap: 4px;
+  }
+  .tt-site .splendor-mobile-tableau .splendor-mobile-gem {
+    height: 100%;
+    min-height: 0;
+    padding: 1px 5px;
+    font-size: 13px;
+  }
+  .tt-site .splendor-mobile-tableau > .splendor-mobile-market {
+    grid-area: 2/1;
+    display: grid;
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+    gap: 2px;
+    min-height: 0;
+  }
+  .tt-site
+    .splendor-board
+    .splendor-mobile-tableau
+    .splendor-mobile-market-row {
+    display: grid;
+    grid-template-columns: 11cqh repeat(4, minmax(0, 1fr));
+    gap: 3px;
+    min-height: 0;
+    height: 100%;
+  }
+  .tt-site
+    .splendor-board
+    .splendor-mobile-tableau
+    .splendor-mobile-market-row
+    > :is(
+      .splendor-mobile-market-card,
+      .splendor-mobile-market-empty,
+      .splendor-mobile-tier-label
+    ) {
+    height: 100%;
+    min-height: 0;
+    width: 100%;
+    min-width: 0;
+    aspect-ratio: auto;
+    padding: 1px;
+    overflow: hidden;
+  }
+  .tt-site .splendor-mobile-tableau > .splendor-mobile-nobles {
+    grid-area: 1/2/3/3;
+    min-height: 0;
+    padding: 0;
+  }
+
+  .tt-site .splendor-mobile-tableau .splendor-mobile-noble {
+    width: var(--noble-size);
+    height: var(--noble-size);
+    min-height: 0;
+  }
+  .tt-site .splendor-mobile > .splendor-mobile-action-panel {
+    grid-area: 4/1/5/3;
+    min-height: 0;
+    height: 100%;
+    padding: 0 6px;
+    font-size: 11px;
+  }
+  .tt-site .splendor-mobile-action-panel button {
+    min-height: 0;
+    height: 8cqh;
+    padding: 2px 9px;
+    font-size: 12px;
+  }
+  .tt-site .splendor-mobile > .splendor-mobile-self {
+    grid-area: 5/1/6/3;
+    display: grid;
+    grid-template-columns: 41% 25% 1fr;
+    grid-template-rows: 1fr 1fr;
+    margin: 0 40px;
+    width: auto;
+    min-height: 0;
+    gap: 1px 6px;
+    padding: 1px 3px;
+  }
+  .tt-site .splendor-mobile-self > .splendor-mobile-self-heading {
+    grid-area: 1/3;
+    min-width: 0;
+    gap: 2px;
+    font-size: 10px;
+  }
+  .tt-site .splendor-mobile-self > .splendor-mobile-gems {
+    grid-area: 1/1;
+    min-height: 0;
+    height: 100%;
+  }
+  .tt-site .splendor-mobile-self > .splendor-mobile-bonus-row {
+    grid-area: 2/1;
+    min-height: 0;
+    height: 100%;
+  }
+  .tt-site .splendor-mobile-self > .splendor-mobile-reserved-row {
+    grid-area: 1/2/3/3;
+    min-height: 0;
+    height: 100%;
+    padding: 0;
+  }
+  .tt-site .splendor-mobile-self .splendor-mobile-reserved {
+    height: 100%;
+    min-height: 0;
+    aspect-ratio: auto;
+  }
+  .tt-site .splendor-mobile-self > .splendor-mobile-settings-bar {
+    grid-area: 2/3;
+    justify-content: center;
+    gap: 3px;
+    padding: 0;
+  }
+  .tt-site .splendor-mobile-settings-bar :is(label, select, button) {
+    font-size: 10px;
+    min-height: 0;
+    padding: 1px;
+    height: 22px;
+  }
+  .tt-site .splendor-mobile-settings-bar label > span {
+    display: none;
+  }
+
+  .tt-site .splendor-board .splendor-mobile-players button {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+    gap: 1px 4px;
+  }
+  .tt-site .splendor-mobile-players button .splendor-mobile-player-icon {
+    display: none;
+  }
+  .tt-site .splendor-mobile-players button strong {
+    grid-area: 1/1;
+    font-size: 10px;
+    line-height: 1;
+  }
+  .tt-site .splendor-mobile-players button > span:nth-child(3) {
+    grid-area: 1/2;
+    font-size: 9px;
+    line-height: 1;
+  }
+  .tt-site .splendor-mobile-players button .splendor-player-chip-strip {
+    grid-area: 2/1/3/3;
+  }
+  .tt-site .splendor-mobile-players button .splendor-player-bonus-row {
+    grid-area: 3/1/4/3;
+  }
+  .tt-site
+    .splendor-mobile-players
+    button
+    :is(.splendor-player-chip-strip, .splendor-player-bonus-row)
+    i {
+    height: 100%;
+    min-height: 0;
+    font-size: 10px;
+    line-height: 1;
+  }
+  .tt-site
+    .splendor-board
+    .splendor-mobile-tableau
+    .splendor-mobile-market-card
+    > .splendor-mobile-card-art {
+    position: absolute;
+    left: 65%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 9cqh;
+    height: 9cqh;
+    max-height: 100%;
+  }
+  .tt-site
+    .splendor-mobile-tableau
+    .splendor-mobile-market-card
+    .splendor-mobile-bonus {
+    width: 5cqh;
+  }
+  .tt-site
+    .splendor-mobile-tableau
+    .splendor-mobile-tier-label
+    .splendor-mobile-tier-sprite {
+    height: 100%;
+    min-height: 0;
+    max-width: 10cqh;
+    margin: auto;
+  }
+  .tt-site
+    .splendor-board
+    .splendor-mobile-self
+    :is(.splendor-mobile-mini-bonus, .splendor-mobile-gem),
+  .tt-site .splendor-board .splendor-mobile-supply .splendor-mobile-gem {
+    height: 100%;
+    min-height: 0;
+    font-size: 12px;
+    padding: 0 3px;
+  }
+  .tt-site .splendor-board .splendor-mobile-gem::before {
+    height: 5cqh;
+    width: 5cqh;
+  }
+  .tt-site
+    .splendor-board
+    .splendor-mobile-nobles
+    .splendor-mobile-noble:not(.has-original-art) {
+    width: 100%;
+    padding: 0;
+  }
+  .tt-site .splendor-board .splendor-mobile-nobles .splendor-mobile-noble-art {
+    width: 7cqh;
+    height: 7cqh;
+    position: absolute;
+    right: 1px;
+    top: 0;
+    left: auto;
+  }
+  .tt-site .splendor-board .splendor-mobile-nobles .splendor-mobile-cost-token {
+    font-size: 9px;
+    height: 11px;
+    width: 11px;
+    min-width: 0;
+  }
+  .tt-site
+    .splendor-board
+    .splendor-mobile-nobles
+    .splendor-mobile-noble
+    strong {
+    font-size: 12px;
+  }
+  .tt-site .splendor-board .splendor-mobile-tableau > .splendor-mobile-nobles {
+    display: block;
+    height: 100%;
+  }
+  .tt-site
+    .splendor-board
+    .splendor-mobile-tableau
+    .splendor-mobile-noble-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    min-height: 0;
+    justify-items: center;
+    grid-template-rows: repeat(var(--noble-slots), minmax(0, 1fr));
+    height: 100%;
+    gap: 1px;
+  }
+  .tt-site
+    .splendor-board
+    .splendor-mobile-tableau
+    .splendor-mobile-noble-grid
+    > button.splendor-mobile-noble {
+    height: var(--noble-size);
+    min-height: 0;
+    aspect-ratio: auto;
+    align-self: center;
+  }
+  .tt-site
+    .splendor-board
+    .splendor-mobile-noble-grid
+    .splendor-mobile-noble
+    > .splendor-mobile-noble-art {
+    height: 6cqh;
+    width: 6cqh;
+    left: auto;
+    top: 0;
+    right: 1px;
+    transform: none;
+  }
+  .tt-site
+    .splendor-board
+    .splendor-mobile-noble-grid
+    .splendor-mobile-noble
+    > .splendor-mobile-cost {
+    position: absolute;
+    bottom: 0;
+    left: 1px;
+    gap: 1px;
+  }
+  .tt-site
+    .splendor-board
+    .splendor-mobile-noble-grid
+    .splendor-mobile-noble
+    > strong {
+    position: absolute;
+    left: 1px;
+    top: 0;
+    font-size: 11px;
+    line-height: 1;
+  }
+
+  .tt-site .splendor-board .splendor-mobile-action-panel > * {
+    min-height: 0;
+    margin-block: 0;
+  }
+}

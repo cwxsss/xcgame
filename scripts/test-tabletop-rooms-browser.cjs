@@ -656,6 +656,44 @@ async function main() {
           route.fulfill({ body: 'Avalon' }),
         );
         await hall.goto(base + '/?gateway=1');
+        await hall.locator('.tt-game--avalon').waitFor();
+        for (const width of [320, 390, 1280]) {
+          await hall.setViewportSize({
+            width,
+            height: width === 320 ? 680 : 844,
+          });
+          await hall
+            .locator(
+              width < 920
+                ? '.tt-hero .tt-search-input'
+                : '.tt-catalog-toolbar .tt-search-input',
+            )
+            .waitFor();
+          assert.equal(await hall.getByRole('searchbox').count(), 1);
+          if (width < 920) {
+            const columns = await hall
+              .locator('.tt-games')
+              .evaluate(
+                (el) =>
+                  getComputedStyle(el).gridTemplateColumns.split(' ').length,
+              );
+            assert.equal(columns, 2);
+          }
+          for (const [name, count] of [
+            ['策略桌游', 8],
+            ['传统牌类', 2],
+            ['休闲游戏', 2],
+            ['扑克类', 6],
+            ['全部', 18],
+          ]) {
+            await hall.getByRole('tab', { name: new RegExp(name) }).click();
+            assert.equal(await hall.locator('.tt-game').count(), count, name);
+          }
+        }
+        await hall.setViewportSize({ width: 390, height: 844 });
+        await hall.locator('.tt-hero .tt-search-input').fill('阿瓦隆');
+        await hall.locator('.tt-game--splendor').waitFor({ state: 'detached' });
+        assert.equal(await hall.locator('.tt-game').count(), 1);
         await hall.locator('.tt-game--avalon').click({ timeout: 5000 });
         await hall.getByRole('button', { name: /进入「阿瓦隆」/ }).click();
         await hall.waitForURL(base + '/avalon/');
@@ -696,6 +734,13 @@ async function main() {
       await page.getByLabel('打开房间功能菜单').click();
       const drawer = page.getByRole('dialog', { name: '房间功能菜单' });
       await drawer.getByRole('button', { name: '复制房间号' }).waitFor();
+      if (game === 'splendor') {
+        const vibration = drawer.getByRole('switch', { name: '手机震动' });
+        assert.equal(await vibration.getAttribute('aria-checked'), 'true');
+        await vibration.click();
+        assert.equal(await vibration.getAttribute('aria-checked'), 'false');
+        await vibration.click();
+      }
       if (game === 'doudizhu') {
         await drawer.getByText('生成回座密码').click();
         await page.getByText('生成我的回座密码').click();
@@ -744,6 +789,50 @@ async function main() {
                 : box?.top;
             }),
           );
+        const sizes = [
+          [320, 680],
+          [390, 844],
+          [680, 320],
+          [844, 390],
+          [1280, 844],
+        ];
+        const checkScreens = async (phase) => {
+          const result = [];
+          for (const [width, height] of sizes) {
+            await page.setViewportSize({ width, height });
+            await page.evaluate(
+              () =>
+                new Promise((resolve) =>
+                  requestAnimationFrame(() =>
+                    requestAnimationFrame(() => resolve(true)),
+                  ),
+                ),
+            );
+            const [rect] = await layout();
+            result.push(rect);
+            assert.equal(rect[2], 0, game + ' page scrolled');
+            if (game === 'zjh' && phase === 'result' && width > height) {
+              assert.equal(await page.locator('.cr-podium details').count(), 0);
+              assert.ok(
+                await page
+                  .locator('.cr-podium')
+                  .evaluate((el) => el.scrollHeight <= el.clientHeight + 1),
+                'zjh result overflow',
+              );
+            }
+            if (process.env.TABLETOP_SCREEN_DIR)
+              await page.screenshot({
+                path: path.join(
+                  process.env.TABLETOP_SCREEN_DIR,
+                  game + '-' + phase + '-' + width + '.png',
+                ),
+              });
+          }
+          await page.setViewportSize({ width: 390, height: 844 });
+          await page.waitForTimeout(120);
+          return result;
+        };
+        const initialScreens = await checkScreens('start');
         const [table] = await layout();
         let flipChecked = false;
         for (let step = 0; step < 180; step++) {
@@ -808,6 +897,15 @@ async function main() {
           );
         }
         await page.locator('.mg-result-banner').waitFor();
+        const results = await checkScreens('result');
+        results.forEach((rect, i) =>
+          rect.forEach((v, j) =>
+            assert.ok(
+              Math.abs(v - initialScreens[i][j]) <= 1,
+              game + ' shifted on settlement at ' + sizes[i],
+            ),
+          ),
+        );
         console.log(
           game,
           'finished',

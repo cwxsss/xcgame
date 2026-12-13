@@ -185,7 +185,7 @@ export function MatchClock({ G, ctx, name, playerID, connected }) {
         const black = id === (G.blackID ?? '0');
         const turn = !ctx.gameover && id === ctx.currentPlayer;
         return (
-          <div key={id} className={'gm-clock' + (turn ? ' is-turn' : '')}>
+          <div key={id} data-self={id === String(playerID)} className={'gm-clock' + (turn ? ' is-turn' : '')}>
             <strong>
               <i
                 className={'gm-stone-dot ' + (black ? 'is-black' : 'is-white')}

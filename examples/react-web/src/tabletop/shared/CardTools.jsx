@@ -79,15 +79,21 @@ function Scoreboard({ series, name }) {
     </div>
   );
 }
-export function RoundResult({ G, playerID, moves, name, isConnected }) {
+export function RoundResult({ game, G, playerID, moves, name, isConnected }) {
   const final = G.series.finished;
+  const expanded = game === 'zjh';
+  const Panel = expanded ? 'section' : 'details';
+  const Heading = expanded ? 'strong' : 'summary';
   return (
-    <details className="cr-ranks" open={!final || G.series.round > 1}>
-      <summary>
+    <Panel
+      className="cr-ranks"
+      open={expanded ? undefined : !final || G.series.round > 1}
+    >
+      <Heading>
         第 {G.series.round} 局 ·{' '}
         {G.handResult.winners?.map(name).join('、') || '平局'} ·{' '}
         {final ? '总排名' : '小结算'} {G.handResult.reason}
-      </summary>
+      </Heading>
       <Scoreboard series={G.series} name={name} />
       {!final &&
         (playerID === '0' ? (
@@ -112,7 +118,7 @@ export function RoundResult({ G, playerID, moves, name, isConnected }) {
         ) : (
           <p>等待房主开始下一局</p>
         ))}
-    </details>
+    </Panel>
   );
 }
 function Insights({ game, G, playerID }) {

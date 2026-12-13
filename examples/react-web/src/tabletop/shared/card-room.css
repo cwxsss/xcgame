@@ -1434,3 +1434,205 @@ body .tt-site:has(.tt-site-header.is-in-room) .tt-main:has(.cr-table) {
     --tray: 248px;
   }
 }
+
+/* 与斗地主共用按钮的色彩、按压反馈和闹钟。 */
+.tt-site[data-table-tools='top'] .cr-table header {
+  padding-inline: 42px;
+}
+@container room-area (orientation:landscape) {
+  .tt-site[data-table-tools] .cr-table header {
+    padding-inline: 42px;
+  }
+}
+.cr-table .cr-actions.ddz-decisions {
+  --choice-size: clamp(32px, 6cqh, 42px);
+  --clock-size: calc(var(--choice-size) * 1.13);
+  width: 100%;
+  align-content: center;
+  align-items: center;
+  box-sizing: border-box;
+}
+.cr-table .cr-actions.ddz-decisions .ddz-choice {
+  width: auto;
+  height: var(--choice-size);
+  min-height: 0;
+  min-width: calc(var(--choice-size) * 1.65);
+  padding: 0 calc(var(--choice-size) * 0.38);
+  font-size: calc(var(--choice-size) * 0.4);
+  border: none;
+  border-radius: 999px;
+  background: var(--face);
+  white-space: nowrap;
+}
+.cr-table .cr-actions .ddz-turn-clock {
+  order: 2;
+  flex: none;
+}
+.cr-table .cr-actions .ddz-choice,
+.cr-table .cr-actions input {
+  order: 1;
+}
+.cr-table:not([data-game='colorcards']) .cr-me .cr-hand .cr-face,
+.cr-table .cr-me .rh-cover {
+  box-shadow: none;
+}
+.cr-table .cr-me .rh-card {
+  filter: none;
+}
+.cr-table .cr-me .rh-card .cr-face:not(.cr-back) > b {
+  font-size: calc(var(--cw) * 0.68);
+  letter-spacing: -0.07em;
+}
+.cr-table .cr-me .rh-card .cr-face:not(.cr-back) > i {
+  font-size: 1em;
+}
+.cr-table .cr-me .cr-pdk-hand button[aria-pressed='true'] .cr-face {
+  outline: 2px solid #ffda73;
+  outline-offset: 1px;
+}
+.cr-table[data-game='holdem'] .cr-center > .cr-row {
+  --cw: min(11.5cqw, 90px);
+}
+.cr-table[data-game='zjh'] .cr-profile b,
+.cr-table[data-game='zjh'] .cr-status,
+.cr-table[data-game='zjh'] .cr-line > span:not(.cr-avatar),
+.cr-table[data-game='zjh'] .cr-line > b {
+  font-weight: 800;
+  font-size: clamp(13px, 2.15cqw, 18px);
+}
+.cr-table[data-game='zjh'] .cr-pot strong {
+  font-size: clamp(22px, 4.6cqw, 34px);
+}
+.cr-table[data-game='zjh'] .cr-status {
+  background: #201020b8;
+  border-radius: 6px;
+  padding: 2px 4px;
+}
+@container room-area (min-width:540px) and (max-height:540px) {
+  .tt-site .cr-table:not([data-game='colorcards']) .cr-me .cr-actions {
+    align-self: end;
+    gap: 5px;
+    --choice-size: clamp(30px, 9cqh, 40px);
+  }
+  .tt-site .cr-table[data-game='zjh'] .cr-seats article {
+    width: 26cqw;
+    zoom: 1;
+    font-size: 12px;
+  }
+  .tt-site .cr-table[data-game='zjh'] .cr-seats .cr-profile {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .tt-site .cr-table[data-game='zjh'] .cr-profile > div {
+    margin: 0 0 0 3px;
+    padding: 1px 3px;
+    min-width: 0;
+  }
+  .tt-site .cr-table[data-game='zjh'] .cr-seats article .cr-avatar {
+    width: clamp(25px, 11cqh, 38px);
+  }
+  .tt-site .cr-table[data-game='zjh'] .cr-seats .cr-status {
+    font-size: clamp(12px, 3.2cqw, 16px);
+  }
+  .tt-site .cr-table[data-game='zjh'] .cr-center .cr-pot {
+    padding: 3px 10px;
+    font-size: 14px;
+  }
+}
+
+/* 不随抢庄、加注和等待确认切换而改变手牌基线。 */
+.cr-table .cr-actions.ddz-decisions .ddz-choice {
+  color: #fff;
+}
+.cr-table .cr-me .cr-hand.cr-pdk-hand .cr-face {
+  font-size: calc(var(--cw) * 0.425);
+}
+@container room-area (min-width:540px) and (max-height:540px) {
+  .tt-site
+    .cr-table:is(
+      [data-game='holdem'],
+      [data-game='niuniu'],
+      [data-game='zjh'],
+      [data-game='paigow']
+    )
+    > .cr-me {
+    grid-template-rows: 34px minmax(0, 1fr) clamp(88px, 27cqh, 114px);
+    align-items: center;
+    padding: 4px 3px 8px;
+  }
+  .tt-site
+    .cr-table:is(
+      [data-game='holdem'],
+      [data-game='niuniu'],
+      [data-game='zjh'],
+      [data-game='paigow']
+    )
+    .cr-me
+    .cr-actions {
+    grid-row: 3;
+    align-self: end;
+    min-height: 0;
+    padding-bottom: 3px;
+  }
+  .tt-site .cr-table .cr-me .cr-actions input {
+    min-height: 30px;
+    height: var(--choice-size);
+    width: 58px;
+    padding: 2px 4px;
+  }
+  .tt-site .cr-table[data-game='paigow'] .cr-me > em {
+    position: absolute;
+    bottom: clamp(88px, 27cqh, 114px);
+  }
+  .tt-site .cr-table .cr-me .cr-error {
+    position: absolute;
+    bottom: 40%;
+    z-index: 4;
+  }
+  .tt-site .cr-table[data-game='zjh'] .cr-seats .cr-center {
+    width: 45%;
+  }
+  .tt-site .cr-table[data-game='zjh'] .cr-seats article .cr-status {
+    font-weight: 800;
+  }
+}
+@container room-area (orientation:portrait) and (max-width:540px) {
+  .tt-site .cr-table[data-game='zjh'] .cr-seats article {
+    width: 23cqw;
+  }
+  .tt-site .cr-table[data-game='zjh'] .cr-seats article .cr-status {
+    font-size: clamp(12px, 3.5cqw, 15px);
+  }
+  .tt-site .cr-table[data-game='zjh'] .cr-me {
+    grid-template-rows: 34px minmax(0, 1fr) 84px;
+    align-items: center;
+  }
+  .tt-site .cr-table[data-game='zjh'] .cr-actions {
+    --choice-size: 32px;
+  }
+  .tt-site .cr-table[data-game='zjh'] .cr-me .cr-actions {
+    grid-row: 3;
+  }
+  .tt-site .cr-table[data-game='zjh'] .cr-seats .cr-center {
+    width: 47%;
+    gap: 4px;
+  }
+  .tt-site .cr-table[data-game='zjh'] .cr-pot {
+    padding: 3px 8px;
+  }
+}
+@container room-area (orientation:portrait) and (max-height:710px) {
+  .tt-site .cr-table[data-game='zjh'] {
+    --tray: 225px;
+  }
+  .tt-site .cr-table[data-game='zjh'] .cr-seats article .cr-avatar {
+    width: 26px;
+  }
+  .tt-site .cr-table[data-game='zjh'] .cr-seats article .cr-profile > div {
+    margin-top: 0;
+  }
+  .tt-site .cr-table[data-game='zjh'] .cr-me .rh-root {
+    --rh-height: 46px;
+  }
+}

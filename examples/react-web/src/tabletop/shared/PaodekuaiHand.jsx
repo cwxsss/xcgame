@@ -53,23 +53,31 @@ export function PaodekuaiHand({
   const onPointerDown = (event, index, card) => {
     if (!selectable || event.button !== 0 || !event.isPrimary) return;
     event.currentTarget.setPointerCapture(event.pointerId);
+    // 横向牌桌在竖屏设备上顺时针旋转，牌列沿屏幕 Y 轴展开。
+    const boxes = ordered.map((c) =>
+      buttons.current.get(c.id).getBoundingClientRect(),
+    );
+    const vertical =
+      boxes.length > 1 &&
+      Math.abs(boxes[1].top - boxes[0].top) >
+        Math.abs(boxes[1].left - boxes[0].left);
     dragging.current = {
       id: event.pointerId,
       start: index,
       last: index,
       original: picked,
       remove: picked.includes(card.id),
-      edges: ordered.map(
-        (c) => buttons.current.get(c.id).getBoundingClientRect().left,
-      ),
+      vertical,
+      edges: boxes.map((box) => (vertical ? box.top : box.left)),
     };
     toggle(card);
   };
   const onPointerMove = (event) => {
     const d = dragging.current;
     if (!d || d.id !== event.pointerId) return;
+    const coordinate = d.vertical ? event.clientY : event.clientX;
     let to = 0;
-    while (to + 1 < d.edges.length && event.clientX >= d.edges[to + 1]) to++;
+    while (to + 1 < d.edges.length && coordinate >= d.edges[to + 1]) to++;
     if (to === d.last) return;
     d.last = to;
     const next = new Set(d.original);

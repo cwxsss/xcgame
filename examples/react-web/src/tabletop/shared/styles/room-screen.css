@@ -436,29 +436,6 @@ body.tt-in-game .tt-site .bgio-client > .cr-table {
     min-height: 154px;
     height: 154px;
   }
-  .tt-site .splendor-board .splendor-mobile {
-    display: grid;
-    grid-template-columns: minmax(0, 1.4fr) minmax(350px, 1fr);
-    grid-template-rows: auto auto auto 1fr auto;
-    align-content: center;
-    gap: 4px;
-  }
-  .tt-site .splendor-mobile > .splendor-mobile-tableau {
-    grid-area: 1/1/6/2;
-    align-self: center;
-    width: 100%;
-  }
-  .tt-site
-    .splendor-mobile
-    > :is(
-      .splendor-mobile-status,
-      .splendor-mobile-players,
-      .splendor-purchase-notice,
-      .splendor-mobile-action-panel,
-      .splendor-mobile-self
-    ) {
-    grid-column: 2;
-  }
 }
 
 @container room-area (max-width:540px) {
@@ -466,46 +443,5 @@ body.tt-in-game .tt-site .bgio-client > .cr-table {
     --table-width: 100cqw;
     width: 100%;
     max-width: 100%;
-  }
-}
-@container room-area (min-width:540px) and (max-height:500px) {
-  .tt-site .splendor-board > .splendor-mobile {
-    --table-width: 490px;
-    width: 100%;
-    max-width: none;
-    min-width: 950px;
-    grid-template-columns: minmax(510px, 1.3fr) minmax(420px, 1fr);
-  }
-  .tt-site .splendor-board .splendor-mobile-tableau {
-    --noble-size: 76px;
-    --cost-height: 14px;
-    grid-template-columns: minmax(0, 1fr) 76px;
-  }
-  .tt-site
-    .splendor-board
-    .splendor-mobile-tableau
-    .splendor-mobile-market-row {
-    grid-template-columns: 0.55fr repeat(4, minmax(0, 1fr));
-    gap: 4px;
-  }
-  .tt-site
-    .splendor-board
-    .splendor-mobile-tableau
-    .splendor-mobile-market-card {
-    height: 70px;
-    aspect-ratio: auto;
-  }
-  .tt-site .splendor-board .splendor-mobile-tableau .splendor-mobile-card-art {
-    height: 38px;
-  }
-  .tt-site .splendor-board .splendor-mobile-tableau .splendor-mobile-card-top {
-    font-size: 16px;
-  }
-  .tt-site .splendor-board .splendor-mobile-players {
-    display: flex;
-  }
-  .tt-site .splendor-board .splendor-mobile-players > * {
-    flex: 1;
-    min-width: 0;
   }
 }

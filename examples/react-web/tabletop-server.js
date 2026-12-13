@@ -264,7 +264,7 @@ function timeoutMove(gameName, state) {
     });
   }
   return {
-    playerID: ['splendor', 'rummikub', 'gomoku'].includes(gameName)
+    playerID: ['splendor', 'rummikub', 'gomoku', 'guandan'].includes(gameName)
       ? ctx.currentPlayer
       : '0',
     name: 'markActionTimeouts',

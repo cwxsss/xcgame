@@ -50,6 +50,21 @@ const TURN_VOICE_OPTIONS = [
 ];
 const hurryCueUrl = '/audio/common/hurry-up.mp3';
 
+// RoomMenu writes this preference. Missing values intentionally keep vibration
+// enabled so existing players retain the current turn/timer cues.
+export const SPLENDOR_VIBRATION_STORAGE_KEY = 'splendor.vibration';
+
+function triggerSplendorVibration(pattern) {
+  try {
+    if (window.localStorage.getItem(SPLENDOR_VIBRATION_STORAGE_KEY) === 'off') {
+      return;
+    }
+    navigator.vibrate?.(pattern);
+  } catch {
+    // Vibration and local storage are both optional on desktop browsers.
+  }
+}
+
 function playWindChimePing() {
   const AudioCtx = window.AudioContext || window.webkitAudioContext;
   if (!AudioCtx) return;
@@ -575,11 +590,7 @@ export function SplendorBoard({
     if (lastBannerTurnRef.current !== ownTurn) {
       lastBannerTurnRef.current = ownTurn;
       setTurnBannerVisible(true);
-      try {
-        navigator.vibrate?.([120, 60, 120]);
-      } catch {
-        // 忽略震动异常
-      }
+      triggerSplendorVibration([120, 60, 120]);
       const hideTimer = window.setTimeout(() => setTurnBannerVisible(false), 2000);
       return () => window.clearTimeout(hideTimer);
     }
@@ -682,11 +693,7 @@ export function SplendorBoard({
       if (sec >= 1 && sec <= 5 && lastTickSecRef.current !== sec) {
         lastTickSecRef.current = sec;
         if (sec === 5) {
-          try {
-            navigator.vibrate?.(180);
-          } catch {
-            // 忽略震动异常
-          }
+          triggerSplendorVibration(180);
           if (soundEnabled && hurryCue.current) {
             hurryCue.current.currentTime = 0;
             hurryCue.current.play().catch(() => playSoftSound('tick'));
@@ -1363,7 +1370,6 @@ function MobileLobby({
           {isConnected ? '在线' : '重连中'}
         </span>
         <span>等待准备</span>
-        <SkinSelector />
         {playerID === '0' &&
           !G.bots?.length &&
           occupiedCount >= 2 &&
@@ -1579,6 +1585,34 @@ function MobileLobby({
             )}
         </div>
       </section>
+      <div className="splendor-mobile-settings-bar" aria-label="桌面设置">
+        <SkinSelector />
+        <button
+          type="button"
+          className={`splendor-sound-toggle${soundEnabled ? ' is-on' : ' is-off'}`}
+          onClick={onToggleSound}
+          title={soundEnabled ? '点击静音提示音' : '点击开启提示音'}
+          aria-label={soundEnabled ? '静音提示音' : '开启提示音'}
+        >
+          {soundEnabled ? '🔊' : '🔇'}
+        </button>
+        <label className="splendor-voice-choice">
+          <span>回合音</span>
+          <select
+            className="splendor-voice-select"
+            value={turnVoice}
+            onChange={(event) => onChangeTurnVoice?.(event.target.value)}
+            title="选择回合语音音色（切换可试听）"
+            aria-label="回合语音音色"
+          >
+            {TURN_VOICE_OPTIONS.map((opt) => (
+              <option key={opt.id} value={opt.id}>
+                {opt.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
       <section className="splendor-lobby-settings" aria-label="房间规则设置">
         <div className="splendor-lobby-setting-row">
           <span className="splendor-lobby-setting-label">胜利目标</span>
@@ -1848,6 +1882,10 @@ function SplendorTable({
         onRename={onRename}
         seatBusy={seatBusy}
         matchData={matchData}
+        soundEnabled={soundEnabled}
+        onToggleSound={onToggleSound}
+        turnVoice={turnVoice}
+        onChangeTurnVoice={onChangeTurnVoice}
       />
     );
   }
@@ -1966,44 +2004,6 @@ function SplendorTable({
             申请暂停
           </button>
         )}
-        {started &&
-          !ctx.gameover &&
-          isConnected &&
-          onVoteAbandon &&
-          !abandonVotes.length && (
-            <button
-              type="button"
-              className="splendor-abandon-btn"
-              disabled={seatBusy}
-              onClick={() => onVoteAbandon(true)}
-              title="发起全员同意放弃对局投票（掉线玩家自动同意）"
-            >
-              结束对局
-            </button>
-          )}
-        <SkinSelector />
-        <button
-          type="button"
-          className={`splendor-sound-toggle${soundEnabled ? ' is-on' : ' is-off'}`}
-          onClick={onToggleSound}
-          title={soundEnabled ? '点击静音提示音' : '点击开启提示音'}
-          aria-label={soundEnabled ? '静音提示音' : '开启提示音'}
-        >
-          {soundEnabled ? '🔊' : '🔇'}
-        </button>
-        <select
-          className="splendor-voice-select"
-          value={turnVoice}
-          onChange={(e) => onChangeTurnVoice?.(e.target.value)}
-          title="选择回合语音音色（切换可试听）"
-          aria-label="回合语音音色"
-        >
-          {TURN_VOICE_OPTIONS.map((opt) => (
-            <option key={opt.id} value={opt.id}>
-              {opt.label}
-            </option>
-          ))}
-        </select>
         {G.finalRound && !ctx.gameover && (
           <span className="is-warn">最后一轮</span>
         )}
@@ -2282,9 +2282,6 @@ function SplendorTable({
                 key={skin.id}
               />
               <section className="splendor-mobile-supply" aria-label="宝石供应">
-                <div className="splendor-mobile-section-label">
-                  宝石银行 · 点击选择筹码
-                </div>
                 <MobileTokens
                   tokens={G.tokens}
                   selectable
@@ -2355,9 +2352,6 @@ function SplendorTable({
               </section>
 
               <section className="splendor-mobile-nobles" aria-label="贵族">
-                <div className="splendor-mobile-section-label">
-                  贵族{showNoble ? ' · 请选择' : ''}
-                </div>
                 <div className="splendor-mobile-noble-grid">
                   {nobleProgressList.map(({ noble, progress }, index) => (
                     <MobileNoble
@@ -2734,6 +2728,34 @@ function SplendorTable({
               </span>
             );
           })}
+        </div>
+        <div className="splendor-mobile-settings-bar" aria-label="桌面设置">
+          <SkinSelector />
+          <button
+            type="button"
+            className={`splendor-sound-toggle${soundEnabled ? ' is-on' : ' is-off'}`}
+            onClick={onToggleSound}
+            title={soundEnabled ? '点击静音提示音' : '点击开启提示音'}
+            aria-label={soundEnabled ? '静音提示音' : '开启提示音'}
+          >
+            {soundEnabled ? '🔊' : '🔇'}
+          </button>
+          <label className="splendor-voice-choice">
+            <span>回合音</span>
+            <select
+              className="splendor-voice-select"
+              value={turnVoice}
+              onChange={(e) => onChangeTurnVoice?.(e.target.value)}
+              title="选择回合语音音色（切换可试听）"
+              aria-label="回合语音音色"
+            >
+              {TURN_VOICE_OPTIONS.map((opt) => (
+                <option key={opt.id} value={opt.id}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
       </section>
 

@@ -2,13 +2,34 @@ import React from 'react';
 import { bidLabels, bidOptions } from './doudizhu';
 import './styles/actions.css';
 
-function TurnClock({ seconds }) {
-  const urgent = seconds != null && seconds <= 10;
+export function TurnClock({
+  seconds,
+  deadline,
+  connected = true,
+  limit,
+  hideWhenMissing = false,
+}) {
+  const [now, setNow] = React.useState(Date.now);
+  React.useEffect(() => {
+    if (!deadline || !connected) return undefined;
+    setNow(Date.now());
+    const id = setInterval(() => setNow(Date.now()), 500);
+    return () => clearInterval(id);
+  }, [deadline, connected]);
+  const remaining =
+    deadline && connected
+      ? Math.max(
+          0,
+          Math.min(limit ?? Infinity, Math.ceil((deadline - now) / 1000)),
+        )
+      : seconds;
+  if (remaining == null && hideWhenMissing) return null;
+  const urgent = remaining != null && remaining <= 10;
   return (
     <span
       className={`ddz-turn-clock${urgent ? ' is-urgent' : ''}`}
       role="timer"
-      aria-label={seconds == null ? '不限时' : `剩余 ${seconds} 秒`}
+      aria-label={remaining == null ? '不限时' : `剩余 ${remaining} 秒`}
     >
       <svg viewBox="0 0 100 100" aria-hidden="true">
         <defs>
@@ -73,7 +94,7 @@ function TurnClock({ seconds }) {
         />
         <path d="M27 33Q45 11 69 29Q45 24 27 39Z" fill="#fff" opacity=".3" />
       </svg>
-      <b>{seconds ?? '∞'}</b>
+      <b>{remaining ?? '∞'}</b>
     </span>
   );
 }

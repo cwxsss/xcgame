@@ -1,0 +1,551 @@
+.tt-site .bgio-client > .gd-arena {
+  position: relative;
+  display: grid;
+  min-height: 0;
+  height: 100%;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: clamp(36px, 8cqh, 62px) minmax(0, 1fr) 12cqh 48cqh;
+  padding: 0 4px 4px;
+  gap: 0;
+  border: 1px solid #805538;
+  background:
+    linear-gradient(
+      180deg,
+      transparent 0 11%,
+      #975530 11.3%,
+      #ffc580 12.2%,
+      #874626 13%,
+      transparent 13.6%
+    ),
+    radial-gradient(
+        ellipse 72% 84% at 50% 26%,
+        #ffe0af 0%,
+        #edbc87 56%,
+        #bf8050 100%
+      )
+      bottom / 100% 87% no-repeat,
+    url('../assets/niuma/gd_bg.png') center top/cover;
+}
+.gd-arena > .splendor-turn-progress {
+  position: absolute;
+  bottom: 0;
+  margin: 0;
+}
+.tt-site .gd-arena .gd-top-bar {
+  padding: 0 44px;
+  flex-wrap: nowrap;
+  background: linear-gradient(#201a1ac9, #3324139c);
+  border: 0;
+  border-radius: 0;
+}
+.gd-arena .gd-round-badge {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0 0 0 0.65em;
+  color: #fff;
+  background: linear-gradient(#ffba36, #e7790b);
+  text-shadow: 0 1px 2px #874313;
+  border-radius: 6px;
+  overflow: hidden;
+  font-size: clamp(12px, 3.6cqh, 23px);
+}
+.gd-round-badge b {
+  background: #fffbef;
+  color: #b85010;
+  padding: 0 0.42em;
+  font-size: 1.2em;
+  text-shadow: none;
+}
+.gd-round-num {
+  font-weight: 700;
+  color: #fff5dd;
+  font-size: clamp(11px, 3cqh, 18px);
+}
+.gd-arena .gd-counter-strip {
+  position: absolute;
+  inset: clamp(36px, 8cqh, 62px) 1% auto auto;
+  width: 36%;
+  z-index: 3;
+  grid-template-columns: repeat(16, minmax(0, 1fr));
+  gap: 1px;
+  padding: 2px;
+  background: #271e2aea;
+  pointer-events: none;
+  border-radius: 6px;
+}
+.gd-arena .gd-counter-cell,
+.gd-arena .gd-counter-cell b {
+  padding: 0;
+  font-size: clamp(10px, min(1.65cqw, 3.4cqh), 22px);
+  line-height: 1.15;
+  border-radius: 2px;
+}
+.gd-counter-cell span {
+  color: #ffd491;
+}
+.gd-counter-strip .gd-counter-cell:first-child span {
+  color: #ffda4d;
+}
+.gd-counter-strip .gd-counter-cell:nth-child(2) span {
+  color: #ff8984;
+}
+.gd-counter-strip .gd-counter-cell:nth-child(3) span {
+  color: #9cb8ff;
+}
+.gd-counter-strip .gd-counter-cell.is-zero {
+  opacity: 1;
+}
+.gd-counter-strip .gd-counter-cell.is-zero b {
+  opacity: 0.45;
+}
+.gd-arena > .mg-banner {
+  position: absolute;
+  inset: 34% 6% auto;
+  z-index: 12;
+  background: #352218f7;
+}
+.tt-site .gd-arena .gd-felt-table {
+  position: relative;
+  min-height: 0;
+  height: 100%;
+  display: block;
+  padding: 0;
+  overflow: visible;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  container-type: size;
+}
+.gd-arena .gd-seat-box {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 14%;
+  min-width: 0;
+  padding: 0;
+  top: 42%;
+  border: 0;
+  box-shadow: none;
+  background: none;
+  color: white;
+}
+.gd-seat-box.is-left {
+  left: 0;
+}
+.gd-seat-box.is-right {
+  right: 0;
+}
+.gd-arena .gd-seat-box.is-top {
+  top: 0;
+  left: 29%;
+}
+.gd-crest {
+  display: grid;
+  place-items: center;
+  width: min(8cqw, 38cqh);
+  aspect-ratio: 1;
+  border: 2px solid #fff5d9;
+  border-radius: 24%;
+  font: 700 min(6cqw, 29cqh)/1 Georgia;
+  color: #fff4d5;
+  background: linear-gradient(145deg, #47a7db, #233771);
+  box-shadow:
+    0 2px 4px #47280d55,
+    inset 0 0 0 2px #ffffff46;
+}
+.gd-crest.is-red {
+  background: linear-gradient(145deg, #ff8e55, #9b202a);
+}
+.is-current .gd-crest {
+  outline: 2px solid #ffbf0b;
+  box-shadow: 0 0 10px #ffae00;
+}
+.gd-arena .gd-seat-head,
+.gd-arena .gd-seat-sub {
+  max-width: 100%;
+  font-size: clamp(10px, min(1.65cqw, 10cqh), 19px);
+  line-height: 1.16;
+  background: #40281fdb;
+  border-radius: 5px;
+  padding: 1px 5px;
+  margin: 0;
+}
+.gd-seat-head strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.gd-seat-head .gd-team-dot {
+  display: none;
+}
+.gd-arena .gd-count-chip {
+  background: none;
+  padding: 0;
+  color: #ffdf9c;
+}
+.gd-trick {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 23%;
+  height: 62%;
+  container-type: size;
+  top: 39%;
+}
+.gd-trick.is-left {
+  left: 14%;
+  justify-items: start;
+}
+.gd-trick.is-right {
+  right: 14%;
+  justify-items: end;
+}
+.gd-trick.is-top {
+  top: 2%;
+  left: 43%;
+  width: 20%;
+}
+.gd-trick.is-self {
+  position: relative;
+  inset: auto;
+  width: 32%;
+  height: 100%;
+}
+.gd-trick .gd-played-cards {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0;
+  max-width: 100%;
+  padding: 0;
+}
+.gd-trick.is-leading .gd-played-cards {
+  border-radius: 6px;
+  box-shadow:
+    0 0 0 2px #ffef8c,
+    0 2px 6px #783c1970;
+}
+.gd-arena .gd-played-cards .gd-card {
+  --w: calc(min(67cqh, 44cqw, 110px, 99cqw / (1 + 0.3 * var(--gaps))) * 5 / 6);
+  --h: calc(var(--w) * 1.5);
+  opacity: 1;
+  cursor: default;
+}
+.gd-arena .gd-played-cards .gd-card + .gd-card {
+  margin-left: min(
+    -0.6 * var(--w),
+    (99cqw - var(--w)) / var(--gaps) - var(--w)
+  );
+}
+.gd-pass,
+.gd-arena .gd-table-notice,
+.gd-arena .gd-wait-hint {
+  font-weight: 700;
+  color: #60381e;
+  text-shadow: 0 1px 0 #fff1cf;
+  font-size: clamp(12px, 3.2cqh, 22px);
+}
+.gd-arena .gd-table-notice {
+  font-size: clamp(11px, 3.4cqh, 19px);
+  color: #ffedbf;
+  text-shadow: 0 1px 2px #472511;
+  background: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.gd-arena .gd-action-capsule {
+  height: 100%;
+  overflow: visible;
+  min-height: 0;
+  padding: 0;
+  background: none;
+}
+.gd-action-capsule .ddz-decisions {
+  height: 100%;
+  max-height: none;
+  overflow: visible;
+  --choice-size: min(10cqh, 7cqw, 80px);
+  --clock-size: var(--choice-size);
+  display: flex;
+  align-items: center;
+  gap: 2cqw;
+}
+.gd-arena .ddz-decisions .ddz-choice {
+  width: 15cqw;
+  min-width: 0;
+  height: var(--choice-size);
+  font-size: calc(var(--choice-size) * 0.51);
+  background: linear-gradient(#73cfff, #217af3 65%, #57cafa);
+  border: 1px solid #b1e6ff;
+  color: white;
+  text-shadow: 0 1px 2px #14419e;
+  box-shadow:
+    inset 0 1px 3px #fff9,
+    0 2px 3px #66321266;
+}
+.gd-arena .ddz-decisions .ddz-choice:is(.is-decline, :last-child) {
+  background: linear-gradient(#ffcd64, #f88426 65%, #ffc348);
+  border-color: #fff1a4;
+  text-shadow: 0 1px 2px #ab4318;
+}
+.gd-arena .ddz-decisions .ddz-choice:disabled {
+  background: linear-gradient(#dbd9d6, #96918d, #bcb7b3);
+  border-color: #eee;
+  text-shadow: 0 1px 2px #444;
+  opacity: 1;
+}
+.tt-site .gd-arena .gd-hand-dock {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) clamp(27px, 8cqh, 54px);
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0;
+  gap: 0;
+  min-height: 0;
+  background: none;
+  box-shadow: none;
+  border: 0;
+}
+.gd-arena .gd-hand-toolbar {
+  grid-row: 2;
+  padding: 0 2%;
+  margin: 0 -4px;
+  background: linear-gradient(#603d2c, #352118);
+  border-top: 1px solid #ffdf99;
+}
+.gd-arena .gd-sort-tools button,
+.gd-arena .gd-my-tag {
+  font-size: clamp(11px, 3cqh, 18px);
+}
+.gd-arena .gd-sort-tools button {
+  padding: 0.2em 0.7em;
+}
+.gd-arena .gd-sort-tools .gd-lock:enabled {
+  background: linear-gradient(#ffe79a, #ffad35);
+  border-color: #ffdc80;
+  color: #63320b;
+}
+.gd-arena .gd-sort-tools .gd-arrange {
+  background: #068451;
+  border-color: #86eac0;
+}
+.gd-arena .gd-stacked-hand {
+  container-type: size;
+  align-items: flex-end;
+  justify-content: safe center;
+  padding: 9px 4px 1px;
+  gap: 0;
+}
+.gd-arena .gd-stack-col {
+  --w: calc(min(108cqw / var(--cols), 40cqh, 152px) * 5 / 6);
+  --h: calc(var(--w) * 1.5);
+  --step: min(var(--w) * 0.46, (100cqh - var(--h)) / var(--depth));
+  padding: 0;
+}
+.gd-stack-col + .gd-stack-col {
+  margin-left: calc(var(--w) * -0.12);
+}
+.gd-arena .gd-card.is-stacked + .gd-card.is-stacked {
+  margin-top: calc(var(--step) - var(--h));
+}
+.gd-arena .gd-card {
+  box-sizing: border-box;
+  position: relative;
+  overflow: hidden;
+  width: var(--w);
+  height: var(--h);
+  padding: 0;
+  flex: none;
+  border-radius: calc(var(--w) * 0.07);
+  font-family: Georgia, serif;
+  border: 1px solid #b9aa98;
+  background: linear-gradient(155deg, #fff, #f6f3ed);
+  box-shadow: none;
+}
+.gd-arena .gd-card.is-wild {
+  background: linear-gradient(#fff5c7, #ffdf86);
+}
+.gd-arena .gd-card.is-selected {
+  transform: translateY(-6px);
+  background: #ffdf83;
+  border-color: #d57306;
+  box-shadow: inset 0 0 0 1px #ffac12;
+  z-index: auto;
+}
+.gd-arena .gd-face {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  font-family: 'Times New Roman', Georgia, serif;
+  font-weight: bold;
+  pointer-events: none;
+}
+.gd-arena .gd-card.is-red {
+  color: #bd1f22;
+}
+.gd-arena .gd-card.is-black {
+  color: #111220;
+}
+.gd-arena .gd-card.is-stacked.is-selected {
+  border-width: 1px;
+}
+.gd-arena .gd-col-count {
+  top: auto;
+  bottom: 1px;
+  right: auto;
+  left: 1px;
+  padding: 1px;
+  background: #fffc;
+  color: #384ca0;
+  border: 1px solid #6676bd;
+  border-radius: 3px;
+  font-size: clamp(9px, 1.5cqw, 15px);
+  pointer-events: none;
+}
+.gd-arena .gd-col-undo {
+  top: -7px;
+  left: auto;
+  right: 0;
+  z-index: 8;
+}
+
+.gd-arena .gd-seat-box.is-top {
+  left: 26%;
+}
+.gd-trick.is-top {
+  left: 40%;
+  width: 22%;
+}
+.gd-trick.is-left,
+.gd-trick.is-right {
+  top: 44%;
+}
+
+.gd-arena .gd-seat-box.is-current {
+  border: none;
+  box-shadow: none;
+}
+
+.gd-arena .gd-action-capsule .ddz-decisions {
+  position: relative;
+  z-index: 4;
+  user-select: none;
+}
+.gd-arena .gd-action-capsule .ddz-turn-clock {
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+  -webkit-touch-callout: none;
+}
+.gd-arena .gd-action-capsule .ddz-turn-clock:active {
+  cursor: grabbing;
+  filter: drop-shadow(0 0 5px #fff0aa);
+}
+
+.gd-arena .gd-sort-tools {
+  flex-wrap: nowrap;
+  gap: clamp(3px, 1cqw, 12px);
+  white-space: nowrap;
+}
+.gd-flushes {
+  display: flex;
+  align-items: center;
+  background: #26170f80;
+  border-radius: 2em;
+  padding: 0 0.25em 0 0.75em;
+  color: #ffe5b2;
+  font-size: clamp(11px, 3cqh, 18px);
+  font-weight: 700;
+}
+.gd-arena .gd-flushes button {
+  display: grid;
+  place-items: center;
+  width: clamp(26px, 5cqw, 54px);
+  height: clamp(25px, 7cqh, 46px);
+  padding: 0;
+  font:
+    bold clamp(20px, 6.2cqh, 40px)/1 Georgia,
+    serif;
+  color: #181621;
+  text-shadow: 0 0 2px #fff;
+  -webkit-text-stroke: 0.7px #ffe1a2;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 30%;
+}
+.gd-arena .gd-flushes button:nth-of-type(even) {
+  color: #ed3832;
+}
+.gd-arena .gd-flushes button:disabled {
+  color: #c7baaf;
+  opacity: 0.65;
+  text-shadow: none;
+  -webkit-text-stroke: 0;
+}
+.gd-arena .gd-flushes button[aria-pressed='true'] {
+  background: #ffcb58;
+  border-color: #fff2bd;
+}
+@container room-area (max-width:560px) {
+  .gd-arena .gd-sort-tools button:not(.gd-flushes button) {
+    padding: 3px 5px;
+  }
+  .gd-arena .gd-hand-toolbar {
+    padding: 0 3px;
+  }
+  .gd-arena .gd-my-tag {
+    font-size: 10px;
+  }
+}
+
+.gd-arena .gd-stack-col.is-custom-col {
+  box-shadow: 0 0 0 1px #ffbd47;
+}
+.gd-arena .gd-stack-col.is-custom-col .gd-col-count {
+  writing-mode: vertical-rl;
+  padding: 1px;
+  color: #6c3183;
+  border-color: #a570ad;
+  font-size: clamp(9px, 1.5cqw, 14px);
+}
+.gd-arena .gd-stack-col.is-custom-col .gd-card {
+  background-color: #fff9eb;
+}
+.gd-arena .gd-stack-col.is-custom-col .gd-card.is-selected {
+  background: #ffdf83;
+}
+
+.gd-active-clock .ddz-turn-clock {
+  --clock-size: min(80cqh, 36cqw, 88px);
+  margin-inline: 6%;
+}
+.gd-hand-dock[data-watching='true'] .gd-hand-toolbar {
+  justify-content: center;
+}
+.gd-partner-label {
+  color: #ffebc1;
+  font-size: clamp(13px, 4cqh, 22px);
+}
+.gd-hand-dock[data-watching='true'] .gd-card {
+  pointer-events: none;
+  opacity: 0.88;
+  filter: saturate(0.8);
+}
+.gd-arena .gd-stack-col.is-custom-col .gd-col-count {
+  text-orientation: upright;
+}
+
+/* 六张一列时给每张牌留出完整角标，统一收窄所有手牌。 */
+.gd-arena
+  .gd-stacked-hand:has(.gd-stack-col-cards > :nth-child(6))
+  .gd-stack-col {
+  --w: min(90cqw / var(--cols), 29cqh, 126.6667px);
+}
+.gd-arena .gd-sort-tools .gd-arrange[aria-pressed='true'] {
+  color: #fff6bb;
+  border-color: #ffdf80;
+}
