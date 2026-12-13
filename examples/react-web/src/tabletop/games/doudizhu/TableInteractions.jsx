@@ -33,14 +33,17 @@ export function useTablePopup() {
   return [popup, (id) => setPopup(id === popup ? null : id)];
 }
 
-export function InteractionMenu({ target, name, close, send }) {
+export function useInteractionCooldown() {
   const [cooling, setCooling] = useState(false);
   useEffect(() => {
     if (!cooling) return;
     const timer = setTimeout(() => setCooling(false), interactionCooldown);
     return () => clearTimeout(timer);
   }, [cooling]);
-  if (!target) return null;
+  return [cooling, () => setCooling(true)];
+}
+
+export function InteractionMenu({ target, name, close, send, cooling }) {
   return (
     <section
       className="ddz-popover ddz-reactions"
@@ -49,7 +52,7 @@ export function InteractionMenu({ target, name, close, send }) {
     >
       <header>
         <strong>和 {name} 互动</strong>
-        <small>{cooling ? '稍等一下…' : '全桌可见'}</small>
+        {cooling && <small>稍等一下…</small>}
         <button
           type="button"
           aria-label="关闭互动"
@@ -68,7 +71,6 @@ export function InteractionMenu({ target, name, close, send }) {
             disabled={cooling}
             onClick={() => {
               send({ type: 'ddz-interaction', kind, target });
-              setCooling(true);
               close();
             }}
           >

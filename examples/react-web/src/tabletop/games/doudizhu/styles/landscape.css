@@ -496,10 +496,6 @@
     height: 100%;
   }
 
-  .ddz-reactions {
-    top: 0;
-  }
-
   .ddz-music-panel {
     right: 44px;
     max-height: calc(100cqh - 66px);

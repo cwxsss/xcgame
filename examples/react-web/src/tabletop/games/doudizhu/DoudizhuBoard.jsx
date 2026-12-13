@@ -20,6 +20,7 @@ import { TableMusic, useTableMusic } from './TableMusic';
 import {
   InteractionLayer,
   InteractionMenu,
+  useInteractionCooldown,
   useTablePopup,
 } from './TableInteractions';
 import { PlayEffect } from './PlayEffect';
@@ -199,6 +200,25 @@ function KittyCards({ G, compact, children }) {
   );
 }
 
+const actionIcons = {
+  重选: 'M4 4v6h6 M4 10a8 8 0 1 1 1 7',
+  不出: 'M4 12h15 M13 6l6 6-6 6 M22 5v14',
+  提示: 'M9 17c0-3-4-4-4-8a7 7 0 0 1 14 0c0 4-4 5-4 8z M10 21h4',
+  出牌: 'M12 17V3 M6 9l6-6 6 6 M4 15v5h16v-5',
+};
+
+function PlayLabel({ action }) {
+  return (
+    <>
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+        <path d={actionIcons[action]} />
+      </svg>
+      {action}
+    </>
+  );
+}
+
 export function DoudizhuBoard({
   G,
   ctx,
@@ -242,6 +262,7 @@ export function DoudizhuBoard({
     music,
   );
   const arena = useRef(null);
+  const [cooling, startCooldown] = useInteractionCooldown();
   const [popup, togglePopup] = useTablePopup();
   const canInteract = isConnected && !ctx.gameover && Boolean(sendChatMessage);
   const target = canInteract && popup !== 'music' ? popup : null;
@@ -555,47 +576,61 @@ export function DoudizhuBoard({
 
     return (
       <div className={`ddz-side-seat is-${side}${isTurn ? ' is-turn' : ''}`}>
-        <button
-          type="button"
-          className={`ddz-avatar-card${isLandlord ? ' is-landlord' : ''}`}
-          data-ddz-seat={player.id}
-          data-ddz-popup
-          disabled={!canInteract}
-          aria-expanded={target === player.id}
-          title={`和 ${displayName(player.id)} 互动`}
-          onClick={() => togglePopup(player.id)}
-        >
-          <span className="ddz-avatar-top">
-            {G.landlord ? (
-              <span
-                className={`ddz-role-flag ${isLandlord ? 'is-dizhu' : 'is-farmer'}`}
-                aria-label={isLandlord ? '地主' : '农民'}
-              />
-            ) : (
-              <span className="ddz-role-icon" aria-hidden="true">
-                👤
-              </span>
-            )}
-            <strong>{displayName(player.id)}</strong>
-            {canInteract && <span className="ddz-interact-mark">互动</span>}
-          </span>
-          <span className="ddz-avatar-stats">
-            <span
-              className={`ddz-card-back-badge${player.handCount <= 3 ? ' is-alert' : ''}`}
-            >
-              🂠 {player.handCount}张
+        <div className="ddz-seat-anchor">
+          <button
+            type="button"
+            className={`ddz-avatar-card${isLandlord ? ' is-landlord' : ''}`}
+            data-ddz-seat={player.id}
+            data-ddz-popup
+            disabled={!canInteract}
+            aria-expanded={target === player.id}
+            title={`和 ${displayName(player.id)} 互动`}
+            onClick={() => togglePopup(player.id)}
+          >
+            <span className="ddz-avatar-top">
+              {G.landlord ? (
+                <span
+                  className={`ddz-role-flag ${isLandlord ? 'is-dizhu' : 'is-farmer'}`}
+                  aria-label={isLandlord ? '地主' : '农民'}
+                />
+              ) : (
+                <span className="ddz-role-icon" aria-hidden="true">
+                  👤
+                </span>
+              )}
+              <strong>{displayName(player.id)}</strong>
+              {canInteract && <span className="ddz-interact-mark">互动</span>}
             </span>
-            <span>分 {player.score}</span>
-            {player.doubleChoice > 1 && (
-              <em className="ddz-double-tag">×{player.doubleChoice}</em>
-            )}
-            {sec != null && (
-              <em className={`ddz-clock-mini${sec <= 10 ? ' is-urgent' : ''}`}>
-                {sec}s
-              </em>
-            )}
-          </span>
-        </button>
+            <span className="ddz-avatar-stats">
+              <span
+                className={`ddz-card-back-badge${player.handCount <= 3 ? ' is-alert' : ''}`}
+              >
+                🂠 {player.handCount}张
+              </span>
+              <span>分 {player.score}</span>
+              {player.doubleChoice > 1 && (
+                <em className="ddz-double-tag">×{player.doubleChoice}</em>
+              )}
+              {sec != null && (
+                <em className={`ddz-clock-mini${sec <= 10 ? ' is-urgent' : ''}`}>
+                  {sec}s
+                </em>
+              )}
+            </span>
+          </button>
+          {target === player.id && (
+            <InteractionMenu
+              target={target}
+              name={displayName(target)}
+              cooling={cooling}
+              send={(message) => {
+                sendChatMessage(message);
+                startCooldown();
+              }}
+              close={() => togglePopup(null)}
+            />
+          )}
+        </div>
         <div className="ddz-side-desk">{renderPlayedCards(player)}</div>
       </div>
     );
@@ -726,12 +761,6 @@ export function DoudizhuBoard({
           {renderOpponentCorner(leftPlayer, 'left')}
           {renderOpponentCorner(rightPlayer, 'right')}
         </div>
-        <InteractionMenu
-          target={target}
-          name={target && displayName(target)}
-          send={sendChatMessage}
-          close={() => togglePopup(null)}
-        />
 
         <div className="ddz-center-stage">
           <div className="ddz-stage-status">
@@ -810,13 +839,13 @@ export function DoudizhuBoard({
         )}
 
         {passOnly && (
-          <div className="ddz-action-row">
+          <div className="ddz-action-row ddz-play-controls">
             <button
               type="button"
               className="mg-btn"
               onClick={() => moves.passTurn()}
             >
-              不出
+              <PlayLabel action="不出" />
             </button>
           </div>
         )}
@@ -832,7 +861,7 @@ export function DoudizhuBoard({
                   : `已选 ${selection.count} 张 · ${activePrevPlay ? '无法压过上家' : '暂不成牌型'}`
                 : '\u00A0'}
             </div>
-            <div className="ddz-action-row">
+            <div className="ddz-action-row ddz-play-controls">
               <button
                 type="button"
                 className="mg-btn"
@@ -842,7 +871,7 @@ export function DoudizhuBoard({
                   hintIdxRef.current = 0;
                 }}
               >
-                重选
+                <PlayLabel action="重选" />
               </button>
               <button
                 type="button"
@@ -850,14 +879,14 @@ export function DoudizhuBoard({
                 disabled={!canPass}
                 onClick={() => moves.passTurn()}
               >
-                不出
+                <PlayLabel action="不出" />
               </button>
               <button
                 type="button"
                 className="mg-btn is-primary"
                 onClick={handleHint}
               >
-                提示
+                <PlayLabel action="提示" />
               </button>
               <button
                 type="button"
@@ -868,7 +897,7 @@ export function DoudizhuBoard({
                   setSelectedIds(new Set());
                 }}
               >
-                出牌
+                <PlayLabel action="出牌" />
               </button>
             </div>
           </div>

@@ -94,12 +94,25 @@ function choosePlay(G, pid, prev, hints) {
   const feed = ally(next) && nextCount <= 2;
   const counts = countRanks(hand);
   // 下家有机会接完时，给队友让牌，替队友挡地主。地主已过牌时不压队友。
+  let coverAlly = false;
   if (prev) {
     const canFinish =
       nextCount <= 2 &&
       prev.len === nextCount &&
       prev.rank < maxUnseenRank(G, counts, nextCount);
-    if (ally(G.lastPlayer) && (ally(next) || !canFinish)) return null;
+    if (ally(G.lastPlayer)) {
+      if (ally(next)) return null;
+      // 地主在下家，队友尚未进入收尾阶段，可用完整的中高单张或对子抬高门槛。
+      if (!canFinish) {
+        if (
+          remaining(G.players[G.lastPlayer]) <= 5 ||
+          !['single', 'pair'].includes(prev.type) ||
+          prev.rank >= 14
+        )
+          return null;
+        coverAlly = true;
+      }
+    }
     if (feed && canFinish) return null;
   }
 
@@ -111,6 +124,15 @@ function choosePlay(G, pid, prev, hints) {
     const play = classifyDdzHand(cards, G.wildRank, prev);
     if (!play) continue;
     const bomb = play.type === 'bomb' || play.type === 'rocket';
+    if (
+      coverAlly &&
+      (bomb ||
+        play.rank < 11 ||
+        play.rank > 14 ||
+        counts[play.rank] !== ids.length ||
+        cards.some((card) => card.rank === G.wildRank))
+    )
+      continue;
     const left = new Uint8Array(counts);
     for (const card of cards) left[card.rank]--;
     const turns = estimateTurns(left);
