@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { getGameAudioVolume } from '../gameAudioMix';
 
 // Card tables keep their effects local so opening several rooms in different
 // tabs does not create a shared audio channel or leak private hand data.
@@ -61,6 +62,8 @@ function animationAllowed() {
 
 function playTone(audioRef, enabled, game, eventName) {
   if (!enabled || typeof window === 'undefined') return;
+  const mix = getGameAudioVolume(1);
+  if (!mix) return;
   const AudioContext = window.AudioContext || window.webkitAudioContext;
   if (!AudioContext) return;
   try {
@@ -88,7 +91,7 @@ function playTone(audioRef, enabled, game, eventName) {
       oscillator.frequency.setValueAtTime(frequency, start);
       gain.gain.setValueAtTime(0.0001, start);
       gain.gain.exponentialRampToValueAtTime(
-        eventName === 'chip' ? 0.035 : 0.055,
+        (eventName === 'chip' ? 0.035 : 0.055) * mix,
         start + 0.012,
       );
       gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.13);

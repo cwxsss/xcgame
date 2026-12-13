@@ -1,10 +1,28 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { createVoiceRelay } from './voice-relay';
+import { setGameAudioMix } from './gameAudioMix';
 import { io } from 'socket.io-client';
 import './voice.css';
 
 const VOICE_NAMESPACE = '/tabletop-voice';
+const preferenceKey = 'tt.voice.settings.v1';
+function readPreferences() {
+  let saved;
+  try {
+    saved = JSON.parse(localStorage.getItem(preferenceKey));
+  } catch {}
+  const volume = (value, fallback) =>
+    Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : fallback;
+  return {
+    mode: saved?.mode === 'push' ? 'push' : 'toggle',
+    volume: volume(saved?.volume, 1),
+    music: volume(saved?.music, 0.4),
+    effects: volume(saved?.effects, 0.7),
+    duck: saved?.duck !== false,
+    noise: saved?.noise !== false,
+  };
+}
 
 function getErrorMessage(error) {
   if (!error) return '语音服务暂时不可用，文字游戏不受影响。';
@@ -40,7 +58,13 @@ function isCandidate(value) {
  * every other voice participant, so the component stays usable on the same
  * board-game server without an audio media server.
  */
-export function VoicePanel({ gameName, matchID, playerID, credentials, onSeatReplaced }) {
+export function VoicePanel({
+  gameName,
+  matchID,
+  playerID,
+  credentials,
+  onSeatReplaced,
+}) {
   const socketRef = useRef(null);
   const localStreamRef = useRef(null);
   const peerConnectionsRef = useRef(new Map());
@@ -51,7 +75,15 @@ export function VoicePanel({ gameName, matchID, playerID, credentials, onSeatRep
   const iceServersRef = useRef([]);
   const micEnabledRef = useRef(false);
   const joinedRef = useRef(false);
-  const modeRef = useRef('toggle');
+  const [prefs, setPrefs] = useState(readPreferences);
+  const modeRef = useRef(prefs.mode);
+  const [listenOnly, setListenOnly] = useState(false);
+  const [capacity, setCapacity] = useState(null);
+  const [muted, setMuted] = useState([]);
+  const [direct, setDirect] = useState([]);
+  const readyRef = useRef(false);
+  const retries = useRef(new Map());
+  const [activeIds, setActiveIds] = useState([]);
   const relayRef = useRef(null);
   const joinAttemptRef = useRef(0);
   const joiningRef = useRef(false);
@@ -59,7 +91,6 @@ export function VoicePanel({ gameName, matchID, playerID, credentials, onSeatRep
   const launcherRef = useRef(null);
   const speakingRef = useRef(false);
   const talkPointerIdRef = useRef(null);
-  const pendingTalkRef = useRef(false);
   const pendingToggleRef = useRef(false);
   const toastTimer = useRef(null);
   const remoteActivityRef = useRef(new Map());
@@ -69,13 +100,21 @@ export function VoicePanel({ gameName, matchID, playerID, credentials, onSeatRep
   const [joined, setJoined] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [connectionState, setConnectionState] = useState('idle');
-  const [mode, setMode] = useState('toggle');
+  const mode = prefs.mode;
   const [micEnabled, setMicEnabled] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const [peers, setPeers] = useState([]);
   const [remoteStreams, setRemoteStreams] = useState({});
   const [localVoiceActive, setLocalVoiceActive] = useState(false);
-  const [remoteSpeakerCount, setRemoteSpeakerCount] = useState(0);
+  const remoteSpeakerCount = activeIds.length;
+  const syncActivity = useCallback(() => {
+    const ids = [...remoteActivityRef.current.keys()];
+    setActiveIds((prev) =>
+      prev.length === ids.length && prev.every((id, i) => id === ids[i])
+        ? prev
+        : ids,
+    );
+  }, []);
   const [audioBlocked, setAudioBlocked] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [toast, setToast] = useState('');
@@ -87,6 +126,46 @@ export function VoicePanel({ gameName, matchID, playerID, credentials, onSeatRep
   }, []);
 
   useEffect(() => () => window.clearTimeout(toastTimer.current), []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(preferenceKey, JSON.stringify(prefs));
+    } catch {}
+  }, [prefs]);
+  const audible =
+    prefs.volume > 0 &&
+    peers.some((p) => activeIds.includes(p.id) && !muted.includes(p.playerID));
+  useEffect(() => {
+    setGameAudioMix({
+      music: prefs.music,
+      effects: prefs.effects,
+      duck: prefs.duck,
+      speaking: audible || localVoiceActive,
+    });
+  }, [prefs, audible, localVoiceActive]);
+  useEffect(
+    () => () => {
+      setGameAudioMix({ ...readPreferences(), speaking: false });
+    },
+    [],
+  );
+  useEffect(() => {
+    const ids = peers
+      .filter((p) => activeIds.includes(p.id))
+      .map((p) => p.playerID);
+    if (localVoiceActive && micEnabled) ids.push(String(playerID));
+    window.__ttVoiceSpeakers = ids;
+    window.dispatchEvent(new CustomEvent('tt-voice-speakers', { detail: ids }));
+  }, [activeIds, peers, localVoiceActive, micEnabled, playerID]);
+  useEffect(
+    () => () => {
+      window.__ttVoiceSpeakers = [];
+      window.dispatchEvent(
+        new CustomEvent('tt-voice-speakers', { detail: [] }),
+      );
+    },
+    [],
+  );
 
   const setLocalAudioEnabled = useCallback((enabled) => {
     micEnabledRef.current = enabled;
@@ -107,9 +186,12 @@ export function VoicePanel({ gameName, matchID, playerID, credentials, onSeatRep
     for (const [peerId, timestamp] of remoteActivityRef.current.entries()) {
       if (now - timestamp > 700) remoteActivityRef.current.delete(peerId);
     }
-    setRemoteSpeakerCount(remoteActivityRef.current.size);
+    syncActivity();
     if (remoteActivityRef.current.size) {
-      remoteActivityTimerRef.current = window.setTimeout(pruneRemoteActivity, 220);
+      remoteActivityTimerRef.current = window.setTimeout(
+        pruneRemoteActivity,
+        220,
+      );
     } else {
       remoteActivityTimerRef.current = null;
     }
@@ -118,11 +200,15 @@ export function VoicePanel({ gameName, matchID, playerID, credentials, onSeatRep
   const markRemoteActivity = useCallback(
     (peerId, active = true) => {
       if (!peerId) return;
-      if (active) remoteActivityRef.current.set(peerId, Date.now());
-      else remoteActivityRef.current.delete(peerId);
-      setRemoteSpeakerCount(remoteActivityRef.current.size);
+      if (!active) return;
+      const known = remoteActivityRef.current.has(peerId);
+      remoteActivityRef.current.set(peerId, Date.now());
+      if (!known) syncActivity();
       if (active && remoteActivityTimerRef.current === null) {
-        remoteActivityTimerRef.current = window.setTimeout(pruneRemoteActivity, 220);
+        remoteActivityTimerRef.current = window.setTimeout(
+          pruneRemoteActivity,
+          220,
+        );
       }
     },
     [pruneRemoteActivity],
@@ -144,7 +230,9 @@ export function VoicePanel({ gameName, matchID, playerID, credentials, onSeatRep
       const relay = relayRef.current;
       if (!relay) return;
       try {
-        const stop = relay.monitorLevel(stream, () => markRemoteActivity(peerId));
+        const stop = relay.monitorLevel(stream, () =>
+          markRemoteActivity(peerId),
+        );
         remoteLevelMonitorsRef.current.set(peerId, { stream, stop });
       } catch (_error) {
         // A relay frame can still report remote activity if the monitor fails.
@@ -153,30 +241,36 @@ export function VoicePanel({ gameName, matchID, playerID, credentials, onSeatRep
     [markRemoteActivity, stopRemoteLevelMonitor],
   );
 
-  const removePeer = useCallback((peerId, removeRoster = false) => {
-    stopRemoteLevelMonitor(peerId);
-    markRemoteActivity(peerId, false);
-    relayRef.current?.remove(peerId);
-    const record = peerConnectionsRef.current.get(peerId);
-    if (record) {
-      record.pc.onicecandidate = null;
-      record.pc.ontrack = null;
-      record.pc.onconnectionstatechange = null;
-      record.pc.close();
-      peerConnectionsRef.current.delete(peerId);
-    }
-    pendingCandidatesRef.current.delete(peerId);
-    remoteStreamsRef.current.delete(peerId);
-    setRemoteStreams((current) => {
-      if (!current[peerId]) return current;
-      const next = { ...current };
-      delete next[peerId];
-      return next;
-    });
-    if (removeRoster) {
-      setPeers((current) => current.filter((peer) => peer.id !== peerId));
-    }
-  }, [markRemoteActivity, stopRemoteLevelMonitor]);
+  const removePeer = useCallback(
+    (peerId, removeRoster = false) => {
+      stopRemoteLevelMonitor(peerId);
+      remoteActivityRef.current.delete(peerId);
+      syncActivity();
+      setDirect((prev) => prev.filter((id) => id !== peerId));
+      relayRef.current?.remove(peerId);
+      const record = peerConnectionsRef.current.get(peerId);
+      if (record) {
+        clearTimeout(record.retry);
+        record.pc.onicecandidate = null;
+        record.pc.ontrack = null;
+        record.pc.onconnectionstatechange = null;
+        record.pc.close();
+        peerConnectionsRef.current.delete(peerId);
+      }
+      pendingCandidatesRef.current.delete(peerId);
+      remoteStreamsRef.current.delete(peerId);
+      setRemoteStreams((current) => {
+        if (!current[peerId]) return current;
+        const next = { ...current };
+        delete next[peerId];
+        return next;
+      });
+      if (removeRoster) {
+        setPeers((current) => current.filter((peer) => peer.id !== peerId));
+      }
+    },
+    [markRemoteActivity, stopRemoteLevelMonitor],
+  );
 
   const emitSignal = useCallback((to, payload) => {
     const socket = socketRef.current;
@@ -206,7 +300,12 @@ export function VoicePanel({ gameName, matchID, playerID, credentials, onSeatRep
       }
       if (typeof RTCPeerConnection === 'undefined') return null;
 
-      const pc = new RTCPeerConnection({ iceServers: iceServersRef.current });
+      let pc;
+      try {
+        pc = new RTCPeerConnection({ iceServers: iceServersRef.current });
+      } catch {
+        return null;
+      }
       const record = { pc, name: peer.name || '玩家', offerStarted: false };
       peerConnectionsRef.current.set(peer.id, record);
 
@@ -215,7 +314,7 @@ export function VoicePanel({ gameName, matchID, playerID, credentials, onSeatRep
         localStream
           .getTracks()
           .forEach((track) => pc.addTrack(track, localStream));
-      }
+      } else pc.addTransceiver('audio', { direction: 'recvonly' });
 
       pc.onicecandidate = (event) => {
         if (!event.candidate) return;
@@ -234,12 +333,26 @@ export function VoicePanel({ gameName, matchID, playerID, credentials, onSeatRep
         setRemoteStreams((current) => ({ ...current, [peer.id]: stream }));
       };
 
+      const retry = () => {
+        if (!readyRef.current || pc.connectionState === 'connected') return;
+        const tries = retries.current.get(peer.id) || 0;
+        if (tries >= 4) return;
+        retries.current.set(peer.id, tries + 1);
+        socketRef.current?.emit('voice-retry', peer.id);
+      };
+      record.retry = setTimeout(retry, 12000);
       pc.onconnectionstatechange = () => {
-        if (
-          pc.connectionState === 'failed' ||
-          pc.connectionState === 'closed'
-        ) {
-          removePeer(peer.id);
+        clearTimeout(record.retry);
+        if (pc.connectionState === 'connected') {
+          retries.current.delete(peer.id);
+          setDirect((prev) => [...new Set([...prev, peer.id])]);
+        } else {
+          setDirect((prev) => prev.filter((id) => id !== peer.id));
+          const delay = pc.connectionState === 'connecting' ? 12000 : 3500;
+          record.retry = setTimeout(
+            retry,
+            delay * (1 + (retries.current.get(peer.id) || 0)),
+          );
         }
       };
 
@@ -313,7 +426,11 @@ export function VoicePanel({ gameName, matchID, playerID, credentials, onSeatRep
       const ownId = socketRef.current && socketRef.current.id;
       const nextPeers = roster
         .filter((peer) => peer && peer.id && peer.id !== ownId)
-        .map((peer) => ({ id: String(peer.id), name: peer.name || '玩家' }));
+        .map((peer) => ({
+          id: String(peer.id),
+          playerID: String(peer.playerID ?? peer.id),
+          name: peer.name || '玩家',
+        }));
       const nextIds = new Set(nextPeers.map((peer) => peer.id));
 
       peerNamesRef.current.clear();
@@ -328,25 +445,23 @@ export function VoicePanel({ gameName, matchID, playerID, credentials, onSeatRep
   );
 
   const unlockRemoteAudio = useCallback(async () => {
-    let played = false;
+    let failed = false;
     try {
       if (relayRef.current) {
         await relayRef.current.resume();
-        played = true;
       }
     } catch (_) {
-      // The HTML audio elements can still be played independently.
+      failed = true;
     }
     for (const audio of audioElementsRef.current.values()) {
+      if (!audio.srcObject || audio.muted) continue;
       try {
         await audio.play();
-        played = true;
       } catch (_error) {
-        // Safari can require a second user gesture after the remote stream is
-        // attached. Keep the recovery button visible in that case.
+        failed = true;
       }
     }
-    if (played) setAudioBlocked(false);
+    setAudioBlocked(failed);
   }, []);
 
   const disconnect = useCallback(() => {
@@ -358,7 +473,6 @@ export function VoicePanel({ gameName, matchID, playerID, credentials, onSeatRep
     setConnectionState('idle');
     speakingRef.current = false;
     talkPointerIdRef.current = null;
-    pendingTalkRef.current = false;
     pendingToggleRef.current = false;
     setLocalAudioEnabled(false);
     setSpeaking(false);
@@ -369,7 +483,11 @@ export function VoicePanel({ gameName, matchID, playerID, credentials, onSeatRep
       remoteActivityTimerRef.current = null;
     }
     remoteActivityRef.current.clear();
-    setRemoteSpeakerCount(0);
+    setActiveIds([]);
+    readyRef.current = false;
+    retries.current.clear();
+    setListenOnly(false);
+    setCapacity(null);
     for (const peerId of remoteLevelMonitorsRef.current.keys())
       stopRemoteLevelMonitor(peerId);
 
@@ -393,187 +511,216 @@ export function VoicePanel({ gameName, matchID, playerID, credentials, onSeatRep
     setAudioBlocked(false);
   }, [removePeer, setLocalAudioEnabled, stopRemoteLevelMonitor]);
 
-  const join = useCallback(async () => {
-    if (joinedRef.current || joiningRef.current) return;
-    setErrorMessage('');
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      setErrorMessage(
-        '当前浏览器不支持麦克风，请使用最新版 Chrome、Safari 或 Firefox。',
-      );
-      return;
-    }
-    if (
-      typeof RTCPeerConnection === 'undefined' &&
-      !window.AudioContext &&
-      !window.webkitAudioContext
-    ) {
-      setErrorMessage('当前浏览器不支持实时语音，请更新浏览器后重试。');
-      return;
-    }
-
-    setConnectionState('connecting');
-    joiningRef.current = true;
-    const attempt = ++joinAttemptRef.current;
-    try {
-      const relay = createVoiceRelay(
-        (frame) => {
-          const socket = socketRef.current;
-          if (!socket?.connected || !micEnabledRef.current) return;
-          const targets = [...peerNamesRef.current.keys()].filter(
-            (id) =>
-              peerConnectionsRef.current.get(id)?.pc.connectionState !==
-              'connected',
-          );
-          if (targets.length)
-            socket.volatile.emit('voice-audio', { targets, frame });
-        },
-        (active) => setLocalVoiceActive(active),
-        (peerId, active) => markRemoteActivity(peerId, active),
-      );
-      relayRef.current = relay;
-      void relay?.resume().catch(() => setAudioBlocked(true));
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: {
-          channelCount: { ideal: 1 },
-          echoCancellation: true,
-          noiseSuppression: true,
-          autoGainControl: true,
-        },
-      });
-      if (attempt !== joinAttemptRef.current) {
-        stream.getTracks().forEach((track) => track.stop());
+  const join = useCallback(
+    async (onlyListen = false) => {
+      if (joinedRef.current || joiningRef.current) return;
+      setErrorMessage('');
+      if (!onlyListen && !navigator.mediaDevices?.getUserMedia) {
+        setErrorMessage(
+          '当前浏览器不支持麦克风，请使用最新版 Chrome、Safari 或 Firefox。',
+        );
         return;
       }
-      localStreamRef.current = stream;
-      // Joining never opens the microphone unexpectedly.
-      setLocalAudioEnabled(false);
-      // Wait until the relay has attached before exposing the joined controls.
-      // Otherwise a fast press-and-hold can enable the track before the
-      // AudioWorklet exists, losing the first (and sometimes all) frames.
-      await relay?.attach(stream).catch(() => {});
-      if (attempt !== joinAttemptRef.current || !joiningRef.current) {
-        stream.getTracks().forEach((track) => track.stop());
-        if (localStreamRef.current === stream) localStreamRef.current = null;
-        if (relayRef.current === relay) {
-          relay?.close();
-          relayRef.current = null;
-        }
+      if (
+        typeof RTCPeerConnection === 'undefined' &&
+        !window.AudioContext &&
+        !window.webkitAudioContext
+      ) {
+        setErrorMessage('当前浏览器不支持实时语音，请更新浏览器后重试。');
         return;
       }
 
-      const socket = io(VOICE_NAMESPACE, {
-        autoConnect: false,
-        auth: { gameName, matchID, playerID, credentials },
-      });
-      socketRef.current = socket;
-      let announced = false;
-      socket.on('connect', () => {
-        connectedOnceRef.current = true;
-        setConnectionState('connected');
-        setErrorMessage('');
-        if (!announced) {
-          announced = true;
-          showVoiceToast('已加入语音');
+      setConnectionState('connecting');
+      setListenOnly(onlyListen);
+      pendingToggleRef.current = !onlyListen && modeRef.current === 'toggle';
+      joiningRef.current = true;
+      const attempt = ++joinAttemptRef.current;
+      try {
+        const relay = createVoiceRelay(
+          (frame) => {
+            const socket = socketRef.current;
+            if (!socket?.connected || !micEnabledRef.current) return;
+            const targets = [...peerNamesRef.current.keys()].filter(
+              (id) =>
+                peerConnectionsRef.current.get(id)?.pc.connectionState !==
+                'connected',
+            );
+            if (targets.length)
+              socket.volatile.emit('voice-audio', { targets, frame });
+          },
+          (active) => setLocalVoiceActive(active),
+          (peerId, active) => markRemoteActivity(peerId, active),
+        );
+        relayRef.current = relay;
+        void relay?.resume().catch(() => setAudioBlocked(true));
+        if (!onlyListen) {
+          const stream = await navigator.mediaDevices.getUserMedia({
+            audio: {
+              channelCount: { ideal: 1 },
+              echoCancellation: true,
+              noiseSuppression: prefs.noise,
+              autoGainControl: true,
+            },
+          });
+          if (attempt !== joinAttemptRef.current) {
+            stream.getTracks().forEach((track) => track.stop());
+            return;
+          }
+          localStreamRef.current = stream;
+          const track = stream.getAudioTracks()[0];
+          if (track)
+            track.onended = () => {
+              if (localStreamRef.current !== stream) return;
+              disconnect();
+              setErrorMessage('麦克风连接中断，请重新加入或选择仅收听。');
+              showVoiceToast('麦克风已断开');
+            };
+          // Joining never opens the microphone unexpectedly.
+          setLocalAudioEnabled(false);
+          // Wait until the relay has attached before exposing the joined controls.
+          // Otherwise a fast press-and-hold can enable the track before the
+          // AudioWorklet exists, losing the first (and sometimes all) frames.
+          await relay?.attach(stream).catch(() => {});
+          if (attempt !== joinAttemptRef.current || !joiningRef.current) {
+            stream.getTracks().forEach((track) => track.stop());
+            if (localStreamRef.current === stream)
+              localStreamRef.current = null;
+            if (relayRef.current === relay) {
+              relay?.close();
+              relayRef.current = null;
+            }
+            return;
+          }
         }
-        if (modeRef.current === 'push' && pendingTalkRef.current) {
-          speakingRef.current = true;
-          setLocalAudioEnabled(true);
-          setSpeaking(true);
-        } else if (modeRef.current === 'toggle' && pendingToggleRef.current) {
+        const socket = io(VOICE_NAMESPACE, {
+          autoConnect: false,
+          forceNew: true,
+          auth: { gameName, matchID, playerID, credentials },
+        });
+        socketRef.current = socket;
+        let announced = false;
+        socket.on('voice-ready', ({ capacity }) => setCapacity(capacity));
+        socket.on('voice-peers', (roster) => {
+          if (!Array.isArray(roster)) return;
+          handleRoster(roster);
+          if (readyRef.current) return;
+          readyRef.current = true;
+          joinedRef.current = true;
+          joiningRef.current = false;
+          setJoined(true);
+          connectedOnceRef.current = true;
+          setConnectionState('connected');
+          setErrorMessage('');
+          if (!announced) {
+            announced = true;
+            showVoiceToast('已加入语音');
+          }
+          if (onlyListen || document.hidden) return;
+          if (modeRef.current === 'toggle' && pendingToggleRef.current) {
+            pendingToggleRef.current = false;
+            setLocalAudioEnabled(true);
+          }
+        });
+        socket.on('disconnect', (reason) => {
+          readyRef.current = false;
+          speakingRef.current = false;
+          talkPointerIdRef.current = null;
           pendingToggleRef.current = false;
-          setLocalAudioEnabled(true);
-        }
-      });
-      socket.on('disconnect', (reason) => {
-        speakingRef.current = false;
-        talkPointerIdRef.current = null;
-        pendingTalkRef.current = false;
-        pendingToggleRef.current = false;
-        setLocalAudioEnabled(false);
-        setSpeaking(false);
-        for (const id of peerConnectionsRef.current.keys()) removePeer(id);
-        peerNamesRef.current.clear();
-        setPeers([]);
-        if (reason === 'io server disconnect') {
+          setLocalAudioEnabled(false);
+          setSpeaking(false);
+          for (const id of peerConnectionsRef.current.keys()) removePeer(id);
+          peerNamesRef.current.clear();
+          setPeers([]);
+          if (reason === 'io server disconnect') {
+            disconnect();
+            setErrorMessage('语音席位已断开，可以重新加入。');
+          } else {
+            setConnectionState(
+              connectedOnceRef.current ? 'reconnecting' : 'connecting',
+            );
+          }
+        });
+        socket.on('voice-error', ({ code }) => {
+          if (code === 'ROOM_FULL') {
+            disconnect();
+            setErrorMessage('本房间的语音席位已满。');
+          }
+        });
+        socket.on('voice-seat-replaced', (seat) => {
+          if (seat.matchID !== matchID || seat.playerID !== playerID) return;
           disconnect();
-          setErrorMessage('语音席位已断开，可以重新加入。');
-        } else if (joinedRef.current) {
-          setConnectionState(connectedOnceRef.current ? 'reconnecting' : 'connecting');
-        }
-      });
-      socket.on('voice-error', ({ code }) => {
-        if (code === 'ROOM_FULL') {
-          disconnect();
-          setErrorMessage('本房间的 5 个语音席位已满。');
-        }
-      });
-      socket.on('voice-seat-replaced', (seat) => {
-        if (seat.matchID !== matchID || seat.playerID !== playerID) return;
+          onSeatReplaced?.(matchID, playerID, credentials, true);
+        });
+        socket.on('connect_error', (error) => {
+          pendingToggleRef.current = false;
+          if (!socket.active) {
+            disconnect();
+            setConnectionState('error');
+            setErrorMessage('语音连接被拒绝，请重新加入。');
+            showVoiceToast('语音连接被拒绝');
+          } else {
+            setConnectionState('reconnecting');
+            setErrorMessage('语音连接中断，正在重试，麦克风已关闭。');
+          }
+          if (error && error.message) console.warn('[voice]', error.message);
+        });
+        socket.on('voice-ice', (servers) => {
+          if (Array.isArray(servers)) iceServersRef.current = servers;
+        });
+        socket.on('voice-retry', (id) => {
+          if (!peerNamesRef.current.has(id)) return;
+          removePeer(id);
+          createPeerConnection({ id, name: peerNamesRef.current.get(id) });
+        });
+        socket.on('voice-signal', handleSignal);
+        socket.on('voice-audio', ({ from, frame }) => {
+          if (
+            peerConnectionsRef.current.get(from)?.pc.connectionState !==
+            'connected'
+          ) {
+            if (relayRef.current?.play(from, frame) === false)
+              setAudioBlocked(true);
+          }
+        });
+        socket.connect();
+      } catch (error) {
+        if (attempt !== joinAttemptRef.current) return;
         disconnect();
-        onSeatReplaced?.(matchID, playerID, credentials, true);
-      });
-      socket.on('connect_error', (error) => {
-        pendingTalkRef.current = false;
-        pendingToggleRef.current = false;
-        setConnectionState(connectedOnceRef.current ? 'reconnecting' : 'error');
-        setErrorMessage('语音服务暂时不可用，文字游戏不受影响。');
-        if (error && error.message) console.warn('[voice]', error.message);
-      });
-      socket.on('voice-ice', (servers) => {
-        if (Array.isArray(servers)) iceServersRef.current = servers;
-      });
-      socket.on('voice-peers', handleRoster);
-      socket.on('voice-signal', handleSignal);
-      socket.on('voice-audio', ({ from, frame }) => {
-        if (
-          peerConnectionsRef.current.get(from)?.pc.connectionState !==
-          'connected'
-        ) {
-          relayRef.current?.play(from, frame);
-        }
-      });
-      joinedRef.current = true;
-      setJoined(true);
-      joiningRef.current = false;
-      socket.connect();
-    } catch (error) {
-      if (attempt !== joinAttemptRef.current) return;
-      joiningRef.current = false;
-      relayRef.current?.close();
-      relayRef.current = null;
-      setConnectionState('error');
-      setErrorMessage(getErrorMessage(error));
-      const stream = localStreamRef.current;
-      if (stream) stream.getTracks().forEach((track) => track.stop());
-      localStreamRef.current = null;
-    }
-  }, [
-    credentials,
-    disconnect,
-    gameName,
-    handleRoster,
-    handleSignal,
-    matchID,
-    onSeatReplaced,
-    playerID,
-    markRemoteActivity,
-    removePeer,
-    setLocalAudioEnabled,
-    showVoiceToast,
-  ]);
+        setConnectionState('error');
+        setErrorMessage(getErrorMessage(error));
+      }
+    },
+    [
+      credentials,
+      prefs.noise,
+      createPeerConnection,
+      disconnect,
+      gameName,
+      handleRoster,
+      handleSignal,
+      matchID,
+      onSeatReplaced,
+      playerID,
+      markRemoteActivity,
+      removePeer,
+      setLocalAudioEnabled,
+      showVoiceToast,
+    ],
+  );
 
   const toggleMicrophone = useCallback(() => {
-    if (modeRef.current !== 'toggle') return;
-    if (!joinedRef.current) {
-      pendingToggleRef.current = true;
-      void join();
-      return;
-    }
+    if (modeRef.current !== 'toggle' || !readyRef.current || listenOnly) return;
     setLocalAudioEnabled(!micEnabledRef.current);
-  }, [join, setLocalAudioEnabled]);
+  }, [setLocalAudioEnabled, listenOnly]);
 
   const startTalking = useCallback(
     (event) => {
+      if (
+        !readyRef.current ||
+        !localStreamRef.current ||
+        modeRef.current !== 'push'
+      )
+        return;
       if (event) {
         event.preventDefault();
         if (
@@ -602,16 +749,11 @@ export function VoicePanel({ gameName, matchID, playerID, credentials, onSeatRep
         }
       }
       if (speakingRef.current) return;
-      if (!joinedRef.current) {
-        pendingTalkRef.current = true;
-        void join();
-        return;
-      }
       speakingRef.current = true;
       setLocalAudioEnabled(true);
       setSpeaking(true);
     },
-    [join, setLocalAudioEnabled],
+    [setLocalAudioEnabled],
   );
 
   const stopTalking = useCallback(
@@ -624,7 +766,6 @@ export function VoicePanel({ gameName, matchID, playerID, credentials, onSeatRep
       )
         return;
       talkPointerIdRef.current = null;
-      pendingTalkRef.current = false;
       if (!speakingRef.current) return;
       speakingRef.current = false;
       setLocalAudioEnabled(false);
@@ -647,11 +788,10 @@ export function VoicePanel({ gameName, matchID, playerID, credentials, onSeatRep
 
   const changeMode = useCallback(
     (nextMode) => {
-      setMode(nextMode);
+      setPrefs((prev) => ({ ...prev, mode: nextMode }));
       modeRef.current = nextMode;
       speakingRef.current = false;
       talkPointerIdRef.current = null;
-      pendingTalkRef.current = false;
       pendingToggleRef.current = false;
       setSpeaking(false);
       setLocalAudioEnabled(false);
@@ -660,12 +800,12 @@ export function VoicePanel({ gameName, matchID, playerID, credentials, onSeatRep
   );
 
   const collapsePanel = useCallback(() => {
+    pendingToggleRef.current = false;
     // Collapsing must never leave a push-to-talk press active. A toggle-mode
     // microphone keeps its existing intent while the controls are minimized.
     if (modeRef.current === 'push') {
       speakingRef.current = false;
       talkPointerIdRef.current = null;
-      pendingTalkRef.current = false;
       setLocalAudioEnabled(false);
       setSpeaking(false);
     }
@@ -682,12 +822,14 @@ export function VoicePanel({ gameName, matchID, playerID, credentials, onSeatRep
 
   useEffect(() => {
     const stopForBackground = (event) => {
-      if (event.type === 'visibilitychange' && !document.hidden) return;
+      if (event.type === 'visibilitychange' && !document.hidden) {
+        if (readyRef.current) void unlockRemoteAudio();
+        return;
+      }
       // A tab switch, app switch, or screen lock must never leave an open
       // microphone behind. The player can explicitly turn it back on.
       speakingRef.current = false;
       talkPointerIdRef.current = null;
-      pendingTalkRef.current = false;
       pendingToggleRef.current = false;
       setLocalAudioEnabled(false);
       setSpeaking(false);
@@ -698,7 +840,40 @@ export function VoicePanel({ gameName, matchID, playerID, credentials, onSeatRep
       document.removeEventListener('visibilitychange', stopForBackground);
       window.removeEventListener('pagehide', stopForBackground);
     };
-  }, [setLocalAudioEnabled]);
+  }, [setLocalAudioEnabled, unlockRemoteAudio]);
+
+  useEffect(() => {
+    const recover = () => {
+      if (document.hidden) return;
+      // Socket.IO owns transport reconnection. A second connect while the
+      // namespace is authenticating would replace our own seat.
+      if (!readyRef.current) return;
+      retries.current.clear();
+      for (const [id, { pc }] of peerConnectionsRef.current)
+        if (pc.connectionState !== 'connected')
+          socketRef.current?.emit('voice-retry', id);
+      void unlockRemoteAudio();
+    };
+    window.addEventListener('online', recover);
+    navigator.connection?.addEventListener?.('change', recover);
+    navigator.mediaDevices?.addEventListener?.('devicechange', recover);
+    return () => {
+      window.removeEventListener('online', recover);
+      navigator.connection?.removeEventListener?.('change', recover);
+      navigator.mediaDevices?.removeEventListener?.('devicechange', recover);
+    };
+  }, [unlockRemoteAudio]);
+
+  useEffect(() => {
+    const excluded = new Set(
+      peers.filter((peer) => muted.includes(peer.playerID)).map((p) => p.id),
+    );
+    relayRef.current?.setMix(prefs.volume, excluded);
+    for (const [id, audio] of audioElementsRef.current) {
+      audio.muted = excluded.has(id) || prefs.volume === 0;
+      audio.volume = prefs.volume;
+    }
+  }, [muted, peers, prefs.volume, remoteStreams]);
 
   useEffect(() => {
     for (const [peerId, stream] of Object.entries(remoteStreams)) {
@@ -716,31 +891,33 @@ export function VoicePanel({ gameName, matchID, playerID, credentials, onSeatRep
       ? '已连接'
       : connectionState === 'reconnecting'
         ? '语音重连中'
-      : connectionState === 'connecting'
-        ? '连接中'
-        : connectionState === 'error'
-          ? '连接异常'
-          : '未加入';
+        : connectionState === 'connecting'
+          ? '连接中'
+          : connectionState === 'error'
+            ? '连接异常'
+            : '未加入';
   const voiceActivityLabel =
     connectionState === 'reconnecting'
       ? '语音重连中'
       : connectionState === 'connecting'
-      ? '正在连接'
-      : connectionState === 'error'
-        ? '语音连接失败'
-        : !joined
-          ? '未加入'
-          : localVoiceActive
-            ? '你正在说话'
-            : remoteSpeakerCount > 0
-              ? `${remoteSpeakerCount} 人正在说话`
-              : mode === 'push'
-                ? speaking
-                  ? '按住中，未检测到声音'
-                  : '按住说话'
-                : micEnabled
-                  ? '已开麦，等待说话'
-                  : '已静音';
+        ? '正在连接'
+        : connectionState === 'error'
+          ? '语音连接失败'
+          : !joined
+            ? '未加入'
+            : listenOnly
+              ? '仅收听 · 麦克风未启用'
+              : localVoiceActive
+                ? '你正在说话'
+                : remoteSpeakerCount > 0
+                  ? `${remoteSpeakerCount} 人正在说话`
+                  : mode === 'push'
+                    ? speaking
+                      ? '按住中，未检测到声音'
+                      : '按住说话'
+                    : micEnabled
+                      ? '已开麦，等待说话'
+                      : '已静音';
 
   return (
     <section
@@ -750,34 +927,59 @@ export function VoicePanel({ gameName, matchID, playerID, credentials, onSeatRep
       {!expanded ? (
         <>
           {joined && (
-            <div className="voice-quick-controls is-floating-talk" aria-label="快速开麦控制">
-              <button
-                className={`voice-quick-talk ${speaking || micEnabled ? 'is-live' : ''}`}
-                type="button"
-                aria-label="按住说话，松开结束"
-                onPointerDown={startTalking}
-                onPointerUp={stopTalking}
-                onPointerCancel={stopTalking}
-                onLostPointerCapture={(event) => {
-                  if (event.pointerId === talkPointerIdRef.current)
-                    stopTalking();
-                }}
-                onKeyDown={(event) => {
-                  if (
-                    (event.key === ' ' || event.key === 'Enter') &&
-                    !event.repeat
-                  )
-                    startTalking(event);
-                }}
-                onKeyUp={(event) => {
-                  if (event.key === ' ' || event.key === 'Enter')
-                    stopTalking(event);
-                }}
-                onBlur={stopTalking}
-                onContextMenu={(event) => event.preventDefault()}
-              >
-                {speaking ? '🎙️ 松开闭麦' : '🎙️ 按住说话'}
-              </button>
+            <div
+              className="voice-quick-controls is-floating-talk"
+              aria-label="快速开麦控制"
+            >
+              {connectionState !== 'connected' ||
+              listenOnly ||
+              mode === 'toggle' ? (
+                <button
+                  type="button"
+                  className={`voice-quick-talk ${micEnabled ? 'is-live' : ''}`}
+                  onClick={
+                    listenOnly || connectionState !== 'connected'
+                      ? () => setExpanded(true)
+                      : toggleMicrophone
+                  }
+                >
+                  {connectionState !== 'connected'
+                    ? connectionLabel
+                    : listenOnly
+                      ? '仅收听'
+                      : micEnabled
+                        ? '🎙️ 开麦中 · 点击闭麦'
+                        : '🔇 已闭麦'}
+                </button>
+              ) : (
+                <button
+                  className={`voice-quick-talk ${speaking || micEnabled ? 'is-live' : ''}`}
+                  type="button"
+                  aria-label="按住说话，松开结束"
+                  onPointerDown={startTalking}
+                  onPointerUp={stopTalking}
+                  onPointerCancel={stopTalking}
+                  onLostPointerCapture={(event) => {
+                    if (event.pointerId === talkPointerIdRef.current)
+                      stopTalking();
+                  }}
+                  onKeyDown={(event) => {
+                    if (
+                      (event.key === ' ' || event.key === 'Enter') &&
+                      !event.repeat
+                    )
+                      startTalking(event);
+                  }}
+                  onKeyUp={(event) => {
+                    if (event.key === ' ' || event.key === 'Enter')
+                      stopTalking(event);
+                  }}
+                  onBlur={stopTalking}
+                  onContextMenu={(event) => event.preventDefault()}
+                >
+                  {speaking ? '🎙️ 松开闭麦' : '🎙️ 按住说话'}
+                </button>
+              )}
               {audioBlocked && (
                 <button
                   className="voice-quick-join"
@@ -832,8 +1034,15 @@ export function VoicePanel({ gameName, matchID, playerID, credentials, onSeatRep
               </button>
             </div>
           </div>
-          <p className="voice-activity-summary" role="status" aria-live="polite">
-            <span className={`voice-activity-dot ${localVoiceActive ? 'is-live' : ''}`} aria-hidden="true" />
+          <p
+            className="voice-activity-summary"
+            role="status"
+            aria-live="polite"
+          >
+            <span
+              className={`voice-activity-dot ${localVoiceActive ? 'is-live' : ''}`}
+              aria-hidden="true"
+            />
             {voiceActivityLabel}
           </p>
 
@@ -847,26 +1056,53 @@ export function VoicePanel({ gameName, matchID, playerID, credentials, onSeatRep
               value={mode}
               onChange={(event) => changeMode(event.target.value)}
             >
-              <option value="toggle">持续说话（点击开关/按住）</option>
+              <option value="toggle">点击开关麦克风</option>
               <option value="push">按住说话</option>
             </select>
           </div>
 
-          {!joined ? (
+          {['connecting', 'reconnecting'].includes(connectionState) ? (
             <button
-              className="voice-primary-button"
+              className="voice-leave-button"
               type="button"
               onClick={() => {
-                if (mode === 'toggle') pendingToggleRef.current = true;
-                void join();
+                disconnect();
+                setErrorMessage('');
               }}
             >
-              加入开麦
+              取消连接
             </button>
+          ) : !joined ? (
+            <div className="voice-join-options">
+              <button
+                type="button"
+                className="voice-listen"
+                onClick={() => join(true)}
+              >
+                仅收听
+              </button>
+              <button
+                className="voice-primary-button"
+                type="button"
+                onClick={() => join(false)}
+              >
+                {mode === 'toggle' ? '加入开麦' : '加入语音'}
+              </button>
+            </div>
           ) : (
             <>
-
-              {mode === 'toggle' ? (
+              {listenOnly ? (
+                <button
+                  className="voice-primary-button"
+                  type="button"
+                  onClick={() => {
+                    disconnect();
+                    void join(false);
+                  }}
+                >
+                  {mode === 'toggle' ? '开启麦克风' : '切换到按住说话'}
+                </button>
+              ) : mode === 'toggle' ? (
                 <button
                   className={`voice-mic-button ${micEnabled ? 'is-live' : ''}`}
                   type="button"
@@ -882,6 +1118,8 @@ export function VoicePanel({ gameName, matchID, playerID, credentials, onSeatRep
                   type="button"
                   aria-label="按住说话，松开结束"
                   onPointerDown={startTalking}
+                  onPointerUp={stopTalking}
+                  onPointerCancel={stopTalking}
                   onLostPointerCapture={(event) => {
                     if (event.pointerId === talkPointerIdRef.current)
                       stopTalking();
@@ -906,9 +1144,16 @@ export function VoicePanel({ gameName, matchID, playerID, credentials, onSeatRep
               )}
 
               <div className="voice-peer-summary">
-                <span>语音成员 {peers.length + 1}/5</span>
+                <span>
+                  语音成员 {peers.length + 1}
+                  {capacity ? '/' + capacity : ''}
+                </span>
                 {remoteSpeakerCount > 0 ? (
-                  <span className="voice-remote-speaking" role="status" aria-live="polite">
+                  <span
+                    className="voice-remote-speaking"
+                    role="status"
+                    aria-live="polite"
+                  >
                     {remoteSpeakerCount} 人正在说话
                   </span>
                 ) : peers.length === 0 ? (
@@ -919,8 +1164,30 @@ export function VoicePanel({ gameName, matchID, playerID, credentials, onSeatRep
                 <ul className="voice-peer-list">
                   {peers.map((peer) => (
                     <li key={peer.id}>
-                      <span className="voice-peer-dot" aria-hidden="true" />
-                      <span>{peer.name}</span>
+                      <span
+                        className={`voice-peer-dot ${activeIds.includes(peer.id) ? 'speaking' : ''}`}
+                        aria-hidden="true"
+                      />
+                      <span className="voice-peer-name">{peer.name}</span>
+                      <small>
+                        {direct.includes(peer.id) ? '直连' : '中转'}
+                      </small>
+                      <button
+                        type="button"
+                        aria-label={
+                          peer.name +
+                          (muted.includes(peer.playerID) ? '取消屏蔽' : '屏蔽')
+                        }
+                        onClick={() =>
+                          setMuted((prev) =>
+                            prev.includes(peer.playerID)
+                              ? prev.filter((id) => id !== peer.playerID)
+                              : [...prev, peer.playerID],
+                          )
+                        }
+                      >
+                        {muted.includes(peer.playerID) ? '取消屏蔽' : '屏蔽'}
+                      </button>
                     </li>
                   ))}
                 </ul>
@@ -949,6 +1216,58 @@ export function VoicePanel({ gameName, matchID, playerID, credentials, onSeatRep
             </>
           )}
 
+          <details className="voice-prefs">
+            <summary>音量与降噪</summary>
+            {[
+              ['volume', '玩家语音'],
+              ['effects', '游戏音效'],
+              ['music', '背景音乐'],
+            ].map(([key, label]) => (
+              <label key={key}>
+                {label}
+                <input
+                  type="range"
+                  min="0"
+                  max="100"
+                  value={Math.round(prefs[key] * 100)}
+                  onChange={(event) =>
+                    setPrefs({
+                      ...prefs,
+                      [key]: Number(event.target.value) / 100,
+                    })
+                  }
+                />
+                <output>{Math.round(prefs[key] * 100)}%</output>
+              </label>
+            ))}
+            <label>
+              <input
+                type="checkbox"
+                checked={prefs.duck}
+                onChange={(e) => setPrefs({ ...prefs, duck: e.target.checked })}
+              />
+              说话时自动降低音乐
+            </label>
+            <label>
+              <input
+                type="checkbox"
+                checked={prefs.noise}
+                onChange={(e) => {
+                  const noise = e.target.checked;
+                  setPrefs({ ...prefs, noise });
+                  localStreamRef.current
+                    ?.getAudioTracks()[0]
+                    ?.applyConstraints?.({
+                      noiseSuppression: noise,
+                      echoCancellation: true,
+                      autoGainControl: true,
+                    })
+                    .catch(() => showVoiceToast('此设备暂不支持切换降噪'));
+                }}
+              />
+              麦克风降噪
+            </label>
+          </details>
           {errorMessage ? (
             <p className="voice-error" role="alert">
               {errorMessage}

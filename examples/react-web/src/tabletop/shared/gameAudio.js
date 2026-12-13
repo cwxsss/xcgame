@@ -1,4 +1,8 @@
 import { useEffect, useRef } from 'react';
+import {
+  registerGameAudioElement,
+  setGameAudioElementVolume,
+} from '../gameAudioMix';
 
 const audioTemplateCache = new Map();
 
@@ -10,6 +14,7 @@ export function playAudioFile(url, { volume = 0.85, onFallback } = {}) {
     onFallback?.();
     return;
   }
+  let unregister;
   try {
     let base = audioTemplateCache.get(url);
     if (!base) {
@@ -18,14 +23,19 @@ export function playAudioFile(url, { volume = 0.85, onFallback } = {}) {
       audioTemplateCache.set(url, base);
     }
     const inst = base.cloneNode();
-    inst.volume = volume;
+    unregister = registerGameAudioElement(inst, 'effects');
+    setGameAudioElementVolume(inst, volume);
+    inst.addEventListener?.('ended', unregister, { once: true });
+    inst.addEventListener?.('error', unregister, { once: true });
     const p = inst.play();
     if (p && typeof p.catch === 'function') {
       p.catch(() => {
+        unregister();
         onFallback?.();
       });
     }
   } catch {
+    unregister?.();
     onFallback?.();
   }
 }
@@ -42,7 +52,8 @@ export function useGameBgm(url, enabled, volume = 0.22) {
     if (!url || typeof Audio === 'undefined') return undefined;
     const bgm = new Audio(url);
     bgm.loop = true;
-    bgm.volume = volume;
+    const unregister = registerGameAudioElement(bgm, 'music');
+    setGameAudioElementVolume(bgm, volume);
     audioRef.current = bgm;
 
     let unlocked = false;
@@ -73,6 +84,7 @@ export function useGameBgm(url, enabled, volume = 0.22) {
       window.removeEventListener('keydown', onGesture);
       bgm.pause();
       bgm.src = '';
+      unregister();
       if (audioRef.current === bgm) {
         audioRef.current = null;
       }
@@ -81,7 +93,7 @@ export function useGameBgm(url, enabled, volume = 0.22) {
 
   // Moving a volume slider must not restart the current track.
   useEffect(() => {
-    if (audioRef.current) audioRef.current.volume = volume;
+    if (audioRef.current) setGameAudioElementVolume(audioRef.current, volume);
   }, [url, volume]);
 
   useEffect(() => {
