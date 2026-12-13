@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 
 export function buildLobbyMoves() {
   return {
@@ -155,7 +155,11 @@ export function SharedResultBanner({
   rematchBusy,
   rematchError,
   canRestart,
+  resultRows = [],
+  overlay = true,
 }) {
+  const [detailsOpen, setDetailsOpen] = useState(true);
+  const [collapsed, setCollapsed] = useState(false);
   if (!ctx.gameover) return null;
   const { winners = [], draw = false, reason = '' } = ctx.gameover;
   const winnerNames = winners
@@ -163,8 +167,30 @@ export function SharedResultBanner({
     .join('、');
   const handleRestart = onRematch ?? onRestart;
   const showRestart = Boolean(onRematch || (canRestart && onRestart));
-  return (
+  if (overlay && collapsed) {
+    return (
+      <button
+        type="button"
+        className="mg-result-collapsed"
+        aria-label="查看结算"
+        onClick={() => setCollapsed(false)}
+      >
+        查看结算
+      </button>
+    );
+  }
+  const section = (
     <section className="mg-result-banner" role="status">
+      {overlay && (
+        <button
+          type="button"
+          className="mg-result-collapse"
+          aria-label="收起结算"
+          onClick={() => setCollapsed(true)}
+        >
+          ×
+        </button>
+      )}
       <div className="mg-result-main">
         <span className="mg-result-icon" aria-hidden="true">
           {draw ? '🤝' : '🏆'}
@@ -192,6 +218,96 @@ export function SharedResultBanner({
           {rematchBusy ? '正在准备…' : '再来一局'}
         </button>
       )}
+      {resultRows.length > 0 && (
+        <div className="mg-result-details">
+          <button
+            type="button"
+            className="mg-result-toggle"
+            aria-expanded={detailsOpen}
+            onClick={() => setDetailsOpen((open) => !open)}
+          >
+            {detailsOpen ? '收起成绩' : '查看成绩'}
+          </button>
+          {detailsOpen && (
+            <ol className="mg-result-rows" aria-label="最终成绩">
+              {resultRows.map((row, index) => (
+                <li key={row.id ?? index}>
+                  <span className="mg-result-rank">{draw ? '和' : row.rank ?? (index + 1)}</span>
+                  <strong>{row.name}</strong>
+                  <span>{row.detail}</span>
+                </li>
+              ))}
+            </ol>
+          )}
+        </div>
+      )}
     </section>
+  );
+  return overlay ? (
+    <div className="mg-result-overlay" role="dialog" aria-label="对局结算">
+      {section}
+    </div>
+  ) : (
+    section
+  );
+}
+
+export function SharedRoundResultOverlay({
+  title,
+  summary,
+  rows = [],
+  onContinue,
+  continueLabel = '进入下一局',
+}) {
+  const [collapsed, setCollapsed] = useState(false);
+  if (collapsed) {
+    return (
+      <button
+        type="button"
+        className="mg-result-collapsed"
+        onClick={() => setCollapsed(false)}
+      >
+        查看结算
+      </button>
+    );
+  }
+  return (
+    <div className="mg-result-overlay" role="dialog" aria-label="局间结算">
+      <section className="mg-result-banner mg-round-result" role="status">
+        <button
+          type="button"
+          className="mg-result-collapse"
+          aria-label="收起结算"
+          onClick={() => setCollapsed(true)}
+        >
+          ×
+        </button>
+        <div className="mg-result-main">
+          <span className="mg-result-icon" aria-hidden="true">
+            🏆
+          </span>
+          <div>
+            <strong>{title}</strong>
+            {summary && <p>{summary}</p>}
+          </div>
+        </div>
+        {rows.length > 0 && (
+          <ol className="mg-result-rows" aria-label="局间成绩">
+            {rows.map((row, index) => (
+              <li key={row.id ?? index}>
+                <span className="mg-result-rank">{index + 1}</span>
+                <strong>{row.name}</strong>
+                <span>{row.detail}</span>
+              </li>
+            ))}
+          </ol>
+        )}
+        {onContinue && (
+          <button type="button" className="mg-btn is-gold" onClick={onContinue}>
+            {continueLabel}
+          </button>
+        )}
+      </section>
+    </div>
   );
 }

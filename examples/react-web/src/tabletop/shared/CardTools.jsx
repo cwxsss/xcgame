@@ -27,7 +27,7 @@ export function CardSettings({ game, G, isConnected, playerID, moves }) {
         </label>
       ))}
       <small>
-        限时结束后系统代打这一步，你可以继续操作。不限局数时，房主可在局间结算。
+        单局累计超时 4 次后由 AI 托管，可随时取消。不限局数时，房主可在局间结算。
       </small>
     </div>
   );

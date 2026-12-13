@@ -4,6 +4,7 @@ import {
   SharedResultBanner,
   playerNameFromMatch,
 } from '../../shared/SharedGameLobby';
+import { VoiceSpeakerBadge } from '../../shared/VoiceSpeakerBadge';
 import { BOSS_FAMILIES } from './im-the-boss';
 
 export function ImTheBossBoard({
@@ -71,7 +72,8 @@ export function ImTheBossBoard({
         </div>
         <div className="boss-top-right">
           <span className="boss-deal-counter">
-            项目契约 {Math.min(G.currentDealIdx + 1, G.deals.length)} / {G.deals.length}
+            项目契约 {Math.min(G.currentDealIdx + 1, G.deals.length)} /{' '}
+            {G.deals.length}
           </span>
         </div>
       </div>
@@ -81,6 +83,13 @@ export function ImTheBossBoard({
         matchData={matchData}
         canRestart={myId === '0'}
         onRestart={() => moves.restartMatch?.()}
+        resultRows={[...G.players]
+          .sort((a, b) => b.money - a.money)
+          .map((p) => ({
+            id: p.id,
+            name: playerNameFromMatch(matchData, p.id),
+            detail: `${p.money} 分`,
+          }))}
       />
 
       {/* 常驻契约看板，避免结束时突然塌陷 */}
@@ -138,6 +147,7 @@ export function ImTheBossBoard({
                 <strong className="boss-player-name">
                   {isBoss && <span className="boss-crown-ico">👑</span>}
                   {playerNameFromMatch(matchData, p.id)}
+                  <VoiceSpeakerBadge id={p.id} />
                   {p.id === myId ? '（你）' : ''}
                 </strong>
                 <span className="boss-money">${p.money}M</span>
@@ -183,7 +193,8 @@ export function ImTheBossBoard({
                   </div>
                 ) : G.proposal && proposedCnt ? (
                   <div className="boss-share-status">
-                    拟分 {proposedCnt} 股 · {hasAgreed ? '✅ 已签署' : '⏳ 审议中'}
+                    拟分 {proposedCnt} 股 ·{' '}
+                    {hasAgreed ? '✅ 已签署' : '⏳ 审议中'}
                   </div>
                 ) : (
                   <div className="boss-share-status is-idle">
@@ -255,7 +266,8 @@ export function ImTheBossBoard({
           </div>
         ) : (
           <div className="boss-action-idle">
-            等待大老板 <b>{playerNameFromMatch(matchData, G.bossId)}</b> 拟定分红方案…
+            等待大老板 <b>{playerNameFromMatch(matchData, G.bossId)}</b>{' '}
+            拟定分红方案…
           </div>
         )}
       </div>

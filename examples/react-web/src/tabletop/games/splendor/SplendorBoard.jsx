@@ -1,3 +1,4 @@
+import { VoiceSpeakerBadge } from '../../shared/VoiceSpeakerBadge';
 import React, { useContext, useEffect, useRef, useState } from 'react';
 import { CardMotion } from './CardMotion';
 import { ActionTimer } from '../../shared/ActionTimer';
@@ -10,6 +11,11 @@ import {
 } from './skins';
 import { eligibleNobles, paymentFor, totalTokens } from './splendor';
 import { rankSplendorScores } from './splendor-result';
+import {
+  getGameAudioVolume,
+  registerGameAudioElement,
+  setGameAudioElementVolume,
+} from '../../gameAudioMix';
 import '../../tabletop.css';
 import './splendor-mobile.css';
 import './splendor-desktop.css';
@@ -66,6 +72,8 @@ function triggerSplendorVibration(pattern) {
 }
 
 function playWindChimePing() {
+  const mix = getGameAudioVolume(1);
+  if (!mix) return;
   const AudioCtx = window.AudioContext || window.webkitAudioContext;
   if (!AudioCtx) return;
   try {
@@ -77,7 +85,10 @@ function playWindChimePing() {
       osc.type = 'sine';
       osc.frequency.setValueAtTime(freq, now + idx * 0.09);
       gain.gain.setValueAtTime(0.001, now + idx * 0.09);
-      gain.gain.exponentialRampToValueAtTime(0.06, now + idx * 0.09 + 0.012);
+      gain.gain.exponentialRampToValueAtTime(
+        0.06 * mix,
+        now + idx * 0.09 + 0.012,
+      );
       gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 0.24);
       osc.connect(gain);
       gain.connect(ctx.destination);
@@ -177,6 +188,8 @@ function nobleProgressFor(player, noble) {
 }
 
 function playSoftSound(kind) {
+  const mix = getGameAudioVolume(1);
+  if (!mix) return;
   const AudioCtx = window.AudioContext || window.webkitAudioContext;
   if (!AudioCtx) return;
   try {
@@ -188,7 +201,7 @@ function playSoftSound(kind) {
       osc.type = 'sine';
       osc.frequency.setValueAtTime(kind === 'tickFinal' ? 1046.5 : 880, now);
       gain.gain.setValueAtTime(0.001, now);
-      gain.gain.exponentialRampToValueAtTime(0.08, now + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.08 * mix, now + 0.01);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
       osc.connect(gain);
       gain.connect(ctx.destination);
@@ -209,7 +222,10 @@ function playSoftSound(kind) {
       osc.type = kind === 'buy' ? 'triangle' : 'sine';
       osc.frequency.setValueAtTime(freq, now + idx * 0.045);
       gain.gain.setValueAtTime(0.001, now + idx * 0.045);
-      gain.gain.exponentialRampToValueAtTime(0.045, now + idx * 0.045 + 0.015);
+      gain.gain.exponentialRampToValueAtTime(
+        0.045 * mix,
+        now + idx * 0.045 + 0.015,
+      );
       gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.045 + 0.16);
       osc.connect(gain);
       gain.connect(ctx.destination);
@@ -393,6 +409,14 @@ export function SplendorBoard({
   const turnCueUrl = activeVoiceOption.url;
   const turnCue = useRef(null);
   const hurryCue = useRef(null);
+  useEffect(() => {
+    const release = [turnCue.current, hurryCue.current].map((clip) => {
+      const unregister = registerGameAudioElement(clip, 'effects');
+      setGameAudioElementVolume(clip, 1);
+      return unregister;
+    });
+    return () => release.forEach((unregister) => unregister());
+  }, []);
   const lastAnnouncedTurn = useRef(null);
   const lastBannerTurnRef = useRef(null);
   const prevNobleCountRef = useRef(null);
@@ -424,14 +448,21 @@ export function SplendorBoard({
     }
     if (!soundEnabled) return;
     if (opt.chime) playWindChimePing();
-    window.setTimeout(() => {
-      try {
-        const preview = new Audio(opt.url);
-        preview.play().catch(() => {});
-      } catch {
-        // 忽略试听异常
-      }
-    }, opt.chime ? 120 : 0);
+    window.setTimeout(
+      () => {
+        try {
+          const preview = new Audio(opt.url);
+          const unregister = registerGameAudioElement(preview, 'effects');
+          setGameAudioElementVolume(preview, 1);
+          preview.addEventListener('ended', unregister, { once: true });
+          preview.addEventListener('error', unregister, { once: true });
+          preview.play().catch(unregister);
+        } catch {
+          // 忽略试听异常
+        }
+      },
+      opt.chime ? 120 : 0,
+    );
   }
   const { players, pending, started } = G;
   const me = players[Number(playerID)];
@@ -1037,6 +1068,8 @@ let nobleAudioCtx = null;
 
 // 使用 Web Audio API 合成清脆的四音阶皇室钟声，提醒全场有玩家接待了贵族
 function playNobleChime() {
+  const mix = getGameAudioVolume(1);
+  if (!mix) return;
   try {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return;
@@ -1052,7 +1085,10 @@ function playNobleChime() {
       osc.type = 'triangle';
       osc.frequency.setValueAtTime(freq, now + idx * 0.09);
       gain.gain.setValueAtTime(0.001, now + idx * 0.09);
-      gain.gain.exponentialRampToValueAtTime(0.09, now + idx * 0.09 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(
+        0.09 * mix,
+        now + idx * 0.09 + 0.02,
+      );
       gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.09 + 0.36);
       osc.connect(gain);
       gain.connect(nobleAudioCtx.destination);
@@ -1444,12 +1480,7 @@ function MobileLobby({
                     {name(player.id)}
                     {isSelf ? '·你' : ''}
                   </b>{' '}
-                  ·{' '}
-                  {G.ready[index]
-                    ? '已准备'
-                    : isOccupied
-                      ? '已入座'
-                      : '空座'}
+                  · {G.ready[index] ? '已准备' : isOccupied ? '已入座' : '空座'}
                 </span>
                 {canRequestSwap && (
                   <button
@@ -2151,7 +2182,7 @@ function SplendorTable({
               <span className="splendor-player-name-main">
                 <span className="splendor-player-name-text">
                   {name(player.id)}
-                  {String(player.id) === String(playerID) ? '·你' : ''}
+                  {String(player.id) === String(playerID) ? '·你' : ''}<VoiceSpeakerBadge id={player.id} />
                 </span>
                 {!!G.timeoutCounts?.[player.id] && (
                   <em
@@ -2373,135 +2404,141 @@ function SplendorTable({
         className={`splendor-mobile-action-panel ${showReturn || showNoble ? 'is-pending' : ''}`}
       >
         <div className="splendor-mobile-action-main">
-        {showReturn ? (
-          <>
-            <div className="splendor-mobile-action-heading">
-              归还 {excess} 枚 · 已选 {returned.length}/{excess}
-            </div>
-            <MobileTokens
-              tokens={me.tokens}
-              selectable
-              chosen={returned}
-              order={splendorColorOrder}
-              canAdd={(color) =>
-                returned.length < excess &&
-                returned.filter((item) => item === color).length <
-                  me.tokens[color]
-              }
-              onSelect={(color) => setReturned([...returned, color])}
-            />
-            {returned.length > 0 && (
-              <div className="splendor-return-chosen-row">
-                {splendorColorOrder
-                  .filter((color) => returned.includes(color))
-                  .map((color) => {
-                    const count = returned.filter((c) => c === color).length;
-                    return (
-                      <button
-                        key={color}
-                        type="button"
-                        className={`splendor-mobile-cost-token is-${color} is-removable`}
-                        onClick={() => {
-                          const idx = returned.indexOf(color);
-                          if (idx >= 0) {
-                            const next = [...returned];
-                            next.splice(idx, 1);
-                            setReturned(next);
-                          }
-                        }}
-                        title={`取消归还 1 枚${colorName[color]}`}
-                        aria-label={`取消归还 1 枚${colorName[color]}`}
-                      >
-                        <strong className="splendor-cost-num">{count}</strong>
-                        <span className="splendor-chip-remove" aria-hidden="true">
-                          ×
-                        </span>
-                      </button>
-                    );
-                  })}
+          {showReturn ? (
+            <>
+              <div className="splendor-mobile-action-heading">
+                归还 {excess} 枚 · 已选 {returned.length}/{excess}
               </div>
-            )}
-            <div className="splendor-mobile-actions">
-              <button
-                type="button"
-                disabled={returned.length !== excess}
-                onClick={() => moves.returnGems(returned)}
-              >
-                确认归还
-              </button>
-              <button
-                type="button"
-                disabled={!returned.length}
-                onClick={() => setReturned([])}
-              >
-                清空
-              </button>
-            </div>
-          </>
-        ) : selected || chosen.length ? (
-          <>
-            {selected && skin.cardImage(selected.card) && (
-              <div className="splendor-selected-card-detail">
-                <img src={skin.cardImage(selected.card)} alt="" />
-                <span>
-                  <strong>
-                    {selected.card.tier}级 · {cardPointsText(selected.card, '分 · ')}
-                    {colorName[selected.card.color]}折扣
-                  </strong>
-                  <MobileCost requirements={selected.card.requirements} />
-                </span>
-              </div>
-            )}
-            <div
-              className={`splendor-mobile-confirm-row${selected ? ' is-card-action' : ''}`}
-            >
-              {selected && isSelectedMarket && (
+              <MobileTokens
+                tokens={me.tokens}
+                selectable
+                chosen={returned}
+                order={splendorColorOrder}
+                canAdd={(color) =>
+                  returned.length < excess &&
+                  returned.filter((item) => item === color).length <
+                    me.tokens[color]
+                }
+                onSelect={(color) => setReturned([...returned, color])}
+              />
+              {returned.length > 0 && (
+                <div className="splendor-return-chosen-row">
+                  {splendorColorOrder
+                    .filter((color) => returned.includes(color))
+                    .map((color) => {
+                      const count = returned.filter((c) => c === color).length;
+                      return (
+                        <button
+                          key={color}
+                          type="button"
+                          className={`splendor-mobile-cost-token is-${color} is-removable`}
+                          onClick={() => {
+                            const idx = returned.indexOf(color);
+                            if (idx >= 0) {
+                              const next = [...returned];
+                              next.splice(idx, 1);
+                              setReturned(next);
+                            }
+                          }}
+                          title={`取消归还 1 枚${colorName[color]}`}
+                          aria-label={`取消归还 1 枚${colorName[color]}`}
+                        >
+                          <strong className="splendor-cost-num">{count}</strong>
+                          <span
+                            className="splendor-chip-remove"
+                            aria-hidden="true"
+                          >
+                            ×
+                          </span>
+                        </button>
+                      );
+                    })}
+                </div>
+              )}
+              <div className="splendor-mobile-actions">
                 <button
                   type="button"
-                  className="is-reserve"
-                  disabled={!canReserve}
+                  disabled={returned.length !== excess}
+                  onClick={() => moves.returnGems(returned)}
+                >
+                  确认归还
+                </button>
+                <button
+                  type="button"
+                  disabled={!returned.length}
+                  onClick={() => setReturned([])}
+                >
+                  清空
+                </button>
+              </div>
+            </>
+          ) : selected || chosen.length ? (
+            <>
+              {selected && skin.cardImage(selected.card) && (
+                <div className="splendor-selected-card-detail">
+                  <img src={skin.cardImage(selected.card)} alt="" />
+                  <span>
+                    <strong>
+                      {selected.card.tier}级 ·{' '}
+                      {cardPointsText(selected.card, '分 · ')}
+                      {colorName[selected.card.color]}折扣
+                    </strong>
+                    <MobileCost requirements={selected.card.requirements} />
+                  </span>
+                </div>
+              )}
+              <div
+                className={`splendor-mobile-confirm-row${selected ? ' is-card-action' : ''}`}
+              >
+                {selected && isSelectedMarket && (
+                  <button
+                    type="button"
+                    className="is-reserve"
+                    disabled={!canReserve}
+                    onClick={() => {
+                      moves.reserveCard(selected.tier, selected.index);
+                      setSelected(null);
+                    }}
+                  >
+                    预留
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="is-cancel"
                   onClick={() => {
-                    moves.reserveCard(selected.tier, selected.index);
+                    setChosen([]);
                     setSelected(null);
                   }}
                 >
-                  预留
+                  取消
                 </button>
-              )}
-              <button
-                type="button"
-                className="is-cancel"
-                onClick={() => {
-                  setChosen([]);
-                  setSelected(null);
-                }}
-              >
-                取消
-              </button>
-              <span
-                className="splendor-mobile-confirm-chips"
-                aria-label="本次选择"
-              >
-                {selected ? (
-                  selectedPayment ? (
-                    <MobileCost requirements={selectedPayment} />
-                  ) : selectedShortfall ? (
-                    <span
-                      className="splendor-mobile-confirm-shortfall"
-                      aria-label="距离购买还差的筹码"
-                    >
-                      <small>还差</small>
-                      <MobileCost requirements={selectedShortfall.missing} />
-                      {selectedShortfall.gold > 0 && (
-                        <small className="is-gold-offset">
-                          (金可抵{selectedShortfall.gold})
-                        </small>
-                      )}
-                    </span>
+                <span
+                  className="splendor-mobile-confirm-chips"
+                  aria-label="本次选择"
+                >
+                  {selected ? (
+                    selectedPayment ? (
+                      <MobileCost requirements={selectedPayment} />
+                    ) : selectedShortfall ? (
+                      <span
+                        className="splendor-mobile-confirm-shortfall"
+                        aria-label="距离购买还差的筹码"
+                      >
+                        <small>还差</small>
+                        <MobileCost requirements={selectedShortfall.missing} />
+                        {selectedShortfall.gold > 0 && (
+                          <small className="is-gold-offset">
+                            (金可抵{selectedShortfall.gold})
+                          </small>
+                        )}
+                      </span>
+                    ) : (
+                      <span className="splendor-mobile-confirm-hint">
+                        筹码不足
+                      </span>
+                    )
                   ) : (
-                    <span className="splendor-mobile-confirm-hint">筹码不足</span>
-                  )
-                ) : (
                     <span className="splendor-mobile-chosen-list">
                       {COLORS.filter((color) => chosen.includes(color)).map(
                         (color) => {
@@ -2537,55 +2574,56 @@ function SplendorTable({
                         </small>
                       )}
                     </span>
+                  )}
+                </span>
+                {selected ? (
+                  <button
+                    type="button"
+                    className="is-confirm"
+                    disabled={!canChooseAction || !selectedPayment}
+                    onClick={() => {
+                      moves.buyCard(
+                        selected.source,
+                        selected.tier,
+                        selected.index,
+                      );
+                      setSelected(null);
+                    }}
+                  >
+                    购买
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="is-confirm"
+                    disabled={!canChooseAction || !takeValid}
+                    onClick={() => {
+                      moves.takeGems(chosen);
+                      setChosen([]);
+                    }}
+                  >
+                    确定
+                  </button>
                 )}
-              </span>
-              {selected ? (
+              </div>
+            </>
+          ) : (
+            <div className="splendor-mobile-empty-action">
+              {affordableMarketCards.size > 0 ||
+              affordableReservedCards.size > 0
+                ? '亮框牌可买 · 点牌查看操作'
+                : '点击市场牌或预留牌查看操作'}
+              {canPass && (
                 <button
                   type="button"
-                  className="is-confirm"
-                  disabled={!canChooseAction || !selectedPayment}
-                  onClick={() => {
-                    moves.buyCard(
-                      selected.source,
-                      selected.tier,
-                      selected.index,
-                    );
-                    setSelected(null);
-                  }}
+                  className="is-secondary"
+                  onClick={() => moves.passTurn()}
                 >
-                  购买
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  className="is-confirm"
-                  disabled={!canChooseAction || !takeValid}
-                  onClick={() => {
-                    moves.takeGems(chosen);
-                    setChosen([]);
-                  }}
-                >
-                  确定
+                  结束回合
                 </button>
               )}
             </div>
-          </>
-        ) : (
-          <div className="splendor-mobile-empty-action">
-            {affordableMarketCards.size > 0 || affordableReservedCards.size > 0
-              ? '亮框牌可买 · 点牌查看操作'
-              : '点击市场牌或预留牌查看操作'}
-            {canPass && (
-              <button
-                type="button"
-                className="is-secondary"
-                onClick={() => moves.passTurn()}
-              >
-                结束回合
-              </button>
-            )}
-          </div>
-        )}
+          )}
         </div>
         <span className="splendor-mobile-turn-clock splendor-action-clock">
           <MobileClock
@@ -2615,7 +2653,7 @@ function SplendorTable({
               }${G.afkPlayers?.includes(String(playerID)) ? '，已跳过' : ''}`}
             >
               <span className="splendor-self-player-name">
-                {name(playerID)}·你
+                {name(playerID)}·你<VoiceSpeakerBadge id={playerID} />
               </span>
               <strong>{me.points}分</strong>
               {!!me.nobles?.length && <span>👑{me.nobles.length}</span>}

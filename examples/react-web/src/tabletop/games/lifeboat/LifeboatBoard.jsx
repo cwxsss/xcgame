@@ -4,6 +4,7 @@ import {
   SharedResultBanner,
   playerNameFromMatch,
 } from '../../shared/SharedGameLobby';
+import { VoiceSpeakerBadge } from '../../shared/VoiceSpeakerBadge';
 
 export function LifeboatBoard({
   G,
@@ -77,6 +78,13 @@ export function LifeboatBoard({
         matchData={matchData}
         canRestart={myId === '0'}
         onRestart={() => moves.restartMatch?.()}
+        resultRows={[...G.players]
+          .sort((a, b) => b.finalScore - a.finalScore)
+          .map((p) => ({
+            id: p.id,
+            name: playerNameFromMatch(matchData, p.id),
+            detail: `${p.finalScore ?? 0} 分${p.alive ? ' · 生还' : ' · 未生还'}`,
+          }))}
       />
 
       <div className="lb-secret-bar">
@@ -110,7 +118,12 @@ export function LifeboatBoard({
               <div className="lb-player-head">
                 <strong className="lb-player-title">
                   {p.char.name}
-                  <small> · {playerNameFromMatch(matchData, p.id)}{p.id === myId ? ' (你)' : ''}</small>
+                  <small>
+                    {' '}
+                    · {playerNameFromMatch(matchData, p.id)}
+                    {p.id === myId ? ' (你)' : ''}
+                    <VoiceSpeakerBadge id={p.id} />
+                  </small>
                 </strong>
                 <span className="lb-char-val">分值 {p.char.value}</span>
               </div>

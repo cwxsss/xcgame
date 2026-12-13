@@ -28,6 +28,15 @@ export function useRoomSize(active, game) {
       const minimum = document.body.classList.contains('tt-force-portrait')
         ? 0.52
         : 0.6;
+      if (game === 'colorcards') {
+        // 发牌飞入和结算弹层都会暂时扩大 scrollWidth，不能用它们计算桌面比例。
+        const scale = Math.max(
+          minimum,
+          Math.min(1, width / 360, height / board.offsetHeight),
+        );
+        area.style.setProperty('--room-scale', String(scale));
+        return;
+      }
       let scale = 1;
       for (let i = 0; i < 3; i++) {
         const ratio = Math.min(

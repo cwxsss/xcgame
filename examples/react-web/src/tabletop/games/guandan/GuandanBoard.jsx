@@ -2,6 +2,7 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 're
 import {
   SharedGameLobby,
   SharedResultBanner,
+  SharedRoundResultOverlay,
   playerNameFromMatch,
 } from '../../shared/SharedGameLobby';
 import {
@@ -17,10 +18,15 @@ import {
   isWildCard,
 } from './guandan';
 import { playAudioFile, useGameBgm } from '../../shared/gameAudio';
+import { getGameAudioVolume } from '../../gameAudioMix';
 import { GuandanFace } from './GuandanFace';
 import { arrangeGuandan, guandanPlayOptions } from './arrange';
 import { PlayActions, TurnClock } from '../doudizhu/TableActions';
 import { playPokerVoice } from '../../shared/pokerAudio';
+import {
+  isVoiceSpeaker,
+  useVoiceSpeakers,
+} from '../../shared/useVoiceSpeakers';
 
 const LEVEL_NAMES = {
   2: '2', 3: '3', 4: '4', 5: '5', 6: '6', 7: '7', 8: '8',
@@ -28,6 +34,8 @@ const LEVEL_NAMES = {
 };
 
 function playGuandanSound(kind) {
+  const mix = getGameAudioVolume(1);
+  if (!mix) return;
   const AudioCtx = window.AudioContext || window.webkitAudioContext;
   if (!AudioCtx) return;
   try {
@@ -39,7 +47,7 @@ function playGuandanSound(kind) {
       osc.type = 'sine';
       osc.frequency.setValueAtTime(kind === 'tickFinal' ? 1046.5 : 880, now);
       gain.gain.setValueAtTime(0.001, now);
-      gain.gain.exponentialRampToValueAtTime(0.07, now + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.07 * mix, now + 0.01);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
       osc.connect(gain);
       gain.connect(ctx.destination);
@@ -59,7 +67,7 @@ function playGuandanSound(kind) {
       isBomb ? 70 : kind === 'win' ? 880 : 380,
       now + (isBomb ? 0.24 : 0.09),
     );
-    gain.gain.setValueAtTime(isBomb ? 0.09 : 0.05, now);
+    gain.gain.setValueAtTime((isBomb ? 0.09 : 0.05) * mix, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + (isBomb ? 0.26 : 0.1));
     osc.connect(gain);
     gain.connect(ctx.destination);
@@ -183,6 +191,7 @@ export function GuandanBoard({
   const myId = String(playerID);
   const myNum = Number(myId);
   const me = G.players[myNum];
+  const voiceSpeakers = useVoiceSpeakers();
   const partnerSeat = G.players[(myNum + 2) % 4];
   const watchingPartner = G.started && !G.winners && !G.roundWinners &&
     G.finishOrder.includes(myId) && me?.hand.length === 0 && partnerSeat?.hand.length > 0;
@@ -481,7 +490,6 @@ export function GuandanBoard({
       ? Math.min(G.actionSeconds ?? 30, Math.max(0, Math.ceil((endsAt - now) / 1000)))
       : null;
 
-
   const leftSeat = G.players[(myNum + 3) % 4];
   const rightSeat = G.players[(myNum + 1) % 4];
 
@@ -609,7 +617,7 @@ export function GuandanBoard({
     const finishRank = G.finishOrder.indexOf(p.id);
     return (
       <div
-        className={`gd-seat-box is-${posLabel}${isTurn ? ' is-current' : ''}${p.team === me.team ? ' is-ally' : ''}`}
+        className={`gd-seat-box is-${posLabel}${isTurn ? ' is-current' : ''}${p.team === me.team ? ' is-ally' : ''}${isVoiceSpeaker(voiceSpeakers, p.id) ? ' is-voice-speaking' : ''}`}
       >
         <span className={`gd-crest is-${p.team}`} aria-hidden="true">{['♥','♠','♦','♣'][Number(p.id)]}</span>
         <div className="gd-seat-head">
@@ -623,8 +631,6 @@ export function GuandanBoard({
           <span className="gd-count-chip">
             {finishRank >= 0 ? `第${finishRank + 1}游` : `余 ${p.handCount}`}
           </span>
-
-
         </div>
       </div>
     );
@@ -690,21 +696,28 @@ export function GuandanBoard({
         onRematch={onRematch}
         rematchBusy={rematchBusy}
         rematchError={rematchError}
+        summaryText={G.lastAction}
+        resultRows={G.finishOrder.map((id, index) => {
+          const team = G.players[Number(id)].team;
+          return {
+            id,
+            name: playerNameFromMatch(matchData, id),
+            detail: `第 ${index + 1} 游 · ${team === 'red' ? '红队' : '蓝队'} · 打 ${LEVEL_NAMES[G.levels[team]]}`,
+          };
+        })}
       />
 
       {G.roundWinners && !ctx.gameover && (
-        <div className="mg-banner" role="status">
-          <span>{G.lastAction}</span>
-          {myId === '0' && (
-            <button
-              type="button"
-              className="mg-btn is-gold"
-              onClick={() => moves.nextRound()}
-            >
-              进入下一局
-            </button>
-          )}
-        </div>
+        <SharedRoundResultOverlay
+          title="本局结算完成"
+          summary={G.lastAction}
+          rows={G.finishOrder.map((id, index) => ({
+            id,
+            name: playerNameFromMatch(matchData, id),
+            detail: `第 ${index + 1} 游 · ${G.players[Number(id)]?.team === 'red' ? '红队' : '蓝队'}`,
+          }))}
+          onContinue={myId === '0' ? () => moves.nextRound() : null}
+        />
       )}
 
       <section className="gd-felt-table">
@@ -714,7 +727,6 @@ export function GuandanBoard({
         {renderPlay(partnerSeat, 'top')}
         {renderPlay(leftSeat, 'left')}
         {renderPlay(rightSeat, 'right')}
-
       </section>
 
       <div className="gd-action-capsule" ref={actionSlot}>
@@ -731,10 +743,14 @@ export function GuandanBoard({
               setSelectedIds(new Set());
             }}
           />
+        ) : G.lastPlay && G.tablePlays?.[myId] ? (
+          renderPlay(me, 'self')
         ) : (
-          G.lastPlay && G.tablePlays?.[myId] ? renderPlay(me, 'self') : (
-            <span className="gd-wait-hint">{G.roundWinners || G.winners ? '本局结束' : playerNameFromMatch(matchData, ctx.currentPlayer) + ' 出牌中'}</span>
-          )
+          <span className="gd-wait-hint">
+            {G.roundWinners || G.winners
+              ? '本局结束'
+              : playerNameFromMatch(matchData, ctx.currentPlayer) + ' 出牌中'}
+          </span>
         )}
       </div>
 
@@ -746,86 +762,123 @@ export function GuandanBoard({
       >
         <div className="gd-hand-toolbar">
           {watchingPartner ? (
-            <strong className="gd-partner-label">对家手牌 · {playerNameFromMatch(matchData, partnerSeat.id)} · 余 {visibleHand.length} 张</strong>
-          ) : <>
-          <span className="gd-my-tag">
-            <span className={`gd-team-dot is-${me.team}`} />
-            <b>我（余 {me.hand.length} 张）</b>
-          </span>
-          <div className="gd-sort-tools">
-            <div className="gd-flushes" role="group" aria-label="同花顺">
-              <span>同花顺</span>
-              {Array.from(flushes, ([suit, choices], i) => {
-                const label = ['黑桃', '红心', '梅花', '方块'][i] + '同花顺';
-                const picked = choices.some((ids) =>
-                  ids.length === selectedIds.size && ids.every((id) => selectedIds.has(id)),
-                );
-                return (
-                  <button
-                    key={suit}
-                    type="button"
-                    disabled={!choices.length}
-                    aria-label={label}
-                    aria-pressed={picked}
-                    title={label + ' · ' + choices.length + ' 组'}
-                    onClick={() => chooseFlush(choices)}
-                  >{suit}</button>
-                );
-              })}
-            </div>
-            {selectedIds.size || (!autoArrange && !customCols.length) ? (
-              <button type="button" disabled={!selectedIds.size} onClick={handleMakeCustomCol}
-                className="gd-lock" title="锁定所选牌组">锁牌</button>
-            ) : (
-              <button type="button" className="gd-lock" onClick={handleUndoCustomCols}
-                title="恢复自动理牌前的分组或撤销最近一次锁牌">恢复</button>
-            )}
-            <button type="button" className="gd-arrange" aria-pressed={autoArrange} onClick={arrangeHand}>一键理牌</button>
-
-          </div>
-          </>}
-        </div>
-
-          <div className="gd-stacked-hand" style={{ '--cols': Math.max(1, stackedColumns.length) }}>
-            {stackedColumns.map((col) => (
-              <div
-                key={col.key}
-                style={{ '--depth': Math.max(1, col.cards.length - 1) }}
-                className={`gd-stack-col${col.isCustom ? ' is-custom-col' : ''}`}
-              >
-                {col.isCustom && (
+            <strong className="gd-partner-label">
+              对家手牌 · {playerNameFromMatch(matchData, partnerSeat.id)} · 余{' '}
+              {visibleHand.length} 张
+            </strong>
+          ) : (
+            <>
+              <span className="gd-my-tag">
+                <span className={`gd-team-dot is-${me.team}`} />
+                <b>我（余 {me.hand.length} 张）</b>
+              </span>
+              <div className="gd-sort-tools">
+                <div className="gd-flushes" role="group" aria-label="同花顺">
+                  <span>同花顺</span>
+                  {Array.from(flushes, ([suit, choices], i) => {
+                    const label =
+                      ['黑桃', '红心', '梅花', '方块'][i] + '同花顺';
+                    const picked = choices.some(
+                      (ids) =>
+                        ids.length === selectedIds.size &&
+                        ids.every((id) => selectedIds.has(id)),
+                    );
+                    return (
+                      <button
+                        key={suit}
+                        type="button"
+                        disabled={!choices.length}
+                        aria-label={label}
+                        aria-pressed={picked}
+                        title={label + ' · ' + choices.length + ' 组'}
+                        onClick={() => chooseFlush(choices)}
+                      >
+                        {suit}
+                      </button>
+                    );
+                  })}
+                </div>
+                {selectedIds.size || (!autoArrange && !customCols.length) ? (
                   <button
                     type="button"
-                    className="gd-col-undo"
-                    onClick={() => handleRemoveCustomCol(col.group.map((c) => c.id))}
-                    title="单独撤销此列理牌"
-                    aria-label="单独撤销此列理牌"
+                    disabled={!selectedIds.size}
+                    onClick={handleMakeCustomCol}
+                    className="gd-lock"
+                    title="锁定所选牌组"
                   >
-                    ×
+                    锁牌
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="gd-lock"
+                    onClick={handleUndoCustomCols}
+                    title="恢复自动理牌前的分组或撤销最近一次锁牌"
+                  >
+                    恢复
                   </button>
                 )}
-                {col.label && col.cards[0] === col.group[0] && (
-                  <span className="gd-col-count">{col.label}</span>
-                )}
-                <div className="gd-stack-col-cards">
-                  {col.cards.map((c) => (
-                    <GuandanPokerCard
-                      key={c.id}
-                      card={c}
-                      levelRank={G.levelRank}
-                      disabled={watchingPartner}
-                      selected={!watchingPartner && selectedIds.has(c.id)}
-                      stacked
-                      onPointerDown={watchingPartner ? undefined : (e) => startSwipeSelect(e, c.id)}
-                      onPointerEnter={() => enterSwipeSelect(c.id)}
-                      onClick={() => toggleCard(c.id)}
-                    />
-                  ))}
-                </div>
+                <button
+                  type="button"
+                  className="gd-arrange"
+                  aria-pressed={autoArrange}
+                  onClick={arrangeHand}
+                >
+                  一键理牌
+                </button>
               </div>
-            ))}
-          </div>
+            </>
+          )}
+        </div>
 
+        <div
+          className="gd-stacked-hand"
+          style={{ '--cols': Math.max(1, stackedColumns.length) }}
+        >
+          {stackedColumns.map((col) => (
+            <div
+              key={col.key}
+              style={{ '--depth': Math.max(1, col.cards.length - 1) }}
+              className={`gd-stack-col${col.isCustom ? ' is-custom-col' : ''}`}
+            >
+              {col.isCustom && (
+                <button
+                  type="button"
+                  className="gd-col-undo"
+                  onClick={() =>
+                    handleRemoveCustomCol(col.group.map((c) => c.id))
+                  }
+                  title="单独撤销此列理牌"
+                  aria-label="单独撤销此列理牌"
+                >
+                  ×
+                </button>
+              )}
+              {col.label && col.cards[0] === col.group[0] && (
+                <span className="gd-col-count">{col.label}</span>
+              )}
+              <div className="gd-stack-col-cards">
+                {col.cards.map((c) => (
+                  <GuandanPokerCard
+                    key={c.id}
+                    card={c}
+                    levelRank={G.levelRank}
+                    disabled={watchingPartner}
+                    selected={!watchingPartner && selectedIds.has(c.id)}
+                    stacked
+                    onPointerDown={
+                      watchingPartner
+                        ? undefined
+                        : (e) => startSwipeSelect(e, c.id)
+                    }
+                    onPointerEnter={() => enterSwipeSelect(c.id)}
+                    onClick={() => toggleCard(c.id)}
+                  />
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
       </section>
       <TurnProgressBar progress={turnProgress} />
     </div>

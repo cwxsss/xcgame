@@ -1,3 +1,4 @@
+import { VoiceSpeakerBadge } from '../../shared/VoiceSpeakerBadge';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   SharedGameLobby,
@@ -5,6 +6,7 @@ import {
   playerNameFromMatch,
 } from '../../shared/SharedGameLobby';
 import { Xiangqi as XiangqiEngine } from './xiangqi-engine';
+import { getGameAudioVolume } from '../../gameAudioMix';
 
 const FILES = 'abcdefghi';
 const PAD = 34;
@@ -45,6 +47,8 @@ function formatMs(ms) {
 }
 
 function playChessSound(kind) {
+  const mix = getGameAudioVolume(1);
+  if (!mix) return;
   const AudioCtx = window.AudioContext || window.webkitAudioContext;
   if (!AudioCtx) return;
   try {
@@ -61,7 +65,7 @@ function playChessSound(kind) {
       kind === 'check' ? 520 : 190,
       now + 0.09,
     );
-    gain.gain.setValueAtTime(0.08, now);
+    gain.gain.setValueAtTime(0.08 * mix, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
     osc.connect(gain);
     gain.connect(ctx.destination);
@@ -91,7 +95,6 @@ export function XiangqiBoard({
   const [now, setNow] = useState(Date.now);
   const [soundOn, setSoundOn] = useState(true);
   const prevHistoryLenRef = useRef(G.history?.length ?? 0);
-  const claimedTimeoutRef = useRef(false);
 
   const engine = useMemo(() => new XiangqiEngine(G.fen), [G.fen]);
   const board = useMemo(() => engine.board(), [engine]);
@@ -110,7 +113,6 @@ export function XiangqiBoard({
 
   useEffect(() => {
     if (!G.started || ctx.gameover || !G.clocks) return undefined;
-    claimedTimeoutRef.current = false;
     setNow(Date.now());
     const id = window.setInterval(() => setNow(Date.now()), 250);
     return () => window.clearInterval(id);
@@ -127,7 +129,7 @@ export function XiangqiBoard({
     prevHistoryLenRef.current = len;
   }, [G.history?.length, G.inCheck, soundOn]);
 
-  // 超时自动上报裁判
+  // 客户端只显示倒计时，超时由服务器统一处理。
   const currentTurnId = String(ctx.currentPlayer);
   const elapsed = G.clocks ? Math.max(0, now - (G.clocks.turnStartedAt ?? now)) : 0;
   const totalLeft = (id) => {
@@ -142,18 +144,6 @@ export function XiangqiBoard({
     !ctx.gameover && G.clocks?.stepDeadlineAt != null
       ? Math.max(0, G.clocks.stepDeadlineAt - now)
       : null;
-
-  useEffect(() => {
-    if (!G.started || ctx.gameover || !G.clocks || claimedTimeoutRef.current) return;
-    const curTotal = totalLeft(currentTurnId);
-    const expired =
-      (curTotal != null && curTotal <= 0) ||
-      (stepLeftMs != null && stepLeftMs <= 0);
-    if (expired && isConnected) {
-      claimedTimeoutRef.current = true;
-      moves.claimTimeout?.();
-    }
-  }, [G.started, ctx.gameover, now, currentTurnId, isConnected]);
 
   if (!G.started) {
     const curTotalSec = G.totalSeconds ?? 600;
@@ -273,7 +263,7 @@ export function XiangqiBoard({
           </span>
           <div className="xq-hud-name-col">
             <strong>
-              {playerNameFromMatch(matchData, pid)}
+              {playerNameFromMatch(matchData, pid)}<VoiceSpeakerBadge id={pid} />
               {pid === myId ? '（你）' : ''}
             </strong>
             <div className="xq-captured-row">
@@ -336,6 +326,12 @@ export function XiangqiBoard({
         onRematch={onRematch}
         rematchBusy={rematchBusy}
         rematchError={rematchError}
+        resultRows={(G.winner === '1' ? ['1', '0'] : ['0', '1']).map((id) => ({
+          id,
+          name: playerNameFromMatch(matchData, id),
+          detail:
+            String(G.winner) === id ? '胜出' : G.winner == null ? '和棋' : '未获胜',
+        }))}
       />
 
       {/* 固定高度悔棋/提和/状态槽位，杜绝棋盘上下跳动 */}
@@ -347,7 +343,8 @@ export function XiangqiBoard({
             ) : (
               <>
                 <span>
-                  <b>{playerNameFromMatch(matchData, G.undoRequest)}</b> 请求悔棋
+                  <b>{playerNameFromMatch(matchData, G.undoRequest)}</b>{' '}
+                  请求悔棋
                 </span>
                 <div className="mg-banner-actions">
                   <button
