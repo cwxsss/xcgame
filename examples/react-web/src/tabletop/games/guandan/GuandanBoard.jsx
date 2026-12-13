@@ -13,13 +13,12 @@ import {
   GD_TYPE_LABEL,
   canBeatGuandan,
   classifyGuandanHand,
-  findAllGuandanHints,
   findStraightFlushes,
   isWildCard,
 } from './guandan';
 import { playAudioFile, useGameBgm } from '../../shared/gameAudio';
 import { GuandanFace } from './GuandanFace';
-import { arrangeGuandan } from './arrange';
+import { arrangeGuandan, guandanPlayOptions } from './arrange';
 import { PlayActions, TurnClock } from '../doudizhu/TableActions';
 import { playPokerVoice } from '../../shared/pokerAudio';
 
@@ -347,6 +346,11 @@ export function GuandanBoard({
     [autoArrange, available, G.levelRank],
   );
   const lockedCols = useMemo(() => [...autoCols, ...customCols], [autoCols, customCols]);
+  const activePrevPlay = G.lastPlayer === myId ? null : G.lastPlay;
+  const options = useMemo(
+    () => isMyTurn ? guandanPlayOptions(me.hand, activePrevPlay, G.levelRank, lockedCols) : null,
+    [isMyTurn, me?.hand, activePrevPlay, G.levelRank, lockedCols],
+  );
   const flushes = useMemo(() => {
     const free = available;
     const choices = new Map(['♠', '♥', '♣', '♦'].map((suit) => [suit, []]));
@@ -468,7 +472,6 @@ export function GuandanBoard({
     );
   }
 
-  const activePrevPlay = G.lastPlayer === myId ? null : G.lastPlay;
   const selectedCards = me.hand.filter((c) => selectedIds.has(c.id));
   const canPlaySelected =
     isMyTurn && canBeatGuandan(selectedCards, activePrevPlay, G.levelRank);
@@ -523,13 +526,11 @@ export function GuandanBoard({
   }
 
   function handleHint() {
-    const all = findAllGuandanHints(me.hand, activePrevPlay, G.levelRank);
+    const all = options.hints;
     if (all.length > 0) {
       const chosen = all[hintIdxRef.current % all.length];
       hintIdxRef.current += 1;
       setSelectedIds(new Set(chosen));
-    } else if (canPass) {
-      moves.passTurn();
     }
   }
 
@@ -721,9 +722,10 @@ export function GuandanBoard({
           <PlayActions
             seconds={secLeft}
             canPass={canPass}
+            passOnly={options.passOnly && !canPlaySelected}
             canPlay={canPlaySelected}
             onPass={() => moves.passTurn()}
-            onHint={handleHint}
+            onHint={options.hints.length ? handleHint : null}
             onPlay={() => {
               moves.playCards([...selectedIds]);
               setSelectedIds(new Set());

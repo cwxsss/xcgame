@@ -153,7 +153,7 @@ export function PlayActions({
   onHint,
   onPlay,
 }) {
-  const hint = (
+  const hint = onHint && (
     <button type="button" className="ddz-choice" onClick={onHint}>
       提示
     </button>
