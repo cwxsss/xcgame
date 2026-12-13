@@ -9,14 +9,74 @@
    ========================================================= */
 .splendor-board {
   position: relative;
-  transition: box-shadow 0.25s ease;
 }
 
-.splendor-board.is-my-turn {
-  box-shadow:
-    inset 0 0 0 2px rgba(251, 191, 36, 0.72),
-    0 0 26px rgba(251, 191, 36, 0.28);
-  animation: splendor-turn-glow 2.2s ease-in-out infinite;
+/* 金边在底角转向计时槽，圆头与弧线轻微重叠，避免缩放后出现断口。 */
+.splendor-board > .splendor-mobile {
+  --timer-inset: clamp(10px, 2%, 24px);
+  --timer-height: 5px;
+  position: relative;
+}
+
+.splendor-mobile > .splendor-timer-edge {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.splendor-timer-edge > .splendor-turn-progress {
+  position: absolute;
+  inset: auto var(--timer-inset) 0;
+  height: var(--timer-height);
+  background: linear-gradient(
+    90deg,
+    #c9aa54 0,
+    #18332e 14px,
+    #18332e calc(100% - 14px),
+    #c9aa54 100%
+  );
+  width: auto;
+  margin: 0;
+}
+
+.splendor-board.is-my-turn > .splendor-mobile::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  --join: calc(var(--timer-inset) + 2px);
+  bottom: calc((var(--timer-height) - 2px) / 2);
+  border: 2px solid #fcd34d;
+  border-radius: inherit;
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% 100%,
+    calc(100% - var(--join)) 100%,
+    calc(100% - var(--join)) calc(100% - 3px),
+    var(--join) calc(100% - 3px),
+    var(--join) 100%,
+    0 100%
+  );
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .splendor-board.is-my-turn > .splendor-mobile::after {
+    animation: splendor-table-pulse 1.1s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes splendor-table-pulse {
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 @keyframes splendor-turn-glow {

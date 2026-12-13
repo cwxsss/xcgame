@@ -43,39 +43,116 @@ export function StepLimit({ seconds, canEdit, save }) {
 
 export function Opening({ G, name, playerID, choose, connected }) {
   const choices = G.choices ?? {};
-  const label = (id) => (id === 'dice' ? '掷骰子' : name(id) + ' 执黑');
-  const rival = playerID === '0' ? '1' : '0';
+  const self = String(playerID);
+  const rival = self === '0' ? '1' : '0';
+  const ai = G.bots?.includes(rival);
+  const status = !connected
+    ? '连接中断，正在重连…'
+    : ai
+      ? 'AI 会接受你的选择'
+      : choices[rival]
+        ? '对方提议' +
+          (choices[rival] === 'dice'
+            ? '掷骰子'
+            : choices[rival] === self
+              ? '你执黑'
+              : '你执白') +
+          '，选择相同方案即可开局'
+        : choices[self]
+          ? '等待对方确认，你仍可更改选择'
+          : '双方选择相同方案后开局';
+
   return (
-    <section className="mg-board-wrap gm-arena gm-opening">
-      <h2>决定先手</h2>
-      <p>黑棋先行。双方选择相同方案后开局，掷骰子时点数大的一方执黑。</p>
-      {['dice', ...seats].map((id) => (
-        <button
-          type="button"
-          key={id}
-          disabled={!connected}
-          aria-pressed={choices[playerID] === id}
-          className={'mg-btn' + (choices[playerID] === id ? ' is-gold' : '')}
-          onClick={() => choose(id)}
-        >
-          {id === 'dice'
-            ? '⚄  掷骰子'
-            : label(id) + (id === playerID ? '（你）' : '')}
-        </button>
-      ))}
-      <p role="status">
-        {!connected
-          ? '正在重连…'
-          : G.bots?.includes(rival)
-            ? 'AI 将接受你的选择'
-            : choices[rival]
-              ? '对方选择了「' +
-                label(choices[rival]) +
-                '」，你可以选择同一方案或提议其他方案。'
-              : choices[playerID]
-                ? '等待对方确认，可重新选择'
-                : '等待双方选择'}
-      </p>
+    <section
+      className="mg-board-wrap gm-arena gm-opening"
+      aria-labelledby="gm-opening-title"
+    >
+      <div className="gm-scroll">
+        <header>
+          <div className="gm-illustration" aria-hidden="true">
+            <i className="gomoku-stone is-black" />
+            <i className="gomoku-stone is-white" />
+            <i className="gomoku-stone is-black" />
+          </div>
+          <h2 id="gm-opening-title">决定先手</h2>
+          <p>黑棋先行，白棋后手</p>
+        </header>
+        <div className="gm-methods">
+          <button
+            type="button"
+            disabled={!connected}
+            aria-pressed={choices[self] === 'dice'}
+            className="gm-dice-choice"
+            onClick={() => choose('dice')}
+          >
+            <svg aria-hidden="true" width="44" height="44" viewBox="0 0 48 48">
+              <g transform="rotate(-14 24 24)">
+                <rect
+                  x="5"
+                  y="7"
+                  width="38"
+                  height="38"
+                  rx="9"
+                  fill="#cfa673"
+                />
+                <rect
+                  x="5"
+                  y="4"
+                  width="38"
+                  height="38"
+                  rx="9"
+                  fill="#fff4de"
+                />
+                {[
+                  [15, 14],
+                  [33, 14],
+                  [24, 23],
+                  [15, 32],
+                  [33, 32],
+                ].map(([x, y]) => (
+                  <circle
+                    key={x + '-' + y}
+                    cx={x}
+                    cy={y}
+                    r="3.5"
+                    fill="#a63523"
+                  />
+                ))}
+              </g>
+            </svg>
+            <span>
+              <b>掷骰子</b>
+              <small>点数大的一方执黑</small>
+            </span>
+          </button>
+          <div className="gm-divider">或指定先手</div>
+          <div className="gm-sides">
+            {[self, rival].map((id) => (
+              <button
+                type="button"
+                key={id}
+                disabled={!connected}
+                aria-pressed={choices[self] === id}
+                onClick={() => choose(id)}
+              >
+                <i
+                  className={
+                    'gomoku-stone ' + (id === self ? 'is-black' : 'is-white')
+                  }
+                  aria-hidden="true"
+                />
+                <span>
+                  <b>{id === self ? '我执黑' : '我执白'}</b>
+                  <small title={name(id)}>
+                    {id === self ? '我先行' : '对方先行'} · {name(id)}
+                  </small>
+                </span>
+              </button>
+            ))}
+          </div>
+          <p role="status">{status}</p>
+        </div>
+      </div>
     </section>
   );
 }

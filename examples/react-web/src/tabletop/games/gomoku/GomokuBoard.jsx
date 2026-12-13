@@ -8,6 +8,9 @@ import {
 } from '../../shared/SharedGameLobby';
 
 const STAR_POINTS = new Set(['3,3', '3,11', '7,7', '11,3', '11,11']);
+const STAR_LINES = new Set(
+  [...STAR_POINTS].flatMap((point) => point.split(',').map(Number)),
+);
 
 function BoardGrid() {
   const ref = React.useRef(null);
@@ -17,19 +20,28 @@ function BoardGrid() {
     function draw() {
       const rect = canvas.getBoundingClientRect();
       const ratio = window.devicePixelRatio || 1;
-      canvas.width = Math.round(rect.width * ratio);
-      canvas.height = Math.round(rect.height * ratio);
+      // 使用浏览器对齐两端边界后的实际像素尺寸，避免缩放时丢失中间一行或一列。
+      const span = (start, end) =>
+        Math.round(end * ratio) - Math.round(start * ratio);
+      const rotated = window.matchMedia('(orientation: portrait)').matches
+        ? document.body.classList.contains('tt-force-landscape')
+        : document.body.classList.contains('tt-force-portrait');
+      const width = span(rect.left, rect.right);
+      const height = span(rect.top, rect.bottom);
+      canvas.width = rotated ? height : width;
+      canvas.height = rotated ? width : height;
       const pen = canvas.getContext('2d');
       if (!pen) return;
-      const weight = Math.max(1, Math.floor(ratio));
+      const thin = Math.max(1, Math.floor(ratio));
+      const weight = (i) => (STAR_LINES.has(i) ? thin * 2 : thin);
       const offset = (size, i) =>
-        Math.round(((i + 0.5) * size) / 15 - weight / 2);
+        Math.round(((i + 0.5) * size) / 15 - weight(i) / 2);
       const x = (i) => offset(canvas.width, i);
       const y = (i) => offset(canvas.height, i);
       pen.fillStyle = 'rgba(58, 35, 10, 0.68)';
       for (let i = 0; i < 15; i++) {
-        pen.rect(x(i), y(0), weight, y(14) - y(0) + weight);
-        pen.rect(x(0), y(i), x(14) - x(0) + weight, weight);
+        pen.rect(x(i), y(0), weight(i), y(14) - y(0) + thin);
+        pen.rect(x(0), y(i), x(14) - x(0) + thin, weight(i));
       }
       pen.fill();
     }

@@ -475,12 +475,11 @@ a {
 }
 
 @media (max-width: 620px) {
-  .tt-site:has(.splendor-mobile, .splendor-mobile-lobby, .avalon-mobile) {
+  .tt-site:has(.splendor-mobile, .splendor-mobile-lobby) {
     min-height: 100dvh;
   }
 
-  .tt-site:has(.splendor-mobile, .splendor-mobile-lobby, .avalon-mobile)
-    .tt-main {
+  .tt-site:has(.splendor-mobile, .splendor-mobile-lobby) .tt-main {
     display: flex;
     flex-direction: column;
     width: calc(100% - 0.75rem);
@@ -489,12 +488,7 @@ a {
     position: relative;
   }
 
-  .tt-site:has(
-      .splendor-mobile,
-      .splendor-mobile-lobby,
-      .avalon-mobile,
-      .mg-board-wrap
-    )
+  .tt-site:has(.splendor-mobile, .splendor-mobile-lobby, .mg-board-wrap)
     .tt-room-header {
     flex-wrap: nowrap;
     min-height: 2.5rem;
@@ -504,12 +498,7 @@ a {
     padding-top: env(safe-area-inset-top, 0px);
   }
 
-  .tt-site:has(
-      .splendor-mobile,
-      .splendor-mobile-lobby,
-      .avalon-mobile,
-      .mg-board-wrap
-    )
+  .tt-site:has(.splendor-mobile, .splendor-mobile-lobby, .mg-board-wrap)
     .tt-room-header
     > div {
     display: flex;
@@ -519,46 +508,26 @@ a {
     min-width: 0;
   }
 
-  .tt-site:has(
-      .splendor-mobile,
-      .splendor-mobile-lobby,
-      .avalon-mobile,
-      .mg-board-wrap
-    )
+  .tt-site:has(.splendor-mobile, .splendor-mobile-lobby, .mg-board-wrap)
     .tt-room-header
     h1 {
     margin: 0;
     font-size: 1rem;
   }
 
-  .tt-site:has(
-      .splendor-mobile,
-      .splendor-mobile-lobby,
-      .avalon-mobile,
-      .mg-board-wrap
-    )
+  .tt-site:has(.splendor-mobile, .splendor-mobile-lobby, .mg-board-wrap)
     .tt-room-header
     p {
     display: none;
   }
 
-  .tt-site:has(
-      .splendor-mobile,
-      .splendor-mobile-lobby,
-      .avalon-mobile,
-      .mg-board-wrap
-    )
+  .tt-site:has(.splendor-mobile, .splendor-mobile-lobby, .mg-board-wrap)
     .tt-back {
     font-size: 0.75rem;
     white-space: nowrap;
   }
 
-  .tt-site:has(
-      .splendor-mobile,
-      .splendor-mobile-lobby,
-      .avalon-mobile,
-      .mg-board-wrap
-    )
+  .tt-site:has(.splendor-mobile, .splendor-mobile-lobby, .mg-board-wrap)
     .tt-room-header
     .tt-button {
     min-height: 2.15rem;
@@ -567,12 +536,7 @@ a {
     white-space: nowrap;
   }
 
-  .tt-site:has(
-      .splendor-mobile,
-      .splendor-mobile-lobby,
-      .avalon-mobile,
-      .mg-board-wrap
-    )
+  .tt-site:has(.splendor-mobile, .splendor-mobile-lobby, .mg-board-wrap)
     .tt-invite-popover {
     margin-top: 0.6rem;
     padding: 0.55rem;
@@ -627,28 +591,26 @@ a {
     white-space: nowrap;
   }
 
-  .tt-site:has(.splendor-mobile, .splendor-mobile-lobby, .avalon-mobile)
+  .tt-site:has(.splendor-mobile, .splendor-mobile-lobby)
     .voice-panel.is-collapsed {
     position: static;
     align-self: flex-end;
     margin-top: auto;
   }
 
-  .tt-site:has(.splendor-mobile, .splendor-mobile-lobby, .avalon-mobile)
-    .voice-launcher {
+  .tt-site:has(.splendor-mobile, .splendor-mobile-lobby) .voice-launcher {
     min-height: 34px;
     gap: 0.15rem;
     padding: 0.1rem 0.42rem;
   }
 
-  .tt-site:has(.splendor-mobile, .splendor-mobile-lobby, .avalon-mobile)
-    .voice-launcher-icon {
+  .tt-site:has(.splendor-mobile, .splendor-mobile-lobby) .voice-launcher-icon {
     width: 24px;
     height: 24px;
     font-size: 0.82rem;
   }
 
-  .tt-site:has(.splendor-mobile, .splendor-mobile-lobby, .avalon-mobile)
+  .tt-site:has(.splendor-mobile, .splendor-mobile-lobby)
     .voice-launcher-copy
     > span {
     display: none;
@@ -834,25 +796,17 @@ a {
   }
 }
 
-.tt-avalon-seat-choices {
+.tt-seat-choices {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
   gap: 6px;
   margin-block: 8px;
 }
 
-.tt-avalon-seat-choices button[aria-pressed='true'] {
+.tt-seat-choices button[aria-pressed='true'] {
   border-color: #6652a3;
   background: #eee7fb;
   color: #342465;
-}
-
-.tt-avalon-seat-controls {
-  margin-block: 5px;
-}
-
-.tt-avalon-seat-controls summary {
-  cursor: pointer;
 }
 
 /* ==========================================================================

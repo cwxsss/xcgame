@@ -4,14 +4,7 @@ import { useRoomSize } from './shared/useRoomSize';
 import { RoomMenu } from './shared/RoomMenu';
 import { Client } from 'boardgame.io/react';
 import { SocketIO } from 'boardgame.io/multiplayer';
-import { Avalon } from './games/avalon/avalon';
 import { Splendor } from './games/splendor/splendor';
-import { AvalonBoard } from './games/avalon/AvalonBoard';
-import {
-  AVALON_MODES,
-  AVALON_ROLE_OPTIONS,
-  resolveAvalonOptions,
-} from './games/avalon/avalon-options';
 import { SplendorBoard } from './games/splendor/SplendorBoard';
 import { Gomoku } from './games/gomoku/gomoku';
 import { GomokuBoard } from './games/gomoku/GomokuBoard';
@@ -61,9 +54,8 @@ const games = {
     symbol: '⚔️',
     counts: [5, 6, 7, 8, 9, 10],
     description: '秘密领取身份，组队执行任务，在投票与发言中识别敌友。',
-    game: Avalon,
-    board: AvalonBoard,
-    isWaiting: (G) => G.phase === 'waiting',
+    category: 'party',
+    externalPath: '/avalon/',
   },
   gomoku: {
     title: '五子棋',
@@ -178,8 +170,10 @@ const games = {
   },
 };
 
+// 独立游戏只能交给网关，不能注册为内置房间。
+const localGames = Object.entries(games).filter(([, item]) => !item.externalPath);
 const clients = Object.fromEntries(
-  Object.entries(games).map(([key, { game, board: Board, isWaiting }]) => [
+  localGames.map(([key, { game, board: Board, isWaiting }]) => [
     key,
     Client({
       game,
@@ -219,7 +213,7 @@ const seats = new Map();
 function readRoom() {
   const [, path, game, matchID, extra] = window.location.hash.split('/');
   return path === 'room' &&
-    Object.hasOwn(games, game) &&
+    Object.hasOwn(clients, game) &&
     matchID &&
     !extra &&
     roomCode.test(matchID)
@@ -324,15 +318,14 @@ function announceSeatLost(matchID, playerID, credentials, replaced) {
   }));
 }
 
-function AvalonSeatChoices({
+function SeatChoices({
   players,
-  currentID,
   selectedID,
   onSelect,
   disabled,
 }) {
   return (
-    <div className="tt-avalon-seat-choices" role="group" aria-label="选择座位">
+    <div className="tt-seat-choices" role="group" aria-label="选择座位">
       {players.map((player) => {
         const id = String(player.id);
         return (
@@ -345,9 +338,7 @@ function AvalonSeatChoices({
             onClick={() => onSelect(id)}
           >
             {Number(id) + 1}号 ·{' '}
-            {id === currentID
-              ? '你'
-              : (player.name ?? (id === '0' ? '房主位' : '空座'))}
+            {player.name ?? (id === '0' ? '房主位' : '空座')}
           </button>
         );
       })}
@@ -399,17 +390,6 @@ function playerCount(counts) {
   return `${counts[0]}–${counts.at(-1)} 人`;
 }
 
-function safeGamePath(path) {
-  if (typeof path !== 'string' || !path.startsWith('/')) return null;
-  try {
-    const target = new URL(path, window.location.origin);
-    if (target.origin !== window.location.origin) return null;
-    return `${target.pathname}${target.search}${target.hash}`;
-  } catch {
-    return null;
-  }
-}
-
 function Home() {
   const accessInfo = useContext(EntryAccessContext);
   const [game, setGame] = useState('splendor');
@@ -419,7 +399,6 @@ function Home() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [joinError, setJoinError] = useState('');
-  const [options, setOptions] = useState({ mode: 'base', customRoles: [] });
   const [ddzOptions, setDdzOptions] = useState({
     laizi: false,
     noShuffle: false,
@@ -428,10 +407,6 @@ function Home() {
   const [category, setCategory] = useState('all');
   const [searchText, setSearchText] = useState('');
   const [panelTab, setPanelTab] = useState('create');
-
-  function configurationPath(key) {
-    return safeGamePath(accessInfo?.[`${key}Path`]);
-  }
 
   function selectGame(key) {
     setGame(key);
@@ -451,7 +426,9 @@ function Home() {
     ? new Set(accessInfo.allowedGames)
     : null;
   const allEntries = Object.entries(games).filter(
-    ([key]) => !allowedGameSet || allowedGameSet.has(key),
+    ([key, item]) =>
+      (!allowedGameSet || allowedGameSet.has(key)) &&
+      (!item.externalPath || accessInfo?.[`${key}Path`] === item.externalPath),
   );
 
   useEffect(() => {
@@ -460,11 +437,10 @@ function Home() {
       setGame(firstKey);
       setCount(games[firstKey].counts[0]);
     }
-  }, [accessInfo?.allowedGames]);
+  }, [accessInfo, game]);
 
   const filteredEntries = allEntries.filter(([key, item]) => {
-    const cat =
-      item.category ?? (key === 'avalon' ? 'party' : 'strategy');
+    const cat = item.category ?? 'strategy';
     if (category !== 'all' && cat !== category) return false;
     const q = searchText.trim().toLowerCase();
     if (!q) return true;
@@ -484,11 +460,9 @@ function Home() {
     setError('');
     setBusy(true);
     try {
-      if (game === 'avalon') resolveAvalonOptions(options, count);
       const { matchID } = await request(`/games/${game}/create`, {
         numPlayers: count,
         unlisted: true,
-        ...(game === 'avalon' ? { setupData: options } : {}),
         ...(game === 'doudizhu' ? { setupData: ddzOptions } : {}),
       });
       const room = { game, matchID };
@@ -526,6 +500,14 @@ function Home() {
 
   return (
     <div className="tt-hall">
+      {window.location.hash.startsWith('#/room/avalon/') && (
+        <p className="tt-notice" role="status">
+          旧版阿瓦隆房间已停用，请向房主索取新的圆桌房间链接。
+          {allEntries.some(([key]) => key === 'avalon') && (
+            <a href={games.avalon.externalPath}>进入阿瓦隆圆桌</a>
+          )}
+        </p>
+      )}
       <section className="tt-hero" aria-labelledby="tt-title">
         <div className="tt-hero-copy">
           <span className="tt-hero-badge">在线桌游大厅 · 共 {allEntries.length} 款可玩</span>
@@ -586,7 +568,7 @@ function Home() {
           ) : (
             <div className="tt-games" aria-label="选择游戏">
               {filteredEntries.map(([key, item]) => {
-                const path = configurationPath(key);
+                const path = item.externalPath;
                 const selected = game === key;
                 return (
                   <button
@@ -623,7 +605,7 @@ function Home() {
           )}
         </section>
 
-        {game && (
+        {allEntries.some(([key]) => key === game) && (
           <aside
             id="lobby-action-dock"
             className="tt-dock"
@@ -642,7 +624,7 @@ function Home() {
             </div>
 
             {(() => {
-              const dockPath = configurationPath(game);
+              const dockPath = games[game].externalPath;
               if (dockPath) {
                 return (
                   <div className="tt-panel tt-dock-form">
@@ -705,13 +687,6 @@ function Home() {
                     </button>
                   </span>
                 </label>
-                {game === 'avalon' && (
-                  <AvalonOptions
-                    options={options}
-                    setOptions={setOptions}
-                    setCount={setCount}
-                  />
-                )}
                 <label>
                   游戏人数
                   <select
@@ -778,75 +753,6 @@ function Home() {
   );
 }
 
-function AvalonOptions({ options, setOptions, setCount }) {
-  function toggleRole(role, enabled) {
-    setOptions((current) => ({
-      ...current,
-      customRoles: enabled
-        ? [...current.customRoles, role]
-        : current.customRoles.filter((value) => value !== role),
-    }));
-  }
-  return (
-    <>
-      <label>
-        对局模式
-        <select
-          value={options.mode}
-          onChange={(event) => {
-            const mode = event.target.value;
-            setOptions({ mode, customRoles: [] });
-            if (AVALON_MODES[mode].min) setCount(AVALON_MODES[mode].min);
-          }}
-        >
-          {Object.entries(AVALON_MODES).map(([value, { name, min }]) => (
-            <option value={value} key={value}>
-              {name}
-              {min ? `（${min} 人）` : ''}
-            </option>
-          ))}
-        </select>
-      </label>
-      <p className="tt-mode-description">{AVALON_MODES[options.mode].detail}</p>
-      {options.mode === 'custom' && (
-        <fieldset className="tt-options">
-          <legend>额外角色</legend>
-          {Object.entries(AVALON_ROLE_OPTIONS).map(([value, label]) => (
-            <label key={value}>
-              <input
-                type="checkbox"
-                checked={options.customRoles.includes(value)}
-                onChange={(event) => toggleRole(value, event.target.checked)}
-              />
-              {label}
-            </label>
-          ))}
-        </fieldset>
-      )}
-      <details className="tt-options">
-        <summary>自定义对局规则</summary>
-        {Object.entries({
-          dice: '掷骰决定首任队长',
-          lady: '湖中仙女验人',
-          leaderOnTeam: '队长必须随队出征',
-          earlyAssassin: '允许刺客提前刺杀',
-        }).map(([key, label]) => (
-          <label key={key}>
-            <input
-              type="checkbox"
-              checked={options[key] ?? AVALON_MODES[options.mode][key] ?? false}
-              onChange={(event) =>
-                setOptions({ ...options, [key]: event.target.checked })
-              }
-            />
-            {label}
-          </label>
-        ))}
-      </details>
-    </>
-  );
-}
-
 function Room({ room, roomCodeButton }) {
   const [info, setInfo] = useState(null);
   const [seat, setSeat] = useState(() => readSeat(room));
@@ -882,7 +788,6 @@ function Room({ room, roomCodeButton }) {
   const handledSwapSeqRef = React.useRef(null);
   const game = games[room.game];
   const GameClient = clients[room.game];
-  const isAvalon = room.game === 'avalon';
   const seatingOpen = Boolean(info?.seatingOpen);
   const canChangeSeat = seatingOpen && waiting && seat && seat.playerID !== '0';
   const inviteUrl = new URL(roomHash(room), window.location.origin).href;
@@ -1170,12 +1075,7 @@ function Room({ room, roomCodeButton }) {
   async function join(event) {
     event.preventDefault();
     const trimmed = name.trim();
-    if (
-      !trimmed ||
-      busy ||
-      (isAvalon && (!seatingOpen || selectedSeat === null))
-    )
-      return;
+    if (!trimmed || busy) return;
     saveNickname(trimmed);
     setBusy(true);
     setError('');
@@ -1482,25 +1382,6 @@ function Room({ room, roomCodeButton }) {
       {info && seatVerified &&
         (seat ? (
           <>
-            {canChangeSeat && isAvalon && (
-              <details className="tt-panel tt-avalon-seat-controls">
-                <summary>换座或离座</summary>
-                <AvalonSeatChoices
-                  players={info.players}
-                  currentID={seat.playerID}
-                  disabled={busy}
-                  onSelect={changeSeat}
-                />
-                <button
-                  type="button"
-                  className="tt-button tt-secondary"
-                  disabled={busy}
-                  onClick={() => changeSeat(null)}
-                >
-                  离开座位
-                </button>
-              </details>
-            )}
             <GameClient
               key={`board:${seat.playerID}`}
               matchID={room.matchID}
@@ -1544,19 +1425,17 @@ function Room({ room, roomCodeButton }) {
             <form className="tt-panel tt-join" onSubmit={join}>
               <h2>在这张桌上入座</h2>
               <p>{info.players.length} 人房间</p>
-              {seatingOpen ? (
-                <AvalonSeatChoices
+              {seatingOpen && (
+                <SeatChoices
                   players={info.players}
                   selectedID={selectedSeat}
                   disabled={busy}
                   onSelect={(id) =>
                     setSelectedSeat((current) =>
-                      !isAvalon && current === id ? null : id,
+                      current === id ? null : id,
                     )
                   }
                 />
-              ) : (
-                isAvalon && <p>当前房间已停止入座。</p>
               )}
               <label>
                 你的昵称
@@ -1581,9 +1460,7 @@ function Room({ room, roomCodeButton }) {
               </label>
               <button
                 className="tt-button tt-primary"
-                disabled={
-                  busy || (isAvalon && (!seatingOpen || selectedSeat === null))
-                }
+                disabled={busy}
                 type="submit"
               >
                 {busy ? '正在加入…' : '加入房间'}

@@ -750,6 +750,7 @@ export function SplendorBoard({
           </div>
         )}
         <SplendorTable
+          turnProgress={turnProgress}
           G={G}
           ctx={ctx}
           moves={moves}
@@ -796,16 +797,6 @@ export function SplendorBoard({
           turnVoice={turnVoice}
           onChangeTurnVoice={changeTurnVoice}
         />
-        {/* 始终在桌面最下方固定占位，避免轮到自己时牌桌高度跳动 */}
-        <div
-          className={`splendor-turn-progress${turnProgress ? ' is-active' : ''}`}
-          aria-hidden="true"
-        >
-          <div
-            className={`splendor-turn-progress__fill is-${turnProgress?.level ?? 'ok'}`}
-            style={{ width: `${turnProgress ? turnProgress.pct : 0}%` }}
-          />
-        </div>
         {ctx.gameover && !showResults && (
           <div className="splendor-result-reopen">
             <button type="button" onClick={() => setShowResults(true)}>
@@ -1650,6 +1641,7 @@ function MobileLobby({
 }
 
 function SplendorTable({
+  turnProgress,
   G,
   ctx,
   moves,
@@ -1901,6 +1893,17 @@ function SplendorTable({
 
   return (
     <div ref={tableRef} className="splendor-mobile" aria-label="宝石商人棋盘">
+      <div className="splendor-timer-edge">
+        <div
+          className={`splendor-turn-progress${turnProgress ? ' is-active' : ''}`}
+          aria-hidden="true"
+        >
+          <div
+            className={`splendor-turn-progress__fill is-${turnProgress?.level ?? 'ok'}`}
+            style={{ width: `${turnProgress ? turnProgress.pct : 0}%` }}
+          />
+        </div>
+      </div>
       {fxItems.length > 0 && (
         <div className="splendor-fx-layer" aria-hidden="true">
           {fxItems.map((item) => {
