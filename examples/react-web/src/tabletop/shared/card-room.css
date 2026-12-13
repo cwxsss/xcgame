@@ -216,6 +216,7 @@
   --rim: #e7c88a;
   --motif: '↻';
 }
+.cr-resign,
 .cr-sound,
 .cr-table header summary,
 .cr-tools summary {
@@ -229,8 +230,22 @@
   cursor: pointer;
   list-style: none;
 }
+.cr-resign,
 .cr-sound {
   margin-left: auto;
+}
+.cr-resign {
+  color: #ffd1c4;
+  border-color: #ffb39c66;
+}
+.cr-resign + .cr-sound {
+  margin-left: 0;
+}
+@container (max-width: 680px) {
+  .cr-table[data-game='colorcards'] header :is(.cr-resign, .cr-sound, summary) {
+    font-size: 11px;
+    padding: 7px 5px;
+  }
 }
 .cr-avatar {
   position: relative;
