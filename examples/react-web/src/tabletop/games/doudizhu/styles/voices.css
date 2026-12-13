@@ -1,0 +1,110 @@
+.ddz-arena > .ddz-reactions {
+  grid-area: table;
+}
+
+.ddz-popover .ddz-voices-link,
+.ddz-quick-chat summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin-top: 6px;
+  padding: 8px 10px;
+  background: #ffffff10;
+  border-radius: 9px;
+  color: #ffdf96;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.ddz-popover.ddz-voice-panel {
+  width: min(100%, 336px);
+}
+
+.ddz-voice-picker {
+  display: flex;
+  gap: 5px;
+}
+
+.ddz-voice-picker select,
+.ddz-voice-picker button {
+  border: 1px solid #ffffff18;
+  border-radius: 8px;
+  padding: 6px 10px;
+  background: #102f38;
+  color: #d9eeeb;
+  font-size: 13px;
+}
+
+.ddz-voice-picker select {
+  min-width: 0;
+  flex: 1;
+}
+
+.ddz-popover .ddz-voice-list {
+  max-height: clamp(84px, 100cqh - 178px, 280px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #85c5ba55 transparent;
+  margin-top: 6px;
+  text-align: left;
+}
+
+.ddz-voice-list button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 10px;
+  padding: 9px 10px;
+  line-height: 1.4;
+  text-align: left;
+  border-bottom: 1px solid #ffffff0e;
+  font-weight: 500;
+  touch-action: pan-y;
+}
+
+.ddz-voice-list button span {
+  color: #86ddca;
+  font-size: 11px;
+}
+
+.ddz-voice-panel button[aria-pressed='true'] {
+  background: #297064;
+  color: #ffe4a1;
+}
+
+.ddz-reactions:has(.ddz-quick-chat[open]) > div {
+  display: none;
+}
+
+.ddz-quick-chat summary::after {
+  content: '⌄';
+}
+
+.ddz-quick-chat[open] summary::after {
+  transform: rotate(180deg);
+}
+
+.ddz-chat-bubble {
+  position: absolute;
+  z-index: 5;
+  top: clamp(44px, 12cqh, 86px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 52%;
+  padding: 7px 14px;
+  border: 1px solid #ddb46985;
+  border-radius: 14px;
+  background: #092730f7;
+  color: #fffcf3;
+  font-size: clamp(12px, 2.3cqh, 17px);
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+
+.ddz-chat-bubble strong {
+  color: #ffdf96;
+  margin-right: 9px;
+}

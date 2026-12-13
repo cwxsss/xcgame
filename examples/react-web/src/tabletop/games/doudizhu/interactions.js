@@ -1,3 +1,5 @@
+import { quickChats } from './quickChats';
+
 export const interactionLabels = {
   tomato: '扔番茄',
   coffee: '倒咖啡',
@@ -9,15 +11,24 @@ export const interactionCooldown = 2000;
 
 const seats = new Set(['0', '1', '2']);
 
-// Chat is broadcast verbatim by boardgame.io. Only accept a fixed card-table
-// gesture, never free text, URLs, client coordinates or arbitrary fields.
+// Only allow known gestures or phrase IDs. Text and URLs stay on the client.
 export function isInteraction(message) {
   const payload = message?.payload;
+  if (
+    typeof message?.id !== 'string' ||
+    !/^[a-zA-Z0-9_-]{7}$/.test(message.id) ||
+    Object.keys(message).length !== 3 ||
+    !seats.has(message.sender)
+  )
+    return false;
+  if (payload?.type === 'ddz-quick-chat') {
+    return (
+      Object.keys(payload).length === 2 &&
+      Number.isInteger(payload.code) &&
+      Object.hasOwn(quickChats, payload.code)
+    );
+  }
   return (
-    typeof message?.id === 'string' &&
-    /^[a-zA-Z0-9_-]{7}$/.test(message.id) &&
-    Object.keys(message).length === 3 &&
-    seats.has(message.sender) &&
     payload?.type === 'ddz-interaction' &&
     Object.keys(payload).length === 3 &&
     typeof payload.kind === 'string' &&

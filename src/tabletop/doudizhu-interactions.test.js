@@ -12,6 +12,24 @@ const message = {
 };
 const packet = [client.matchID, message, client.credentials];
 
+test('快捷聊天只接受已有录音的编号，和道具共用冷却', () => {
+  const chat = { ...message, payload: { type: 'ddz-quick-chat', code: 0 } };
+  const allow = createInteractionGate();
+  expect(allow(client, [client.matchID, chat, client.credentials], 0)).toBe(
+    true,
+  );
+  expect(allow(client, packet, interactionCooldown - 1)).toBe(false);
+  expect(allow(client, packet, interactionCooldown)).toBe(true);
+  for (const code of ['0', -1, 1.2, 45, 65, 'constructor', null]) {
+    expect(isInteraction({ ...chat, payload: { ...chat.payload, code } })).toBe(
+      false,
+    );
+  }
+  expect(
+    isInteraction({ ...chat, payload: { ...chat.payload, url: 'other' } }),
+  ).toBe(false);
+});
+
 test.each(['tomato', 'coffee', 'flower', 'cheers'])(
   '支持向另一席位发送 %s',
   (kind) => {

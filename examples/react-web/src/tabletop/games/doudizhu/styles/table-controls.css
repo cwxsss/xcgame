@@ -7,7 +7,7 @@
   position: relative;
   z-index: 4;
 }
-.ddz-arena .mg-status-bar:has(.ddz-music-panel) {
+.ddz-arena .mg-status-bar:has(.ddz-popover) {
   z-index: 7;
 }
 .ddz-flight {
@@ -28,8 +28,7 @@
   flex: 0 0 100%;
   max-width: 360px;
 }
-.ddz-lobby-tools .ddz-music-trigger,
-.ddz-arena .ddz-music-trigger,
+:is(.ddz-lobby-tools, .ddz-arena) :is(.ddz-music-trigger, .ddz-theme-trigger),
 .ddz-arena .ddz-avatar-card,
 .ddz-popover button {
   font: inherit;
@@ -38,8 +37,7 @@
   touch-action: manipulation;
 }
 
-.ddz-lobby-tools .ddz-music-trigger,
-.ddz-arena .ddz-music-trigger {
+:is(.ddz-lobby-tools, .ddz-arena) :is(.ddz-music-trigger, .ddz-theme-trigger) {
   display: inline-flex;
   align-items: center;
   gap: 3px;
@@ -75,7 +73,7 @@
   margin-left: auto;
 }
 .ddz-arena .ddz-avatar-card[aria-expanded='true'],
-.ddz-arena .ddz-music-trigger[aria-expanded='true'] {
+.ddz-arena :is(.ddz-music-trigger, .ddz-theme-trigger)[aria-expanded='true'] {
   outline: 2px solid #97f0da;
   outline-offset: 1px;
 }
@@ -128,22 +126,11 @@
   font: 21px/1 sans-serif;
 }
 
-.ddz-seat-anchor {
-  position: relative;
-  /* 桌面落在桌沿下方，矮屏给出牌和互动菜单留空间。 */
-  top: clamp(6px, 17cqh - 44px, 144px);
-  max-width: 100%;
-  width: fit-content;
-}
-.ddz-seat-anchor .ddz-reactions {
-  top: calc(100% + 6px);
-  left: 0;
-  width: min(294px, 88cqw);
-  box-sizing: border-box;
-}
-.is-right .ddz-seat-anchor .ddz-reactions {
-  left: auto;
-  right: 0;
+.ddz-reactions {
+  left: 50%;
+  transform: translateX(-50%);
+  top: 70px;
+  width: min(100%, 314px);
 }
 .ddz-reactions > div {
   display: grid;
@@ -162,8 +149,8 @@
   cursor: wait;
 }
 .ddz-reactions button svg {
-  width: clamp(26px, 8cqh, 47px);
-  height: clamp(26px, 8cqh, 47px);
+  width: 47px;
+  height: 47px;
   display: block;
   margin: 0 auto;
   filter: drop-shadow(0 3px 2px #05171f66);
@@ -248,35 +235,5 @@
   }
   .ddz-arena .ddz-interact-mark {
     padding: 0 2px;
-  }
-}
-
-/* 矮屏将关闭键并入同一行，给出牌区留出空间。 */
-@container ddz-landscape (max-height: 445px) {
-  .ddz-seat-anchor .ddz-reactions {
-    display: flex;
-    align-items: center;
-    padding: 4px;
-    gap: 4px;
-    width: min(278px, 90cqw);
-    border-radius: 12px;
-  }
-  .ddz-reactions > div {
-    flex: 1;
-  }
-  .ddz-reactions header {
-    order: 1;
-    padding: 0;
-  }
-  .ddz-reactions header :is(strong, small) {
-    display: none;
-  }
-  .ddz-reactions button[data-action] {
-    line-height: 14px;
-    padding: 1px;
-  }
-  .ddz-reactions button svg {
-    width: 24px;
-    height: 24px;
   }
 }
