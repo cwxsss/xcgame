@@ -1,5 +1,5 @@
 /* 房间、准备室和牌桌共用横向坐标，所有尺寸以旋转后的可用空间为准。 */
-.tt-site[data-game='doudizhu'] {
+.tt-site:is([data-game='doudizhu'], [data-game='paodekuai']) {
   container: ddz-room / size;
   position: fixed;
   inset: 0;
@@ -12,13 +12,13 @@
   background: #f7f5ef;
 }
 
-.tt-site[data-game='doudizhu']:has(.ddz-arena) {
+.tt-site:is([data-game='doudizhu'], [data-game='paodekuai']):has(.ddz-arena) {
   container-name: ddz-landscape;
   overflow: hidden;
   background: #0b3036;
 }
 
-.tt-site[data-game='doudizhu']:has(.mg-lobby) {
+.tt-site:is([data-game='doudizhu'], [data-game='paodekuai']):has(.mg-lobby) {
   display: grid;
   grid-template-rows: auto 1fr;
   background:
@@ -28,7 +28,7 @@
 
 /* 竖向桌面窗口保持文字正向，居中放置横版牌桌。 */
 @media (orientation: portrait) and (min-width: 761px) and (not (any-pointer: coarse)) {
-  .tt-site[data-game='doudizhu']:has(.ddz-arena) {
+  .tt-site:is([data-game='doudizhu'], [data-game='paodekuai']):has(.ddz-arena) {
     height: 75dvw;
     margin-block: auto;
     box-shadow: 0 0 0 100vmax #081f26;
@@ -38,7 +38,8 @@
 /* 手机浏览器即使不支持锁定方向，也让整间房随设备横放。 */
 @media (orientation: portrait) and (max-width: 760px),
   (orientation: portrait) and (any-pointer: coarse) {
-  body.tt-force-landscape .tt-site[data-game='doudizhu'] {
+  body.tt-force-landscape
+    .tt-site:is([data-game='doudizhu'], [data-game='paodekuai']) {
     inset: 0 auto auto 100dvw;
     width: 100dvh;
     height: 100dvw;
@@ -86,7 +87,8 @@
 }
 
 @container ddz-room (min-width: 0px) {
-  .tt-site[data-game='doudizhu'] .tt-main:has(.mg-lobby) {
+  .tt-site:is([data-game='doudizhu'], [data-game='paodekuai'])
+    .tt-main:has(.mg-lobby) {
     width: min(100%, 984px);
     padding: 6px 12px;
     margin: auto;

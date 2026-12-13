@@ -189,7 +189,7 @@ const clients = Object.fromEntries(
         }, [onWaitingChange, waiting]);
         const { guarded, feedback } = useMoveFeedback(
           props,
-          !waiting && !props.ctx.gameover && !Object.hasOwn(cardRooms, key),
+          !waiting && !props.ctx.gameover && (key === 'paodekuai' || !Object.hasOwn(cardRooms, key)),
         );
         const autoPlay = props.G.autoPlayPlayers?.includes(
           String(props.playerID),
@@ -1681,7 +1681,7 @@ export function TabletopApp() {
 
   return (
     <div className="tt-site" data-game={room?.game}
-      data-table-tools={['guandan', 'holdem', 'paigow', 'niuniu', 'paodekuai'].includes(room?.game)
+      data-table-tools={['guandan', 'holdem', 'paigow', 'niuniu'].includes(room?.game)
         ? 'top' : room?.game === 'zjh' ? 'landscape' : undefined}>
       <header className={`tt-site-header${room ? ' is-in-room' : ''}`}>
         <div className="tt-header-left">

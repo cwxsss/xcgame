@@ -1,6 +1,6 @@
-import { PaodekuaiHand } from './PaodekuaiHand';
 import { RevealHand } from './RevealHand';
 import { CardTools, Clock, RoundResult, CardSettings } from './CardTools';
+import { PaodekuaiBoard } from '../games/paodekuai/PaodekuaiBoard';
 import React, { useState } from 'react';
 import {
   SharedGameLobby,
@@ -53,7 +53,7 @@ function winningCards(game, winners, board, players) {
       if (hand.length === 2 && board.length === 5) {
         evaluateHoldem([...hand, ...board]).cards.forEach((c) => marked.add(c));
       }
-    } else if (game === 'paodekuai' || game === 'colorcards') {
+    } else if (game === 'colorcards') {
       if (!hand.length) board.forEach((c) => marked.add(c));
     } else hand.forEach((c) => marked.add(c));
   }
@@ -267,7 +267,7 @@ function CardTable({
       : playerNameFromMatch(matchData, p.id),
   }));
   const name = (id) => playerNameFromMatch(names, id);
-  const many = game === 'paodekuai' || game === 'colorcards';
+  const many = game === 'colorcards';
   const table = React.useRef(null);
   const { sound, toggleSound, play } = useCardEffects(
     table,
@@ -286,10 +286,6 @@ function CardTable({
     game === 'colorcards' && actions.find((a) => a.name === 'resign');
   const draw = actions.find((a) => a.name === 'drawCard');
   const reveal = ['zjh', 'niuniu', 'holdem'].includes(game);
-  const passOnly =
-    game === 'paodekuai' &&
-    actions.length === 1 &&
-    actions[0].name === 'passTurn';
   const [pending, setPending] = useState(null);
   const [collapsed, setCollapsed] = useState(false);
   // 手牌、筹码与轮次以服务端为准，等待期间不允许重复提交。
@@ -350,7 +346,7 @@ function CardTable({
     setRaise('');
     setError('');
   }, [me?.active, G.series?.round]);
-  const selectable = !passOnly && many && me?.active && !over && isConnected;
+  const selectable = many && me?.active && !over && isConnected;
   const choose = (id) => {
     setError('');
     setPicked((prev) =>
@@ -535,11 +531,6 @@ function CardTable({
               )}
             </>
           )}
-          {game === 'paodekuai' && !board.length && (
-            <strong className="cr-stage">
-              {me?.active ? '请先出牌' : '等待出牌'}
-            </strong>
-          )}
           {pot != null && (
             <div className="cr-pot">
               底池 <strong>{pot}</strong>
@@ -556,7 +547,7 @@ function CardTable({
           )}
           {!over && (
             <div className="cr-hint" role="status">
-              {passOnly ? '没有能压过上一手的牌，请选择不出' : hint}
+              {hint}
             </div>
           )}
           {over && (
@@ -612,11 +603,6 @@ function CardTable({
               cards={me.cards}
               detail={me.detail}
               {...{ game, Face, marked, over }}
-            />
-          ) : game === 'paodekuai' ? (
-            <PaodekuaiHand
-              cards={me.cards}
-              {...{ picked, setPicked, selectable, setError, marked, Face }}
             />
           ) : (
             <div
@@ -681,18 +667,6 @@ function CardTable({
                 <span className="cr-confirm" role="status">
                   {pending.label} · 等待确认
                 </span>
-              )}
-              {!passOnly && picked.length > 0 && game === 'paodekuai' && (
-                <button
-                  type="button"
-                  className="ddz-choice is-decline"
-                  onClick={() => {
-                    setPicked([]);
-                    setError('');
-                  }}
-                >
-                  重选
-                </button>
               )}
               {game !== 'colorcards' && me?.active && (
                 <TurnClock
@@ -833,7 +807,7 @@ export const cardRooms = Object.fromEntries(
           (_, i) => i + game.minPlayers,
         ),
         game,
-        board: room(key, engine),
+        board: key === 'paodekuai' ? PaodekuaiBoard : room(key, engine),
         isWaiting: (G) => !G.started,
       },
     ];

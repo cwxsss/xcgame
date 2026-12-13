@@ -25,7 +25,14 @@ function seatVoice(self, name) {
 }
 
 export function actionCue(prev, G, myId, theme = null) {
-  if (!prev || !G.started || G.actionSeq !== prev.actionSeq + 1) return null;
+  if (!prev || !G.started) return null;
+  if (
+    G.isPaodekuai &&
+    !G.playedCards.length &&
+    (!prev.started || G.series?.round > prev.series?.round)
+  )
+    return { url: dealUrl, deal: true };
+  if (G.actionSeq !== prev.actionSeq + 1) return null;
   if (G.lastVoice) {
     // 最后一次叫抢可能已进入加倍阶段，且叫地主者可能再次回抢。
     const doubling = G.lastVoice.startsWith('double_');
@@ -54,7 +61,10 @@ export function actionCue(prev, G, myId, theme = null) {
   const play = G.lastPlay;
   if (!play || G.passCount || G.playedCards.length <= prev.playedCards.length) {
     // The second pass clears both passed flags but retains the last player.
-    const seat = (Number(prev.lastPlayer) + prev.passCount + 1) % 3;
+    const seat =
+      (Number(prev.lastPlayer) +
+        (prev.passCount + 1) * (G.isPaodekuai ? 2 : 1)) %
+      3;
     const variant = Math.floor(Math.random() * 4) + 1;
     return {
       url: seatVoice(seat === Number(myId), 'pass_' + variant),

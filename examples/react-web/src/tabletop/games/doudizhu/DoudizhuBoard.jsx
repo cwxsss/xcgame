@@ -186,6 +186,9 @@ function KittyCards({ theme, G, compact, children }) {
 
 export function DoudizhuBoard({
   G,
+  rules,
+  lobbySettings,
+  onFinishSeries,
   ctx,
   moves,
   playerID,
@@ -210,7 +213,7 @@ export function DoudizhuBoard({
   const dragRef = useRef(null);
   const hintIdxRef = useRef(0);
   const lastTickSecRef = useRef(null);
-  const music = useTableMusic(G, soundOn, isConnected, Boolean(ctx.gameover));
+  const music = useTableMusic(G, soundOn, isConnected, Boolean(ctx.gameover || G.winners));
   const { effect, audio, handRef, dealing } = usePlayFeedback(
     G,
     myId,
@@ -221,7 +224,7 @@ export function DoudizhuBoard({
   const arena = useRef(null);
   const [popup, togglePopup] = useTablePopup();
   const [theme, setTheme] = useTableTheme();
-  const canInteract = isConnected && !ctx.gameover && Boolean(sendChatMessage);
+  const canInteract = isConnected && !ctx.gameover && !G.winners && Boolean(sendChatMessage);
   const target = canInteract && G.players.some((p) => p.id === popup) ? popup : null;
 
   useEffect(() => {
@@ -236,7 +239,7 @@ export function DoudizhuBoard({
       dragRef.current = null;
       if (!drag?.adding || !drag.moved || drag.ids.size < 3) return;
       const selCards = drag.hand.filter((c) => drag.ids.has(c.id));
-      const smartIds = smartPickDdzFromSelection(selCards, drag.prevPlay, drag.wildRank);
+      const smartIds = drag.smartPick ? drag.smartPick(selCards) : smartPickDdzFromSelection(selCards, drag.prevPlay, drag.wildRank);
       if (smartIds && smartIds.length > 0) {
         setSelectedIds(new Set(smartIds));
       }
@@ -273,7 +276,7 @@ export function DoudizhuBoard({
     for (const c of G.playedCards ?? []) {
       playedCounts.set(c.rank, (playedCounts.get(c.rank) ?? 0) + 1);
     }
-    return DDZ_COUNTER_RANKS.map((item) => {
+    return (rules?.counterRanks ?? DDZ_COUNTER_RANKS).map((item) => {
       const left = Math.max(
         0,
         item.total -
@@ -282,11 +285,11 @@ export function DoudizhuBoard({
       );
       return { ...item, left };
     });
-  }, [me?.hand, G.playedCards]);
+  }, [me?.hand, G.playedCards, rules]);
 
   const isMyTurn =
     Boolean(G.started) &&
-    !ctx.gameover &&
+    !ctx.gameover && !G.winners &&
     isActive &&
     isConnected &&
     (G.stage === 'double'
@@ -326,7 +329,7 @@ export function DoudizhuBoard({
     }
   }, [G.started, soundOn, isMyTurn, mySec]);
 
-  const mode = modeLabel(G.options, G.wildRank);
+  const mode = G.isPaodekuai ? `跑得快 · 第 ${G.series?.round ?? 1} 局` : modeLabel(G.options, G.wildRank);
   const bonus = G.kittyBonus;
   const bonusText = bonus && `底牌${bonus.label} ×${bonus.factor}`;
   const activePrevPlay = G.lastPlayer === myId ? null : G.lastPlay;
@@ -336,15 +339,15 @@ export function DoudizhuBoard({
     if (!cards.length) return null;
     return {
       count: cards.length,
-      pattern: classifyDdzHand(cards, G.wildRank, activePrevPlay),
+      pattern: rules ? rules.classify(cards) : classifyDdzHand(cards, G.wildRank, activePrevPlay),
     };
-  }, [me?.hand, selectedIds, G.wildRank, activePrevPlay]);
+  }, [me?.hand, selectedIds, G.wildRank, activePrevPlay, rules]);
 
   const replies = useMemo(
     () => isMyTurn && G.stage === 'play' && activePrevPlay && me
-      ? findAllDdzHints(me.hand, activePrevPlay, G.wildRank)
+      ? (rules ? rules.hints() : findAllDdzHints(me.hand, activePrevPlay, G.wildRank))
       : null,
-    [isMyTurn, G.stage, me?.hand, activePrevPlay, G.wildRank],
+    [isMyTurn, G.stage, me?.hand, activePrevPlay, G.wildRank, rules],
   );
   const passOnly = replies?.length === 0;
 
@@ -372,8 +375,8 @@ export function DoudizhuBoard({
     const curStep = G.actionSeconds ?? 60;
     return (
       <SharedGameLobby
-        title="斗地主"
-        subtitle={`3 人 · ${mode || '经典'} · 叫抢地主`}
+        title={G.isPaodekuai ? "跑得快" : "斗地主"}
+        subtitle={G.isPaodekuai ? "3 人 · 48 张 · 黑桃 3 首出" : `3 人 · ${mode || '经典'} · 叫抢地主`}
         symbol="🃏"
         G={G}
         ctx={ctx}
@@ -390,7 +393,7 @@ export function DoudizhuBoard({
           {themePicker}
           {musicPicker}
         </div>
-        <div className="xq-lobby-time-box">
+        {lobbySettings ?? <div className="xq-lobby-time-box">
           <div className="xq-lobby-time-row">
             <span>回合限时</span>
             <div className="xq-time-pills">
@@ -412,7 +415,7 @@ export function DoudizhuBoard({
               ))}
             </div>
           </div>
-        </div>
+        </div>}
       </SharedGameLobby>
     );
   }
@@ -446,6 +449,7 @@ export function DoudizhuBoard({
         moved: false,
         hand: me.hand,
         prevPlay: activePrevPlay,
+        smartPick: rules?.smartPick,
         wildRank: G.wildRank,
       };
     }
@@ -472,7 +476,7 @@ export function DoudizhuBoard({
   }
 
   function handleHint() {
-    const all = replies ?? findAllDdzHints(me.hand, activePrevPlay, G.wildRank);
+    const all = replies ?? rules?.hints() ?? findAllDdzHints(me.hand, activePrevPlay, G.wildRank);
     if (all.length > 0) {
       const pick = all[hintIdxRef.current % all.length];
       hintIdxRef.current += 1;
@@ -550,7 +554,7 @@ export function DoudizhuBoard({
 
   function renderOpponentSeat(player, side) {
     const isTurn =
-      !ctx.gameover &&
+      !ctx.gameover && !G.winners &&
       (G.stage === 'double'
         ? player.doubleChoice == null
         : String(ctx.currentPlayer) === player.id);
@@ -638,13 +642,13 @@ export function DoudizhuBoard({
           )}
           <span className="mg-pill is-gold">
             <span>
-              <span className="ddz-total-label">总倍数&nbsp;</span>×{G.multiplier}
+              {G.isPaodekuai ? `炸弹 ${G.settings?.bomb ?? 5} 分` : <><span className="ddz-total-label">总倍数&nbsp;</span>×{G.multiplier}</>}
             </span>
             {showCounter && bonusBadge}
           </span>
         </div>
         {showCounter ? (
-          <div className="ddz-counter-bar" role="group" aria-label="实时记牌器（外牌剩余张数）">
+          <div className="ddz-counter-bar" style={G.isPaodekuai ? {gridTemplateColumns:'repeat(13,minmax(0,1fr))'} : undefined} role="group" aria-label="实时记牌器（外牌剩余张数）">
             {counterData.map((item) => (
               <div
                 key={item.rank}
@@ -655,10 +659,10 @@ export function DoudizhuBoard({
                 <b>{item.left}</b>
               </div>
             ))}
-            <KittyCards theme={theme} G={G} compact />
+            {!G.isPaodekuai && <KittyCards theme={theme} G={G} compact />}
           </div>
         ) : (
-          <KittyCards theme={theme} G={G}>
+          G.isPaodekuai ? <span className="ddz-kitty-box">{G.played.length ? '逆时针出牌' : '♠ 3 首出'}</span> : <KittyCards theme={theme} G={G}>
             {bonusBadge || <span className="ddz-kitty-label">底牌</span>}
           </KittyCards>
         )}
@@ -687,11 +691,13 @@ export function DoudizhuBoard({
 
       {G.winners && (
         <Settlement
+          key={G.finalResult ? 'final' : 'round'}
           G={G}
           myId={myId}
           displayName={displayName}
           renderRemainingHand={renderRemainingHand}
           onRematch={onRematch ?? (myId === '0' ? moves.restartMatch : null)}
+          onFinishSeries={onFinishSeries}
           busy={rematchBusy}
           error={rematchError}
         />
@@ -710,7 +716,7 @@ export function DoudizhuBoard({
             {(G.lastPlay?.wildAs?.length || G.lastPlay?.bombKind) && !G.passCount && !G.winners
               ? playLabel(G.lastPlay)
               : dealing ? '正在发牌…' : G.lastAction}
-            {!G.passCount && !G.winners && ['bomb', 'rocket'].includes(G.lastPlay?.type) && ' · 倍数 ×2'}
+            {!G.isPaodekuai && !G.passCount && !G.winners && ['bomb', 'rocket'].includes(G.lastPlay?.type) && ' · 倍数 ×2'}
           </div>
 
           <div className="ddz-my-desk">
@@ -770,7 +776,7 @@ export function DoudizhuBoard({
       <section className="ddz-hand-area" aria-label="我的手牌">
         <div className="ddz-my-bar">
           <span>
-            {G.landlord === myId
+            {G.isPaodekuai ? "跑得快" : G.landlord === myId
               ? '👑 地主'
               : G.landlord
                 ? '🌾 农民'

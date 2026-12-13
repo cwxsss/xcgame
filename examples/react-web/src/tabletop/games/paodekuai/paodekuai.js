@@ -117,6 +117,7 @@ function deal(G, random) {
   for (let i = 0; i < 3; i++) {
     G.players[i].hand = sortPaodekuaiHand(deck.slice(i * 16, i * 16 + 16));
     G.players[i].passed = false;
+    G.players[i].tableCards = [];
   }
   G.startingPlayer = G.players.findIndex((p) =>
     p.hand.some((card) => card.id === 0),
@@ -127,6 +128,7 @@ function deal(G, random) {
   G.lastPlayer = null;
   G.passCount = 0;
   G.played = [];
+  G.actionSeq = 1;
   G.bombScore = [0, 0, 0];
   G.winner = null;
   G.lastAction = '发牌完成，持有黑桃 3 的玩家先出牌';
@@ -326,6 +328,11 @@ export const Paodekuai = {
             G.players[Number(playerID)].hand = G.players[
               Number(playerID)
             ].hand.filter((card) => !ids.includes(card.id));
+            G.actionSeq = (G.actionSeq ?? 0) + 1;
+            for (const p of G.players) {
+              p.passed = false;
+              if (p.id === String(playerID)) p.tableCards = cards;
+            }
             G.lastPlay = { playerID: String(playerID), cards, shape };
             G.lastPlayer = String(playerID);
             G.passCount = 0;
@@ -372,10 +379,17 @@ export const Paodekuai = {
               G.lastPlayer === String(playerID)
             )
               return INVALID_MOVE;
+            G.actionSeq = (G.actionSeq ?? 0) + 1;
+            G.players[playerID].passed = true;
+            G.players[playerID].tableCards = [];
             G.passCount += 1;
             G.lastAction = `${Number(playerID) + 1}号选择不出`;
             if (G.passCount >= 2) {
               const next = Number(G.lastPlayer ?? ctx.currentPlayer);
+              for (const p of G.players) {
+                p.passed = false;
+                p.tableCards = [];
+              }
               G.lastPlay = null;
               G.lastPlayer = null;
               G.passCount = 0;
@@ -394,7 +408,7 @@ export const Paodekuai = {
     return {
       ...G,
       players: G.players.map((p) =>
-        p.id === viewer
+        p.id === viewer || G.winner != null
           ? p
           : { ...p, hand: [], handCount: p.handCount ?? p.hand.length },
       ),
