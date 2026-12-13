@@ -150,8 +150,8 @@ body.tt-in-game .tt-site:not([data-game='doudizhu']) {
   --room-height: 100dvh;
   --room-tools: 52px;
   --play-height: calc(
-    var(--room-height) - var(--room-tools) - env(safe-area-inset-top) -
-      env(safe-area-inset-bottom)
+    var(--room-height) - var(--room-tools) - var(--table-top-gap, 0px) -
+      env(safe-area-inset-top) - env(safe-area-inset-bottom)
   );
   padding: env(safe-area-inset-top) env(safe-area-inset-right)
     env(safe-area-inset-bottom) env(safe-area-inset-left);
@@ -163,6 +163,13 @@ body.tt-in-game .tt-site:not([data-game='doudizhu']) .tt-main {
   height: 100%;
   max-width: none;
   position: relative;
+}
+/* 外框与浏览器边缘留出间隔，等量扣减牌桌高度，保持底部工具栏不动。 */
+body.tt-in-game .tt-site[data-game='splendor'] {
+  --table-top-gap: clamp(6px, 1.2dvmin, 16px);
+}
+body.tt-in-game .tt-site[data-game='splendor'] .tt-main {
+  padding-top: var(--table-top-gap);
 }
 body.tt-in-game .tt-site:not([data-game='doudizhu']) .bgio-client {
   width: 100%;
@@ -246,13 +253,6 @@ body.tt-in-game .tt-site .bgio-client > .cr-table {
 }
 .tt-site .xq-arena .xq-svg-shell {
   max-width: min(100%, max(250px, calc((var(--play-height) - 282px) * 0.86)));
-}
-.tt-site .gm-opening {
-  justify-content: center;
-}
-.tt-site .gm-opening > * {
-  width: min(96%, 580px);
-  margin-inline: auto;
 }
 @container room-area (min-width:540px) and (max-height:540px) {
   body.tt-in-game .tt-site .bgio-client > .cr-table {
@@ -458,17 +458,6 @@ body.tt-in-game .tt-site .bgio-client > .cr-table {
       .splendor-mobile-self
     ) {
     grid-column: 2;
-  }
-  .tt-site .avalon-desktop {
-    display: grid;
-    grid-template-columns: 30% minmax(0, 1fr);
-    gap: 3px;
-  }
-  .tt-site .avalon-desktop > .tabletop-grid {
-    grid-area: 1/2/8/3;
-    grid-template-columns: 1fr 1fr;
-    max-height: 480px;
-    overflow: auto;
   }
 }
 
