@@ -777,7 +777,11 @@ export function DoudizhuBoard({
               ' · 倍数 ×2'}
           </div>
 
-          <div className="ddz-my-desk">{renderPlayedCards(me)}</div>
+          <div className="ddz-my-desk">
+            {G.stage === 'play' && !ctx.gameover && String(ctx.currentPlayer) === myId
+              ? null
+              : renderPlayedCards(me)}
+          </div>
         </div>
       </section>
       {canInteract && (

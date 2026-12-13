@@ -130,7 +130,8 @@
 
 .ddz-seat-anchor {
   position: relative;
-  top: clamp(5px, 2.4cqh, 26px);
+  /* 桌面落在桌沿下方，矮屏给出牌和互动菜单留空间。 */
+  top: clamp(6px, 17cqh - 44px, 144px);
   max-width: 100%;
   width: fit-content;
 }
