@@ -134,7 +134,6 @@ export function bidOptions(G) {
 function dealRound(G, random) {
   const deck = createDeck(random, G.options?.noShuffle);
   G.wildRank = G.options?.laizi ? random.Die(13) + 2 : null;
-  G.playHistory = [];
   for (let i = 0; i < 3; i++) {
     G.players[i].hand = sortPokerHand(deck.splice(0, 17));
     G.players[i].passed = false;
@@ -259,11 +258,8 @@ export const Doudizhu = {
       options: {
         laizi,
         noShuffle: options?.noShuffle === true,
-        botLevel:
-          !laizi && options?.botLevel === 'douzero' ? 'douzero' : 'normal',
       },
       wildRank: null,
-      playHistory: [],
       started: false,
       ready: Array.from({ length: ctx.numPlayers }, () => false),
       actionSeconds: 60,
@@ -385,7 +381,6 @@ export const Doudizhu = {
               else if (G.lastPlayer === pid) p.tableCards = [];
             }
             G.playedCards.push(...sortedSel);
-            G.playHistory?.push(sortedSel.map((c) => c.rank));
             G.lastPlay = pattern;
             G.lastPlayCards = sortedSel;
             G.lastPlayer = pid;
@@ -425,7 +420,6 @@ export const Doudizhu = {
             const pid = String(playerID);
             if (!G.lastPlay || G.lastPlayer === pid) return INVALID_MOVE;
             G.players[Number(pid)].passed = true;
-            G.playHistory?.push([]);
             G.players[Number(pid)].tableCards = [];
             G.passCount += 1;
             G.actionSeq = (G.actionSeq ?? 0) + 1;

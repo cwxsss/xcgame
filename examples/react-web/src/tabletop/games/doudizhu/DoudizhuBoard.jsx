@@ -32,7 +32,6 @@ import { CardArt, CardArtFilters } from './CardArt';
 
 const rankLabels = new Map(DDZ_COUNTER_RANKS.map(({ rank, label }) => [rank, label]));
 const bombLabels = { soft: '软炸', hard: '硬炸', pure: '纯癞炸' };
-const douzeroNote = '出牌优先使用 DouZero，未配置或服务异常时改用规则 AI。';
 
 function modeLabel(options, wildRank) {
   const labels = [];
@@ -51,60 +50,38 @@ function playLabel(pattern) {
 
 export function DoudizhuOptions({ options, setOptions }) {
   return (
-    <>
-      <fieldset className="tt-options ddz-room-rules">
-        <legend>附加玩法（可多选）</legend>
-        <div>
-          <label>
-            <input
-              type="checkbox"
-              name="laizi"
-              checked={options.laizi}
-              onChange={({ target }) =>
-                setOptions({
-                  ...options,
-                  laizi: target.checked,
-                  botLevel: 'normal',
-                })
-              }
-            />
-            癞子
-          </label>
-          <label>
-            <input
-              type="checkbox"
-              name="noShuffle"
-              checked={options.noShuffle}
-              onChange={({ target }) =>
-                setOptions({ ...options, noShuffle: target.checked })
-              }
-            />
-            不洗牌
-          </label>
-        </div>
-        <p>
-          底牌加倍只取最高一项。单王、对子 ×2，顺子、同花 ×3，双王、三条、同花顺 ×4。
-        </p>
-        {options.laizi && <p>癞子可代替除王以外的点数，单出按原点数算。</p>}
-        {options.noShuffle && <p>整叠切牌发放，更容易拿到炸弹。</p>}
-      </fieldset>
-      <label>
-        AI 难度
-        <select
-          name="botLevel"
-          value={options.botLevel}
-          disabled={options.laizi}
-          onChange={({ target }) =>
-            setOptions({ ...options, botLevel: target.value })
-          }
-        >
-          <option value="normal">普通 · 规则 AI</option>
-          <option value="douzero">高难度 · DouZero</option>
-        </select>
-        {options.laizi && <small>癞子玩法仅支持普通难度。</small>}
-        {options.botLevel === 'douzero' && <small>{douzeroNote}</small>}
-      </label>
-    </>
+    <fieldset className="tt-options ddz-room-rules">
+      <legend>附加玩法（可多选）</legend>
+      <div>
+        <label>
+          <input
+            type="checkbox"
+            name="laizi"
+            checked={options.laizi}
+            onChange={({ target }) =>
+              setOptions({ ...options, laizi: target.checked })
+            }
+          />
+          癞子
+        </label>
+        <label>
+          <input
+            type="checkbox"
+            name="noShuffle"
+            checked={options.noShuffle}
+            onChange={({ target }) =>
+              setOptions({ ...options, noShuffle: target.checked })
+            }
+          />
+          不洗牌
+        </label>
+      </div>
+      <p>
+        底牌加倍只取最高一项。单王、对子 ×2，顺子、同花 ×3，双王、三条、同花顺 ×4。
+      </p>
+      {options.laizi && <p>癞子可代替除王以外的点数，单出按原点数算。</p>}
+      {options.noShuffle && <p>整叠切牌发放，更容易拿到炸弹。</p>}
+    </fieldset>
   );
 }
 
@@ -340,7 +317,6 @@ export function DoudizhuBoard({
   const mode = modeLabel(G.options, G.wildRank);
   const bonus = G.kittyBonus;
   const bonusText = bonus && `底牌${bonus.label} ×${bonus.factor}`;
-  const highDifficulty = G.options?.botLevel === 'douzero';
   const activePrevPlay = G.lastPlayer === myId ? null : G.lastPlay;
   // 癞子组合的计算不随倒计时刷新。跟牌预览采用与服务端相同的解释。
   const selection = useMemo(() => {
@@ -385,7 +361,7 @@ export function DoudizhuBoard({
     return (
       <SharedGameLobby
         title="斗地主"
-        subtitle={`3 人 · ${mode || '经典'} · 叫抢地主 · ${highDifficulty ? '高难度 AI' : '普通 AI'}`}
+        subtitle={`3 人 · ${mode || '经典'} · 叫抢地主`}
         symbol="🃏"
         G={G}
         ctx={ctx}
@@ -397,7 +373,6 @@ export function DoudizhuBoard({
         onStartWithAI={onStartWithAI}
         startingWithAI={startingWithAI}
       >
-        {highDifficulty && <span className="mg-lobby-sub">{douzeroNote}</span>}
         <div className="ddz-lobby-tools">
           <TableScenery theme={theme} lobby />
           {themePicker}
@@ -621,9 +596,6 @@ export function DoudizhuBoard({
     );
   }
 
-  const tableMode = [mode, highDifficulty && (showCounter ? '高难' : '优先 DouZero')]
-    .filter(Boolean)
-    .join(' · ');
   const bonusBadge = bonus && (
     <span
       className="ddz-kitty-bonus"
@@ -647,9 +619,9 @@ export function DoudizhuBoard({
       <div className={`mg-status-bar${showCounter ? ' has-counter' : ''}`}>
         <div className="ddz-round-info">
           {!isConnected && <span className="mg-pill is-warn">重连中</span>}
-          {tableMode && (
-            <span className="mg-pill ddz-mode-label" title={highDifficulty ? douzeroNote : undefined}>
-              {tableMode}
+          {mode && (
+            <span className="mg-pill ddz-mode-label">
+              {mode}
             </span>
           )}
           <span className="mg-pill is-gold">

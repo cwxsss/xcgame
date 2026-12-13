@@ -92,7 +92,7 @@ describe('斗地主选牌、提示与裁判', () => {
     });
   });
 
-  test('模型候选包含不同点数的带法，普通提示只保留代表组合', () => {
+  test('穷举候选包含不同点数的带法，普通提示只保留代表组合', () => {
     const hand = cards('5556667789');
     const prev = pattern('33344478');
     expect(findAllDdzHints(hand, prev)).toHaveLength(1);

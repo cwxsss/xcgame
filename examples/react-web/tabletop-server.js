@@ -32,7 +32,7 @@ import { Guandan } from './src/tabletop/games/guandan/guandan';
 import { cardEngines } from './src/tabletop/shared/card-engines';
 import { Mahjong } from './src/tabletop/games/mahjong/mahjong';
 import { chooseMiniGameBotMove } from './src/tabletop/shared/mini-games-bots';
-import { chooseDdzServerMove } from './tabletop-douzero';
+import { chooseDoudizhuMove } from './src/tabletop/games/doudizhu/bot';
 import { registerTabletopVoice } from './tabletop-voice';
 import { registerTabletopAccess } from './tabletop-access';
 import { replayMatchID } from './tabletop-rematch';
@@ -214,8 +214,7 @@ function botMove(gameName, state, checkOnly = false) {
     const pid = String(state.ctx.currentPlayer);
     if (!G.started || G.stage === 'double' || !G.bots.includes(pid))
       return null;
-    // Scheduling must not run a second inference just to check for work.
-    return checkOnly || chooseDdzServerMove(G, pid);
+    return checkOnly || chooseDoudizhuMove(G, pid);
   }
   if (gameName === 'splendor') return chooseSplendorBotMove(state);
   return chooseMiniGameBotMove(gameName, state);
