@@ -25,14 +25,14 @@ export const GD_TYPE_LABEL = {
   triple: '三同张',
   full_house: '三带二',
   straight: '顺子',
-  double_straight: '连对',
-  steel_plate: '钢板',
+  tube: '木板',
+  plate: '钢板',
   bomb: '炸弹',
   straight_flush: '同花顺',
   king_bomb: '天王炸',
 };
 
-export const GD_COUNTER_RANKS = [
+const GD_COUNTER_RANKS = [
   { rank: 17, label: '大王', total: 2 },
   { rank: 16, label: '小王', total: 2 },
   { rank: 14, label: 'A', total: 8 },
@@ -49,6 +49,29 @@ export const GD_COUNTER_RANKS = [
   { rank: 3, label: '3', total: 8 },
   { rank: 2, label: '2', total: 8 },
 ];
+
+// 逢人配单独计数，普通级牌只剩三种花色、共六张。
+export function guandanCounter(level, hand, playedRanks = [], playedWilds = 0) {
+  const counts = new Map(
+    GD_COUNTER_RANKS.map(({ rank, total }) => [rank, total]),
+  );
+  let stars = 2 - playedWilds;
+  for (const rank of playedRanks) counts.set(rank, counts.get(rank) - 1);
+  for (const card of hand) {
+    counts.set(card.rank, counts.get(card.rank) - 1);
+    if (isWildCard(card, level)) stars--;
+  }
+  const regular = GD_COUNTER_RANKS.map(({ rank, label }) => ({
+    rank,
+    label: label.replace('王', ''),
+    left: counts.get(rank) - (rank === level ? stars : 0),
+  }));
+  return [
+    { rank: 'wild', label: '★', left: stars },
+    ...regular.filter(({ rank }) => rank >= 16 || rank === level),
+    ...regular.filter(({ rank }) => rank < 16 && rank !== level),
+  ];
+}
 
 function createGuandanDeck(random) {
   const deck = [];
@@ -485,11 +508,21 @@ function updateGuandanClocks({ G, ctx }) {
   const finished = Boolean(G.winners) || Boolean(G.roundWinners);
   const unlimited = (G.actionSeconds ?? 30) === 0;
   const pid = ctx.currentPlayer;
-  return updateClocks(G, {
-    label: finished || unlimited ? null : '出牌',
-    seats: finished || unlimited || pid == null ? [] : [pid],
-    key: [G.round, ctx.turn, pid, finished].join(':'),
-  });
+  const timed = updateClocks(
+    { ...G, actionSeconds: G.actionSeconds ?? 30 },
+    {
+      label: finished || unlimited ? null : '出牌',
+      seats: finished || unlimited || pid == null ? [] : [pid],
+      key: [G.round, ctx.turn, pid, finished].join(':'),
+    },
+  );
+  // 机器人只展示回合时间，不加入真人超时判罚队列。
+  const botTurn = !finished && !unlimited && G.bots?.includes(pid);
+  const sameTurn = G.actionClocks?.key === timed.actionClocks.key;
+  timed.botTurnEndsAt = botTurn
+    ? (sameTurn && G.botTurnEndsAt) || Date.now() + timed.actionSeconds * 1000
+    : null;
+  return timed;
 }
 
 function dealGuandanRound(G, random) {
@@ -500,6 +533,9 @@ function dealGuandanRound(G, random) {
     G.players[i].hand = sortGuandanHand(deck.splice(0, 27), lvl);
     G.players[i].passed = false;
   }
+  G.tablePlays = {};
+  G.playedRanks = [];
+  G.playedWilds = 0;
   G.finishOrder = [];
   G.lastPlay = null;
   G.lastPlayCards = [];
@@ -516,6 +552,115 @@ function nextActiveSeat(G, fromId) {
     idx = (idx + 1) % 4;
   }
   return String(fromId);
+}
+
+function playGuandanCards({ G, playerID, events }, cardIds) {
+  if (G.roundWinners || G.winners || !Array.isArray(cardIds))
+    return INVALID_MOVE;
+  const pid = String(playerID);
+  const player = G.players[Number(pid)];
+  if (!player) return INVALID_MOVE;
+  const idSet = new Set(cardIds);
+  if (idSet.size !== cardIds.length || cardIds.length === 0)
+    return INVALID_MOVE;
+  const selected = player.hand.filter((c) => idSet.has(c.id));
+  if (selected.length !== cardIds.length) return INVALID_MOVE;
+
+  const activeLast = G.lastPlayer === pid ? null : G.lastPlay;
+  if (!canBeatGuandan(selected, activeLast, G.levelRank)) return INVALID_MOVE;
+
+  player.hand = player.hand.filter((c) => !idSet.has(c.id));
+  for (const p of G.players) p.passed = false;
+  G.lastPlay = classifyGuandanHand(selected, G.levelRank);
+  G.lastPlayCards = sortGuandanHand(selected, G.levelRank);
+  if (!G.tablePlays) G.tablePlays = {};
+  G.tablePlays[pid] = G.lastPlayCards;
+  if (!G.playedRanks) G.playedRanks = [];
+  G.playedRanks.push(...selected.map((card) => card.rank));
+  G.playedWilds =
+    (G.playedWilds ?? 0) +
+    selected.filter((card) => isWildCard(card, G.levelRank)).length;
+  G.lastPlayer = pid;
+  G.lastPlayKind = G.lastPlay?.type ?? 'play';
+  G.actionSeq = (G.actionSeq ?? 0) + 1;
+  G.lastAction = `座位${Number(pid) + 1} 出牌`;
+
+  if (player.hand.length === 0) {
+    G.finishOrder.push(pid);
+    const myTeam = player.team;
+    const partnerId = String((Number(pid) + 2) % 4);
+    const partnerFinished = G.players[Number(partnerId)].hand.length === 0;
+
+    if (partnerFinished) {
+      const remaining = G.players
+        .filter((p) => p.hand.length > 0)
+        .map((p) => p.id);
+      G.finishOrder.push(...remaining);
+      const secondId = G.finishOrder[1];
+      const thirdId = G.finishOrder[2];
+      const upgrade =
+        G.players[Number(secondId)].team === myTeam
+          ? 3
+          : G.players[Number(thirdId)].team === myTeam
+            ? 2
+            : 1;
+      G.bankerTeam = myTeam;
+      const nextLevel = G.levels[myTeam] + upgrade;
+      G.roundWinners = G.players
+        .filter((p) => p.team === myTeam)
+        .map((p) => p.id);
+
+      if (G.mode === 'quick' || nextLevel > 14) {
+        G.levels[myTeam] = Math.min(14, nextLevel);
+        G.winners = G.roundWinners;
+        G.lastAction = `${myTeam === 'red' ? '红队' : '蓝队'} 升 ${upgrade} 级并夺得最终胜利！`;
+      } else {
+        G.levels[myTeam] = nextLevel;
+        G.lastAction = `本局 ${myTeam === 'red' ? '红队' : '蓝队'} 胜出，升 ${upgrade} 级至打 ${LEVEL_LABELS[nextLevel]}！`;
+      }
+      return;
+    }
+    G.lastAction = `座位${Number(pid) + 1} 已出完（第 ${G.finishOrder.length} 游）`;
+  }
+
+  events.endTurn({ next: nextActiveSeat(G, pid) });
+}
+
+function passGuandanTurn({ G, playerID, events }) {
+  if (G.roundWinners || G.winners) return INVALID_MOVE;
+  const pid = String(playerID);
+  if (!G.players[Number(pid)] || !G.lastPlay || G.lastPlayer === pid)
+    return INVALID_MOVE;
+  G.players[Number(pid)].passed = true;
+  if (!G.tablePlays) G.tablePlays = {};
+  G.tablePlays[pid] = [];
+  G.lastPlayKind = 'pass';
+  G.actionSeq = (G.actionSeq ?? 0) + 1;
+  G.lastAction = `座位${Number(pid) + 1} 不要`;
+
+  const nextId = nextActiveSeat(G, pid);
+  if (nextId === G.lastPlayer) {
+    G.lastPlay = null;
+    G.tablePlays = {};
+    G.lastPlayCards = [];
+    events.endTurn({ next: nextId });
+    return;
+  }
+  const lastFinisher = G.players[Number(G.lastPlayer)];
+  const alivePlayers = G.players.filter((p) => p.hand.length > 0);
+  if (lastFinisher.hand.length === 0 && alivePlayers.every((p) => p.passed)) {
+    const partnerId = String((Number(G.lastPlayer) + 2) % 4);
+    const target =
+      G.players[Number(partnerId)].hand.length > 0 ? partnerId : nextId;
+    G.lastPlay = null;
+    G.tablePlays = {};
+    G.lastPlayCards = [];
+    for (const p of G.players) p.passed = false;
+    G.lastAction = `座位${Number(target) + 1} 接风领出！`;
+    events.endTurn({ next: target });
+    return;
+  }
+  events.endTurn({ next: nextId });
 }
 
 export const Guandan = {
@@ -567,6 +712,16 @@ export const Guandan = {
             G.mode = mode;
           },
         },
+        setActionSeconds: {
+          client: false,
+          noLimit: true,
+          ignoreStaleStateID: true,
+          move({ G, playerID }, seconds) {
+            if (String(playerID) !== '0' || G.started) return INVALID_MOVE;
+            if (![0, 15, 30, 60, 90].includes(seconds)) return INVALID_MOVE;
+            G.actionSeconds = seconds;
+          },
+        },
         startGame: {
           client: false,
           move({ G, playerID, random, events }) {
@@ -591,112 +746,34 @@ export const Guandan = {
       moves: {
         playCards: {
           client: false,
-          move({ G, playerID, events }, cardIds) {
-            if (G.roundWinners || G.winners || !Array.isArray(cardIds))
-              return INVALID_MOVE;
-            const pid = String(playerID);
-            const player = G.players[Number(pid)];
-            const idSet = new Set(cardIds);
-            if (idSet.size !== cardIds.length || cardIds.length === 0)
-              return INVALID_MOVE;
-            const selected = player.hand.filter((c) => idSet.has(c.id));
-            if (selected.length !== cardIds.length) return INVALID_MOVE;
-
-            const activeLast = G.lastPlayer === pid ? null : G.lastPlay;
-            if (!canBeatGuandan(selected, activeLast, G.levelRank))
-              return INVALID_MOVE;
-
-            player.hand = player.hand.filter((c) => !idSet.has(c.id));
-            for (const p of G.players) p.passed = false;
-            G.lastPlay = classifyGuandanHand(selected, G.levelRank);
-            G.lastPlayCards = sortGuandanHand(selected, G.levelRank);
-            G.lastPlayer = pid;
-            G.lastPlayKind = G.lastPlay?.type ?? 'play';
-            G.actionSeq = (G.actionSeq ?? 0) + 1;
-            G.lastAction = `座位${Number(pid) + 1} 出牌`;
-
-            if (player.hand.length === 0) {
-              G.finishOrder.push(pid);
-              const myTeam = player.team;
-              const partnerId = String((Number(pid) + 2) % 4);
-              const partnerFinished =
-                G.players[Number(partnerId)].hand.length === 0;
-
-              if (partnerFinished) {
-                // 本队两人都出完，小局结算
-                const remaining = G.players
-                  .filter((p) => p.hand.length > 0)
-                  .map((p) => p.id);
-                G.finishOrder.push(...remaining);
-                const secondId = G.finishOrder[1];
-                const thirdId = G.finishOrder[2];
-                const upgrade =
-                  G.players[Number(secondId)].team === myTeam
-                    ? 3
-                    : G.players[Number(thirdId)].team === myTeam
-                      ? 2
-                      : 1;
-                G.bankerTeam = myTeam;
-                const nextLevel = G.levels[myTeam] + upgrade;
-                G.roundWinners = G.players
-                  .filter((p) => p.team === myTeam)
-                  .map((p) => p.id);
-
-                if (G.mode === 'quick' || nextLevel > 14) {
-                  G.levels[myTeam] = Math.min(14, nextLevel);
-                  G.winners = G.roundWinners;
-                  G.lastAction = `${myTeam === 'red' ? '红队' : '蓝队'} 升 ${upgrade} 级并夺得最终胜利！`;
-                } else {
-                  G.levels[myTeam] = nextLevel;
-                  G.lastAction = `本局 ${myTeam === 'red' ? '红队' : '蓝队'} 胜出，升 ${upgrade} 级至打 ${LEVEL_LABELS[nextLevel]}！`;
-                }
-                return;
-              }
-              G.lastAction = `座位${Number(pid) + 1} 已出完（第 ${G.finishOrder.length} 游）`;
-            }
-
-            events.endTurn({ next: nextActiveSeat(G, pid) });
-          },
+          move: playGuandanCards,
         },
         passTurn: {
           client: false,
-          move({ G, playerID, events }) {
-            if (G.roundWinners || G.winners) return INVALID_MOVE;
-            const pid = String(playerID);
-            if (!G.lastPlay || G.lastPlayer === pid) return INVALID_MOVE;
-            G.players[Number(pid)].passed = true;
-            G.lastPlayKind = 'pass';
-            G.actionSeq = (G.actionSeq ?? 0) + 1;
-            G.lastAction = `座位${Number(pid) + 1} 不要`;
-
-            const nextId = nextActiveSeat(G, pid);
-            // 若下一位恰好是最后出牌者，则一圈无人管上，清空桌面；
-            // 若最后出牌者已经出完手牌，则对家搭档“接风”获得领出权！
-            if (nextId === G.lastPlayer) {
-              G.lastPlay = null;
-              G.lastPlayCards = [];
-              events.endTurn({ next: nextId });
-              return;
-            }
-            const lastFinisher = G.players[Number(G.lastPlayer)];
-            const alivePlayers = G.players.filter((p) => p.hand.length > 0);
+          move: passGuandanTurn,
+        },
+        markActionTimeouts: {
+          client: false,
+          noLimit: true,
+          move({ G, ctx, playerID, events }) {
             if (
-              lastFinisher.hand.length === 0 &&
-              alivePlayers.every((p) => p.passed)
-            ) {
-              const partnerId = String((Number(G.lastPlayer) + 2) % 4);
-              const target =
-                G.players[Number(partnerId)].hand.length > 0
-                  ? partnerId
-                  : nextId;
-              G.lastPlay = null;
-              G.lastPlayCards = [];
-              for (const p of G.players) p.passed = false;
-              G.lastAction = `座位${Number(target) + 1} 接风领出！`;
-              events.endTurn({ next: target });
-              return;
-            }
-            events.endTurn({ next: nextId });
+              ctx.currentPlayer == null ||
+              String(playerID) !== String(ctx.currentPlayer) ||
+              G.roundWinners ||
+              G.winners
+            )
+              return INVALID_MOVE;
+            const pid = String(ctx.currentPlayer);
+            const deadline = pid && G.actionClocks?.deadlines?.[pid];
+            if (pid == null || !deadline || deadline > Date.now())
+              return INVALID_MOVE;
+            const player = G.players[Number(pid)];
+            if (!player || player.hand.length === 0) return INVALID_MOVE;
+            const activeLast = G.lastPlayer === pid ? null : G.lastPlay;
+            const hint = findGuandanHint(player.hand, activeLast, G.levelRank);
+            if (hint)
+              return playGuandanCards({ G, playerID: pid, events }, hint);
+            return passGuandanTurn({ G, playerID: pid, events });
           },
         },
         nextRound: {
@@ -735,6 +812,9 @@ export const Guandan = {
   },
   playerView({ G, playerID }) {
     const id = String(playerID);
+    const viewer = G.players.find((p) => p.id === id);
+    const canWatchPartner =
+      viewer && G.started && !viewer.hand.length && G.finishOrder.includes(id);
     const {
       actionClocks: _actionClocks,
       resetActionClocks: _resetActionClocks,
@@ -744,12 +824,21 @@ export const Guandan = {
       ...publicState,
       players: G.players.map((p) => ({
         ...p,
-        hand: p.id === id || G.winners || G.roundWinners ? p.hand : [],
+        hand:
+          p.id === id ||
+          G.winners ||
+          G.roundWinners ||
+          (canWatchPartner && p.team === viewer.team)
+            ? p.hand
+            : [],
         handCount: p.hand.length,
       })),
       ...(G.winners || G.roundWinners
         ? { actionClock: null }
-        : actionClockView(G, playerID)),
+        : actionClockView(
+            { ...G, actionSeconds: G.actionSeconds ?? 30 },
+            playerID,
+          )),
     };
   },
 };
