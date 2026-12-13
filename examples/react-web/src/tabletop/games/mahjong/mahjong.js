@@ -582,7 +582,11 @@ export const Mahjong = {
               const used = new Set(same.map((t) => t.id));
               p.hand = sortMahjongHand(p.hand.filter((t) => !used.has(t.id)));
               fromP.discards.pop();
-              p.melds.push({ kind: 'mgang', tiles: [...same, tile] });
+              p.melds.push({
+                kind: 'mgang',
+                from: fromPid,
+                tiles: [...same, tile],
+              });
               G.actionSeq = (G.actionSeq ?? 0) + 1;
               G.lastSoundKind = 'gang';
               G.lastAction = `座位${Number(pid) + 1} 明杠【${tile.label}】`;
@@ -598,7 +602,11 @@ export const Mahjong = {
               const used = new Set(same.map((t) => t.id));
               p.hand = sortMahjongHand(p.hand.filter((t) => !used.has(t.id)));
               fromP.discards.pop();
-              p.melds.push({ kind: 'peng', tiles: [...same, tile] });
+              p.melds.push({
+                kind: 'peng',
+                from: fromPid,
+                tiles: [...same, tile],
+              });
               G.stage = 'play';
               G.pendingDiscard = null;
               G.claimOptions = {};
@@ -636,6 +644,7 @@ export const Mahjong = {
               fromP.discards.pop();
               p.melds.push({
                 kind: 'chi',
+                from: fromPid,
                 tiles: sortMahjongHand([...pickedPair, tile]),
               });
               G.stage = 'play';

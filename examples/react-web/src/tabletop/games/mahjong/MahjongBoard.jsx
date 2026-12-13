@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   SharedGameLobby,
-  SharedResultBanner,
   playerNameFromMatch,
 } from '../../shared/SharedGameLobby';
 import {
@@ -79,9 +78,7 @@ function MjTile({
   const bodySrc =
     variant === 'hand'
       ? '/images/mahjong/tiles/hand_bottom.png'
-      : variant === 'river-lr'
-        ? '/images/mahjong/tiles/down_show_lr.png'
-        : '/images/mahjong/tiles/down_show_bt.png';
+      : '/images/mahjong/tiles/down_show_bt.png';
 
   const Tag = onClick ? 'button' : 'span';
   return (
@@ -98,12 +95,7 @@ function MjTile({
         <img className="mj-tile-face" src={faceSrc} alt={tile.label} draggable={false} />
       )}
       {isNew && variant !== 'hand' && (
-        <img
-          className="mj-tile-pointer"
-          src="/images/mahjong/pointer_1.png"
-          alt=""
-          draggable={false}
-        />
+        <i className="mj-tile-pointer" aria-label="最新打出" />
       )}
     </Tag>
   );
@@ -111,23 +103,48 @@ function MjTile({
 
 function MjHiddenRack({ count, side }) {
   const shown = Math.min(14, Math.max(0, Number(count) || 0));
-  const src =
-    side === 'top'
-      ? '/images/mahjong/tiles/hand_top.png'
-      : side === 'left'
-        ? '/images/mahjong/tiles/hand_left.png'
-        : '/images/mahjong/tiles/hand_right.png';
   return (
     <div className={`mj-hidden-rack is-${side}`} aria-label={`余 ${count} 张`}>
       {Array.from({ length: shown }, (_, i) => (
-        <img key={i} className="mj-hidden-tile" src={src} alt="" draggable={false} />
+        <i key={i} className="mj-hidden-tile" aria-hidden="true" />
       ))}
+    </div>
+  );
+}
+
+function MahjongResult({ G, result, displayName, myId, onRematch, rematchBusy, rematchError }) {
+  const [collapsed, setCollapsed] = useState(false);
+  const title = result.draw ? '本局流局' : G.winInfo?.selfDraw ? '自摸胡牌' : G.winInfo ? '点炮胡牌' : '对局结束';
+  if (collapsed) {
+    return <button className="mj-reopen mg-btn is-gold" onClick={() => setCollapsed(false)}>查看结算</button>;
+  }
+  return (
+    <div className="mj-finale">
+      <section className="mj-tally" aria-label="本局结算">
+        <strong className="mj-gold-type">{title}</strong>
+        <div>{result.reason}</div>
+        {G.players.map((p) => (
+          <div key={p.id} className="mj-score-line">
+            <span>{result.winners?.includes(p.id) ? '胡' : G.winInfo?.from === p.id ? '炮' : '·'}</span>
+            <b>{displayName(p.id)}{myId === p.id && '（你）'}</b>
+            <strong>{p.score > 0 ? '+' : ''}{p.score} 分</strong>
+          </div>
+        ))}
+        {rematchError && <p role="alert">{rematchError}</p>}
+        <footer>
+          <button className="mg-btn" onClick={() => setCollapsed(true)}>查看牌桌</button>
+          {onRematch && <button className="mg-btn is-gold" disabled={rematchBusy} onClick={onRematch}>
+            {rematchBusy ? '正在准备…' : '再来一局'}
+          </button>}
+        </footer>
+      </section>
     </div>
   );
 }
 
 export function MahjongBoard({
   G,
+  log,
   ctx,
   moves,
   playerID,
@@ -143,6 +160,9 @@ export function MahjongBoard({
   const myId = String(playerID);
   const myNum = Number(myId);
   const me = G.players[myNum];
+  const detail = useRef(null);
+  const [riverId, setRiverId] = useState(null);
+
   const [selectedTileId, setSelectedTileId] = useState(null);
   const [soundOn, setSoundOn] = useState(true);
   const [now, setNow] = useState(Date.now);
@@ -266,6 +286,33 @@ export function MahjongBoard({
     }
     return [];
   }, [me?.hand, me?.melds, selectedTileId, rules.withHonors]);
+
+  // 只用本人的手牌判断听口。刚摸牌时还原摸牌前的组合，吃碰后不能自动出牌。
+  const [autoReady, setAutoReady] = useState(false);
+  const drawnId = isMyPlayTurn && G.lastSoundKind === 'draw' ? me?.lastDrawnId : null;
+  const waits = useMemo(() => {
+    if (!G.started || ctx.gameover || !me?.hand) return [];
+    if (me.hand.length % 3 === 1) return tingPreview;
+    if (drawnId == null || !me.hand.some(t => t.id === drawnId)) return [];
+    return getWaitingTiles(me.hand.filter(t => t.id !== drawnId), me.melds, rules.withHonors);
+  }, [G.started, ctx.gameover, me?.hand, me?.melds, drawnId, rules.withHonors, tingPreview]);
+  const ready = waits.length > 0;
+  const previewing = isMyPlayTurn && selectedTileId != null;
+  const shownWaits = previewing ? tingPreview : waits;
+  const autoClaim = myClaims ? (myClaims.includes('hu') ? 'hu' : 'pass') : null;
+  const canWin = Boolean(selfWinInfo);
+  const moveRef = useRef(moves);
+  moveRef.current = moves;
+  useEffect(() => {
+    if (!ready) setAutoReady(false);
+    if (!autoReady || !ready || !isConnected || previewing || (!autoClaim && drawnId == null)) return;
+    const timer = window.setTimeout(() => {
+      if (autoClaim) moveRef.current.respondClaim(autoClaim);
+      else if (canWin) moveRef.current.declareSelfWin();
+      else moveRef.current.discardTile(drawnId);
+    }, 800);
+    return () => window.clearTimeout(timer);
+  }, [ready, autoReady, isConnected, previewing, autoClaim, drawnId, canWin, G.actionSeq]);
 
   if (!G.started) {
     const canEdit = myId === '0' && isConnected;
@@ -408,10 +455,13 @@ export function MahjongBoard({
   const oppRight = G.players[(myNum + 1) % 4];
 
   const activeSeatNum =
-    !ctx.gameover && ctx.currentPlayer != null ? Number(ctx.currentPlayer) : null;
+    !ctx.gameover && G.stage === 'play' && ctx.currentPlayer != null
+      ? Number(ctx.currentPlayer)
+      : null;
   const relTurnIdx = activeSeatNum != null ? (activeSeatNum - myNum + 4) % 4 : null;
-  const compassArrowSrc =
-    relTurnIdx != null ? `/images/mahjong/timer_arrow${relTurnIdx + 1}.png` : null;
+  const compassLabel = relTurnIdx == null
+    ? (ctx.gameover ? '本局结束' : '等待吃碰杠胡')
+    : `轮到${['自己', '右家', '对家', '左家'][relTurnIdx]}出牌`;
 
   function renderSeatBadge(p, extraClass = '') {
     const isTurn = !ctx.gameover && G.stage === 'play' && String(ctx.currentPlayer) === p.id;
@@ -441,38 +491,76 @@ export function MahjongBoard({
     );
   }
 
-  function renderMelds(p, variant = 'meld') {
+  // 旧房间没有 from，用实体牌 ID 关联本局公开出牌记录，避免同花色误判。
+  const discardedBy = new Map();
+  for (const entry of log ?? []) {
+    const payload = entry.action?.payload;
+    if (payload?.type === 'startGame') discardedBy.clear();
+    if (payload?.type === 'discardTile' && payload.args?.[0] != null) {
+      discardedBy.set(payload.args[0], payload.playerID);
+    }
+  }
+
+  function renderMelds(p) {
     if (!p?.melds?.length) return null;
     return (
-      <div className={`mj-melds-row is-${variant}`}>
-        {p.melds.map((m, idx) => (
-          <span key={idx} className="mj-meld-group">
-            {m.tiles.map((t, i) => (
-              <MjTile key={i} tile={t} variant={variant} />
-            ))}
-          </span>
-        ))}
+      <div className="mj-melds-row">
+        {p.melds.map((m, idx) => {
+          const kind = { peng: '碰', chi: '吃', agang: '暗杠', bgang: '补杠', mgang: '明杠' }[m.kind];
+          const sourceId = m.from ?? m.tiles.map(t => discardedBy.get(t.id)).find(id => id != null);
+          const from = sourceId == null ? '' : String(sourceId) === myId ? '你' : displayName(String(sourceId)).replace(/^🤖\s*/, '');
+          const source = from ? `${kind} · ${from}` : kind;
+          return (
+            <span key={idx} className="mj-meld-group" title={source} aria-label={source}
+              style={from ? { '--source-turn': [180, 90, 0, 270][(Number(sourceId) - myNum + 4) % 4] + 'deg' } : undefined}>
+              {m.tiles.map((tile) => (
+                <MjTile key={tile.id} tile={tile} variant="meld" />
+              ))}
+              {from && <i className="mj-source-pointer" aria-hidden="true" />}
+              <span className="mj-meld-source">
+                <span>{source}</span>
+                <small>{from ? kind + (Number(sourceId) + 1) + '号' : kind}</small>
+              </span>
+            </span>
+          );
+        })}
       </div>
     );
   }
 
-  function renderRiver(p, variant = 'river-bt', extraClass = '') {
-    const discards = p?.discards ?? [];
+  // 仅将本轮实际摸到的牌移至末尾。发牌、吃碰和出牌后沿用已排好的手牌。
+  const drawnTile = !ctx.gameover && G.lastSoundKind === 'draw'
+    ? me.hand.find((tile) => tile.id === me.lastDrawnId)
+    : null;
+  const displayHand = drawnTile
+    ? [...me.hand.filter((tile) => tile.id !== drawnTile.id), drawnTile]
+    : me.hand;
+
+  function renderRiver(p, extraClass, side = false) {
+    const tiles = p.discards;
+    const count = tiles.length;
+    const lines = Math.max(2, Math.ceil(count / 6));
+    const tileList = tiles.map((tile) => (
+      <MjTile key={tile.id} tile={tile} variant="river-bt" isNew={tile.id === G.lastDiscardTile?.id} />
+    ));
     return (
-      <div className={`mj-river-zone ${extraClass}`}>
-        {discards.map((t, idx) => {
-          const isLatest =
-            G.pendingDiscard?.playerID === p.id && idx === discards.length - 1;
-          return (
-            <MjTile
-              key={`${t.id}-${idx}`}
-              tile={t}
-              variant={variant}
-              isNew={isLatest}
-            />
-          );
-        })}
-      </div>
+      <button
+        type="button"
+        className={`mj-river-zone ${extraClass}`}
+        disabled={!count}
+        aria-label={`放大查看${displayName(p.id)}的出牌，共${count}张`}
+        onClick={() => {
+          setRiverId(p.id);
+          detail.current.showModal();
+        }}
+        style={{
+          '--columns': side ? Math.ceil((count || 1) / 6) : Math.min(count || 1, 6),
+          '--visible-rows': Math.ceil((count || 1) / 6),
+          '--rows': side ? Math.min(count || 1, 6) : lines,
+        }}
+      >
+        <span className="mj-river-grid">{tileList}</span>
+      </button>
     );
   }
 
@@ -483,18 +571,12 @@ export function MahjongBoard({
         <div className="gd-level-pills">
           <span className="gd-round-badge">
             {rules.withHonors ? '136张' : '108张'} · {rules.allowChi ? '可吃' : '禁吃'} ·{' '}
-            {rules.allowDianpao ? '可点炮' : '仅自摸'} · 底分×{rules.baseScore ?? 1} · 余{' '}
-            <b>{G.wallCount}</b> 张
+            {rules.allowDianpao ? '可点炮' : '仅自摸'} · 底分×{rules.baseScore ?? 1}
           </span>
           <span className="mg-pill">我的积分 {me.score}</span>
           {G.lastAction && <span className="mj-hud-notice">{G.lastAction}</span>}
         </div>
         <div className="gd-top-actions">
-          {secLeft != null && (
-            <span className={`gd-clock-pill${secLeft <= 5 ? ' is-danger' : ''}`}>
-              ⏰ {secLeft}s
-            </span>
-          )}
           <button
             type="button"
             className="gd-mini-btn"
@@ -506,134 +588,157 @@ export function MahjongBoard({
         </div>
       </div>
 
-      <SharedResultBanner
-        ctx={ctx}
-        matchData={matchData}
-        canRestart={myId === '0'}
-        onRematch={onRematch}
-        rematchBusy={rematchBusy}
-        rematchError={rematchError}
-      />
+      {ctx.gameover && (
+        <MahjongResult G={G} result={ctx.gameover} displayName={displayName} myId={myId}
+          onRematch={onRematch} rematchBusy={rematchBusy} rematchError={rematchError} />
+      )}
 
       <section className="mj-felt-table">
         <div className="mj-seat-top">
           {renderSeatBadge(oppTop, 'is-top')}
           <div className="mj-top-tiles-wrap">
-            {renderMelds(oppTop, 'river-bt')}
+            {renderMelds(oppTop)}
             <MjHiddenRack count={oppTop.handCount} side="top" />
           </div>
+        </div>
+
+        <div className="mj-response-row">
+          <div className="mj-claim-bar" role="group" aria-label="麻将操作">
+            {selfWinInfo && (
+              <button
+                type="button"
+                className="mj-act-btn is-hu"
+                title={selfWinInfo.labels.join(' / ')}
+                onClick={() => moves.declareSelfWin()}
+              >
+                自摸胡
+              </button>
+            )}
+            {selfGangCodes.map((code) => (
+              <button
+                key={code}
+                type="button"
+                className="mj-act-btn is-gang"
+                onClick={() => moves.declareSelfGang(code)}
+              >
+                杠 {me.hand.find((tile) => tile.code === code)?.shortLabel}
+              </button>
+            ))}
+            {myClaims?.includes('hu') && (
+              <button
+                type="button"
+                className="mj-img-btn is-hu"
+                onClick={() => moves.respondClaim('hu')}
+                aria-label="胡"
+              />
+            )}
+            {myClaims?.includes('gang') && (
+              <button
+                type="button"
+                className="mj-img-btn is-gang"
+                onClick={() => moves.respondClaim('gang')}
+                aria-label="明杠" title="明杠"
+              />
+            )}
+            {myClaims?.includes('peng') && (
+              <button
+                type="button"
+                className="mj-img-btn is-peng"
+                onClick={() => moves.respondClaim('peng')}
+                aria-label="碰"
+              />
+            )}
+            {myClaims?.includes('chi') && (
+              <button
+                type="button"
+                className="mj-img-btn is-chi"
+                onClick={() => moves.respondClaim('chi')}
+                aria-label="吃"
+              />
+            )}
+            {myClaims && (
+              <button
+                type="button"
+                className="mj-img-btn is-guo"
+                onClick={() => moves.respondClaim('pass')}
+                aria-label="过"
+              />
+            )}
+          </div>
+          <span className="mj-felt-title">经典麻将</span>
+          <span className="mj-last-discard" role="status">
+            {G.lastDiscardTile && <>上张 <b>{G.lastDiscardTile.label}</b></>}
+          </span>
         </div>
 
         <div className="mj-middle-row">
           <div className="mj-seat-side is-left">
             {renderSeatBadge(oppLeft, 'is-side')}
-            <MjHiddenRack count={oppLeft.handCount} side="left" />
-            {renderMelds(oppLeft, 'river-lr')}
+            <div className="mj-side-line">
+              <MjHiddenRack count={oppLeft.handCount} side="left" />
+              {renderMelds(oppLeft)}
+            </div>
           </div>
 
-          <div className="mj-center-pit">
-            {renderRiver(oppTop, 'river-bt', 'is-top-river')}
-            <div className="mj-pit-mid">
-              {renderRiver(oppLeft, 'river-lr', 'is-left-river')}
-              <div className="mj-compass" aria-label="出牌方位与倒计时">
-                <img
-                  className="mj-compass-bg"
-                  src="/images/mahjong/timer_bg.png"
-                  alt=""
-                  draggable={false}
-                />
-                {compassArrowSrc && (
-                  <img
-                    className="mj-compass-arrow"
-                    src={compassArrowSrc}
-                    alt=""
-                    draggable={false}
-                  />
-                )}
-                <span className={`mj-compass-sec${secLeft != null && secLeft <= 5 ? ' is-danger' : ''}`}>
-                  {secLeft != null ? String(secLeft).padStart(2, '0') : '--'}
-                </span>
+          <div className="mj-wall-frame">
+            <div className="mj-center-pit">
+              {!ctx.gameover && G.lastSoundKind === 'deal' && (
+                <div className="mj-opening" role="status">
+                  <strong className="mj-gold-type">对局开始</strong>
+                </div>
+              )}
+              {renderRiver(oppTop, 'is-top-river')}
+              <div className="mj-pit-mid">
+                {renderRiver(oppLeft, 'is-left-river', true)}
+                <div className="mj-compass" role="group" aria-label={compassLabel + '，余牌 ' + G.wallCount + ' 张'}>
+                  {['bottom', 'right', 'top', 'left'].map((side, index) => (
+                    <span
+                      key={side}
+                      className={`mj-wind is-${side}${relTurnIdx === index ? ' is-active' : ''}`}
+                      aria-hidden="true"
+                    >
+                      {'东南西北'[(myNum + index) % 4]}
+                    </span>
+                  ))}
+                  <div className="mj-display">
+                    <span className={`mj-compass-sec${secLeft != null && secLeft <= 5 ? ' is-danger' : ''}`}>
+                      {secLeft != null ? String(secLeft).padStart(2, '0') : '--'}
+                    </span>
+                    <span className="mj-remaining" title="未摸牌数"><i aria-hidden="true" />{G.wallCount}</span>
+                  </div>
+                </div>
+                {renderRiver(oppRight, 'is-right-river', true)}
               </div>
-              {renderRiver(oppRight, 'river-lr', 'is-right-river')}
+              {renderRiver(me, 'is-bottom-river')}
             </div>
-            {renderRiver(me, 'river-bt', 'is-bottom-river')}
           </div>
 
           <div className="mj-seat-side is-right">
             {renderSeatBadge(oppRight, 'is-side')}
-            <MjHiddenRack count={oppRight.handCount} side="right" />
-            {renderMelds(oppRight, 'river-lr')}
+            <div className="mj-side-line">
+              <MjHiddenRack count={oppRight.handCount} side="right" />
+              {renderMelds(oppRight)}
+            </div>
           </div>
         </div>
       </section>
 
-      <div className="mj-claim-bar">
-        {selfWinInfo && (
-          <button
-            type="button"
-            className="mj-act-btn is-hu"
-            onClick={() => moves.declareSelfWin()}
-          >
-            胡！（自摸 · {selfWinInfo.labels.join('/')}）
-          </button>
-        )}
-        {selfGangCodes.map((code) => (
-          <button
-            key={code}
-            type="button"
-            className="mj-act-btn is-gang"
-            onClick={() => moves.declareSelfGang(code)}
-          >
-            杠
-          </button>
-        ))}
-        {myClaims?.includes('hu') && (
-          <button
-            type="button"
-            className="mj-img-btn is-hu"
-            onClick={() => moves.respondClaim('hu')}
-            aria-label="胡"
-          />
-        )}
-        {myClaims?.includes('gang') && (
-          <button
-            type="button"
-            className="mj-img-btn is-gang"
-            onClick={() => moves.respondClaim('gang')}
-            aria-label="明杠"
-          />
-        )}
-        {myClaims?.includes('peng') && (
-          <button
-            type="button"
-            className="mj-img-btn is-peng"
-            onClick={() => moves.respondClaim('peng')}
-            aria-label="碰"
-          />
-        )}
-        {myClaims?.includes('chi') && (
-          <button
-            type="button"
-            className="mj-img-btn is-chi"
-            onClick={() => moves.respondClaim('chi')}
-            aria-label="吃"
-          />
-        )}
-        {myClaims && (
-          <button
-            type="button"
-            className="mj-img-btn is-guo"
-            onClick={() => moves.respondClaim('pass')}
-            aria-label="过"
-          />
-        )}
-      </div>
-
-      <div className={`mj-ting-strip${tingPreview.length === 0 ? ' is-empty' : ''}`}>
-        {tingPreview.length > 0 ? (
+      <div className={`mj-ting-strip${shownWaits.length === 0 ? ' is-empty' : ''}`}>
+        {shownWaits.length > 0 ? (
           <>
-            <span>听：</span>
-            {tingPreview.map((w) => (
+            {previewing ? (
+              <button type="button" onClick={() => {
+                moves.discardTile(selectedTileId);
+                setSelectedTileId(null);
+              }}>打出听牌</button>
+            ) : (
+              <label title="能胡则胡，否则打出新摸的牌，跳过吃碰杠">
+                <input type="checkbox" checked={autoReady} onChange={e => setAutoReady(e.target.checked)} />
+                自动摸打/胡牌
+              </label>
+            )}
+            <span>{previewing ? '可听' : '已听'}</span>
+            {shownWaits.map((w) => (
               <em key={w.code} className="mj-ting-chip">
                 {w.shortLabel}
               </em>
@@ -648,11 +753,11 @@ export function MahjongBoard({
         <div className="mj-my-top-row">
           {renderSeatBadge(me, 'is-me')}
           <div className="mj-my-hand-wrap">
-            {renderMelds(me, 'meld')}
+            {renderMelds(me)}
             <div className="mj-my-hand">
-              {me.hand.map((t) => {
+              {displayHand.map((t) => {
                 const isSelected = selectedTileId === t.id;
-                const isNew = me.lastDrawnId === t.id;
+                const isNew = t === drawnTile;
                 return (
                   <MjTile
                     key={t.id}
@@ -663,6 +768,7 @@ export function MahjongBoard({
                     disabled={!isMyPlayTurn}
                     onClick={() => {
                       if (!isMyPlayTurn) return;
+                      setAutoReady(false);
                       if (isSelected) {
                         moves.discardTile(t.id);
                         setSelectedTileId(null);
@@ -675,22 +781,20 @@ export function MahjongBoard({
               })}
             </div>
           </div>
-          <div className="mj-discard-hint">
-            <button
-              type="button"
-              className="mg-btn is-gold"
-              disabled={!isMyPlayTurn || !selectedTileId}
-              onClick={() => {
-                if (!isMyPlayTurn || !selectedTileId) return;
-                moves.discardTile(selectedTileId);
-                setSelectedTileId(null);
-              }}
-            >
-              {isMyPlayTurn ? (selectedTileId ? '打出此牌' : '点击选牌') : '等待回合'}
-            </button>
-          </div>
         </div>
       </section>
+      <dialog className="mj-river-details" ref={detail} aria-label="出牌明细"
+        onClick={(e) => { if (e.target === detail.current) detail.current.close(); }}>
+        <header>
+          {riverId !== null && <strong>{displayName(riverId)} · 出牌明细</strong>}
+          <button type="button" className="mg-btn" onClick={() => detail.current.close()}>关闭</button>
+        </header>
+        <div>
+          {G.players[riverId]?.discards.map((tile) => (
+            <MjTile key={tile.id} tile={tile} variant="river-bt" isNew={tile.id === G.lastDiscardTile?.id} />
+          ))}
+        </div>
+      </dialog>
       <TurnProgressBar progress={turnProgress} />
     </div>
   );
