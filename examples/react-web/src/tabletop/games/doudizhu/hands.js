@@ -55,7 +55,7 @@ function groupCards(cards, wildRank) {
 }
 
 // 单翅可带对子，双翅必须是不同点数的对子。主牌剩下的第四张不能当翅膀。
-// 普通提示取一个尽量不拆牌的带法。模型推理时遍历所有不同点数的带法。
+// 普通提示取一个尽量不拆牌的带法。穷举时遍历所有不同点数的带法。
 function attachments(group, shape, wildLeft, exhaustive) {
   const { byRank, wildRank } = group;
   const { rank, run, wings, width } = shape;

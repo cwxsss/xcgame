@@ -5,7 +5,6 @@ import {
   chooseDdzDouble,
   chooseDoudizhuMove,
 } from '../../examples/react-web/src/tabletop/games/doudizhu/bot';
-import { chooseDdzServerMove } from '../../examples/react-web/tabletop-douzero';
 
 const reducer = CreateGameReducer({ game: Doudizhu });
 function move(state, { name, playerID, args = [] }) {
@@ -36,14 +35,12 @@ function bid(state, ...actions) {
   );
 }
 
-test('默认经典，癞子禁用模型，底牌和对手手牌在叫抢时隐藏', () => {
+test('默认经典，底牌和对手手牌在叫抢时隐藏', () => {
   expect(start().G.options).toEqual({
     laizi: false,
     noShuffle: false,
-    botLevel: 'normal',
   });
-  const { G } = start({ laizi: true, botLevel: 'douzero' });
-  expect(G.options.botLevel).toBe('normal');
+  const { G } = start({ laizi: true });
   expect(G.wildRank).toBeGreaterThanOrEqual(3);
   expect(G.wildRank).toBeLessThanOrEqual(15);
   const view = Doudizhu.playerView({ G, playerID: '1' });
@@ -281,37 +278,30 @@ test.each([
     const cards = [...G.playedCards, ...G.players.flatMap((p) => p.hand)];
     expect(cards).toHaveLength(54);
     expect(new Set(cards.map((c) => c.id)).size).toBe(54);
-    expect(G.playHistory.flat()).toEqual(G.playedCards.map((c) => c.rank));
     expect(G.players.reduce((sum, p) => sum + p.score, 0)).toBe(0);
   }
 });
 
-test('DouZero 只接收当前座位手牌、公开记录和合法候选，过牌也写入历史', async () => {
-  let state = start({ botLevel: 'douzero' }, ['0', '1', '2']);
+test('旧房间保留的难度和历史记录不影响规则 AI，连续过牌后恢复领出权', () => {
+  let state = start({ botLevel: 'legacy' }, ['0', '1', '2']);
+  expect(state.G.options).not.toHaveProperty('botLevel');
   state = bid(state, 'pass', 'call', 'decline');
-  for (const role of ['landlord', 'landlord_down', 'landlord_up']) {
-    const { G, ctx } = state;
-    const pid = ctx.currentPlayer;
-    const score = jest.fn(({ legalActions }) =>
-      role === 'landlord' ? 0 : legalActions.findIndex((a) => a.length === 0),
-    );
-    const action = await chooseDdzServerMove(G, pid, score);
-    expect(score).toHaveBeenCalledWith({
-      role,
-      hand: G.players[pid].hand.map((c) => c.rank),
-      bottom: G.kitty.map((c) => c.rank),
-      history: G.playHistory,
-      legalActions: expect.any(Array),
-    });
-    state = move(state, action);
+  const G = {
+    ...state.G,
+    options: { ...state.G.options, botLevel: 'legacy' },
+    playHistory: [],
+  };
+  state = { ...state, G };
+  expect(Doudizhu.playerView({ G, playerID: '1' })).not.toHaveProperty(
+    'playHistory',
+  );
+  const lead = chooseDoudizhuMove(G, '1');
+  expect(lead.name).toBe('playCards');
+  state = move(state, lead);
+  for (const playerID of ['2', '0']) {
+    state = move(state, { playerID, name: 'passTurn', args: [] });
   }
-  expect(state.G.playHistory.slice(1)).toEqual([[], []]);
   expect(state.G.lastPlay).toBeNull();
   expect(state.ctx.currentPlayer).toBe('1');
-  const fallback = chooseDoudizhuMove(state.G, '1');
-  for (const index of [null, -1, 1.5, 100_000]) {
-    expect(await chooseDdzServerMove(state.G, '1', () => index)).toEqual(
-      fallback,
-    );
-  }
+  expect(chooseDoudizhuMove(state.G, '1').name).toBe('playCards');
 });

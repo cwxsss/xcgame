@@ -402,7 +402,6 @@ function Home() {
   const [ddzOptions, setDdzOptions] = useState({
     laizi: false,
     noShuffle: false,
-    botLevel: 'normal',
   });
   const [category, setCategory] = useState('all');
   const [searchText, setSearchText] = useState('');
