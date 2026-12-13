@@ -133,6 +133,9 @@ function choosePlay(G, pid, prev, hints) {
     // 非残局不为取得一次普通牌权消耗或拆开炸弹。
     if (prev && !urgent && turns > 1 && (bomb || split >= 120)) continue;
     let cost = 18 * turns + split + play.rank - ids.length;
+    // 非拦截、送牌场景，单出拆对或拆三张要付出额外一手的代价。
+    if (play.type === 'single' && !urgent && !feed && counts[cards[0].rank] > 1)
+      cost += 24;
     if (G.wildRank) cost += 4 * (counts[G.wildRank] - left[G.wildRank]);
     if (bomb) cost += turns === 1 ? -25 : 40;
     if (!prev && feed && ids.length === nextCount && !bomb) {

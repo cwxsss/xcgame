@@ -73,3 +73,21 @@ test('提示轮换合法的压牌方案，没牌可压时可直接不出', () =>
     'hint',
   ]);
 });
+
+test('跟单张优先使用散牌，不拆对子', () => {
+  const G = {
+    started: true,
+    players: [
+      { id: '0', hand: [...c(5, 2), ...c(7), ...c(9)] },
+      { id: '1', handCount: 3 },
+      { id: '2', handCount: 3 },
+    ],
+    played: [{ playerID: '1' }],
+    lastPlay: { type: 'single', high: 4, length: 1, groups: 1 },
+    lastPlayer: '1',
+  };
+  expect(
+    view(G, { currentPlayer: '0' }, '0').actions.find((a) => a.name === 'hint')
+      .suggest,
+  ).toEqual([28]);
+});
