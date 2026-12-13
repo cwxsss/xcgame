@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { InteractionFlight, InteractionIcon } from './InteractionFlight';
+import { hasMaleChat, quickChats } from './quickChats';
+import { voiceUrl } from './voicePack';
 import {
   interactionLabels,
   interactionCooldown,
@@ -33,17 +35,19 @@ export function useTablePopup() {
   return [popup, (id) => setPopup(id === popup ? null : id)];
 }
 
-export function useInteractionCooldown() {
+export function InteractionMenu({ target, name, close, send }) {
   const [cooling, setCooling] = useState(false);
   useEffect(() => {
     if (!cooling) return;
     const timer = setTimeout(() => setCooling(false), interactionCooldown);
     return () => clearTimeout(timer);
   }, [cooling]);
-  return [cooling, () => setCooling(true)];
-}
-
-export function InteractionMenu({ target, name, close, send, cooling }) {
+  if (!target) return null;
+  function dispatch(payload) {
+    send(payload);
+    setCooling(true);
+    close();
+  }
   return (
     <section
       className="ddz-popover ddz-reactions"
@@ -52,7 +56,7 @@ export function InteractionMenu({ target, name, close, send, cooling }) {
     >
       <header>
         <strong>和 {name} 互动</strong>
-        {cooling && <small>稍等一下…</small>}
+        <small>{cooling ? '稍等一下…' : '全桌可见'}</small>
         <button
           type="button"
           aria-label="关闭互动"
@@ -69,41 +73,65 @@ export function InteractionMenu({ target, name, close, send, cooling }) {
             key={kind}
             data-action={kind}
             disabled={cooling}
-            onClick={() => {
-              send({ type: 'ddz-interaction', kind, target });
-              close();
-            }}
+            onClick={() => dispatch({ type: 'ddz-interaction', kind, target })}
           >
             <InteractionIcon kind={kind} />
             {label}
           </button>
         ))}
       </div>
+      <details className="ddz-quick-chat">
+        <summary>
+          快捷聊天 <small>点选后全桌可见</small>
+        </summary>
+        <div className="ddz-voice-list">
+          {Object.entries(quickChats).map(([code, text]) => (
+            <button
+              type="button"
+              key={code}
+              disabled={cooling}
+              onClick={() =>
+                dispatch({ type: 'ddz-quick-chat', code: Number(code) })
+              }
+            >
+              {text}
+            </button>
+          ))}
+        </div>
+      </details>
     </section>
   );
 }
 
 // Use layout coordinates so a CSS-rotated mobile table still aims at the seat
 // on this screen. Other players may have a different left/right arrangement.
-function seatCenter(arena, seat, receiving = false) {
+function seatCenter(arena, seat) {
   const anchor = arena.querySelector('[data-ddz-seat="' + seat + '"]');
   if (!anchor) return null;
-  // Leave the play buttons in the middle and the countdown on the right clear.
-  const ownBar = receiving && anchor.classList.contains('ddz-my-bar');
-  let x = ownBar
-    ? Math.min(64, anchor.offsetWidth * 0.13)
-    : anchor.offsetWidth / 2;
-  let y = anchor.offsetHeight / 2;
-  for (let node = anchor; node && node !== arena; node = node.offsetParent) {
-    x += node.offsetLeft;
-    y += node.offsetTop;
-  }
-  return { x, y, ownBar };
+  // The scenery fills the arena. Portraits are centered on their CSS left
+  // coordinate with translateX(-50%), so offsetLeft already marks the center.
+  return {
+    x: anchor.offsetLeft,
+    y: anchor.offsetTop + anchor.offsetHeight * 0.32,
+    self: anchor.classList.contains('is-self'),
+  };
 }
 
-export function InteractionLayer({ arena, messages = [], audio }) {
+export function InteractionLayer({
+  arena,
+  messages = [],
+  audio,
+  myId,
+  displayName,
+}) {
   const cursor = useRef(messages.length);
   const [flights, setFlights] = useState([]);
+  const [chat, setChat] = useState(null);
+  useEffect(() => {
+    if (!chat) return;
+    const timer = setTimeout(() => setChat(null), 4000);
+    return () => clearTimeout(timer);
+  }, [chat]);
   const timers = useRef(new Set());
   useEffect(() => {
     const pending = timers.current;
@@ -120,12 +148,19 @@ export function InteractionLayer({ arena, messages = [], audio }) {
     if (document.hidden || !arena.current) return;
     for (const message of messages.slice(start)) {
       if (!isInteraction(message)) continue;
+      if (message.payload.type === 'ddz-quick-chat') {
+        const { code } = message.payload;
+        const male = message.sender === myId && hasMaleChat(code);
+        setChat(message);
+        audio?.playExtra(voiceUrl(male ? 'male' : 'female', 'chat-' + code));
+        continue;
+      }
       const {
         sender,
         payload: { kind, target },
       } = message;
       const from = seatCenter(arena.current, sender);
-      const to = seatCenter(arena.current, target, true);
+      const to = seatCenter(arena.current, target);
       if (!from || !to) continue;
       const flight = { message, from, to };
       setFlights((prev) => [...prev, flight]);
@@ -136,18 +171,28 @@ export function InteractionLayer({ arena, messages = [], audio }) {
       }, 1800);
       timers.current.add(timer);
     }
-  }, [messages, arena, audio]);
+  }, [messages, arena, audio, myId]);
 
-  return flights.map(({ message, from, to }) => (
-    <div
-      key={message.id}
-      className="ddz-flight"
-      data-self={to.ownBar}
-      data-action={message.payload.kind}
-      data-from={message.sender}
-      data-to={message.payload.target}
-    >
-      <InteractionFlight kind={message.payload.kind} from={from} to={to} />
-    </div>
-  ));
+  return (
+    <>
+      {chat && (
+        <div className="ddz-chat-bubble" role="status">
+          <strong>{displayName(chat.sender)}</strong>
+          {quickChats[chat.payload.code]}
+        </div>
+      )}
+      {flights.map(({ message, from, to }) => (
+        <div
+          key={message.id}
+          className="ddz-flight"
+          data-self={to.self}
+          data-action={message.payload.kind}
+          data-from={message.sender}
+          data-to={message.payload.target}
+        >
+          <InteractionFlight kind={message.payload.kind} from={from} to={to} />
+        </div>
+      ))}
+    </>
+  );
 }

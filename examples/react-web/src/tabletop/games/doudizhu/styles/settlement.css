@@ -10,7 +10,7 @@
 }
 .ddz-settlement section {
   --pad: clamp(5px, 1.65cqh, 16px);
-  width: min(calc(100% - 100px), 620px);
+  width: min(94%, 840px);
   max-height: 95%;
   overflow: auto;
   box-sizing: border-box;
@@ -62,8 +62,29 @@
   border-bottom: 1px solid #ffffff22;
 }
 .ddz-settlement th:first-child {
-  width: 39%;
+  width: 24%;
   text-align: left;
+}
+.ddz-settlement th:nth-child(2) {
+  width: 11%;
+}
+.ddz-settlement th:last-child {
+  width: 16%;
+}
+.ddz-settlement-hand {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ddz-settlement-hand > span {
+  flex: none;
+  min-width: 3em;
+  white-space: nowrap;
+}
+.ddz-settlement .ddz-remaining-hand {
+  --mini: min(48px, 7.5cqh, (100% - 2px) / (1 + 0.38 * var(--ddz-gaps)));
+  min-width: 0;
+  justify-content: center;
 }
 .ddz-settlement tr > :last-child {
   text-align: right;
@@ -99,11 +120,6 @@
 }
 .ddz-settlement footer {
   justify-content: center;
-  padding-top: var(--pad);
-  gap: 14px;
-}
-.ddz-settlement footer .mg-btn {
-  min-height: 36px;
-  padding: 6px 22px;
-  font-size: inherit;
+  padding-top: max(var(--pad), 8px);
+  padding-bottom: 3px;
 }

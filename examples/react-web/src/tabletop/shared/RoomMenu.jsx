@@ -72,7 +72,7 @@ export function RoomMenu({
             <button type="button" onClick={recovery}>
               生成回座密码
             </button>
-            {!waiting && (
+            {!waiting && orientation && (
               <div className="tt-directions" role="group" aria-label="牌桌方向">
                 {Object.entries({
                   auto: '自动',

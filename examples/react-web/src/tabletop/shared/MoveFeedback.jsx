@@ -9,7 +9,7 @@ const labels = {
   restTurn: '休息',
   commitPlay: '出牌',
   playCard: '出牌',
-  bidScore: '叫分',
+  bidLandlord: '叫抢地主',
   chooseDouble: '加倍选择',
   playCards: '出牌',
 };

@@ -1,5 +1,8 @@
 import { pokerVoiceUrl } from '../../shared/pokerAudio';
 import { themeUrl } from './music';
+import { voiceUrl } from './voicePack';
+
+const dealUrl = '/audio/poker/deal.ogg';
 
 // Each effect has an independent lifetime. Passing retains lastPlay on the
 // server, so only an adjacent action that actually played cards may start one.
@@ -11,14 +14,48 @@ const durations = {
   rocket: 1230,
 };
 
+// The portrait at the bottom of the table is male, both side seats female.
+function seatVoice(self, name) {
+  return voiceUrl(self ? 'male' : 'female', name);
+}
+
 export function actionCue(prev, G, myId, theme = null) {
   if (!prev || !G.started || G.actionSeq !== prev.actionSeq + 1) return null;
-  if (G.lastVoice)
-    return { url: '/audio/poker/Female/' + G.lastVoice + '.mp3', call: true };
-  if (G.stage === 'bid') return { url: '/audio/poker/deal.ogg', deal: true };
+  if (G.lastVoice) {
+    // 最后一次叫抢可能已进入加倍阶段，且叫地主者可能再次回抢。
+    const doubling = G.lastVoice.startsWith('double_');
+    const self = doubling
+      ? prev.players[myId]?.doubleChoice !== G.players[myId]?.doubleChoice
+      : G.bids?.at(-1)?.playerID === myId;
+    return {
+      url: seatVoice(self, G.lastVoice),
+      fallback: doubling ? '/audio/poker/Female/' + G.lastVoice + '.mp3' : null,
+      call: true,
+    };
+  }
+  if (G.stage === 'bid') {
+    const deal = { url: dealUrl, deal: true };
+    // 第三家不叫时服务端已经清空叫抢记录。上一帧尚未表态的玩家就是发声者。
+    if (
+      prev.stage === 'bid' &&
+      prev.bids?.length === 2 &&
+      prev.caller == null
+    ) {
+      const self = !prev.bids.some((bid) => bid.playerID === myId);
+      deal.lastPass = { call: true, url: seatVoice(self, 'NoOrder') };
+    }
+    return deal;
+  }
   const play = G.lastPlay;
   if (!play || G.passCount || G.playedCards.length <= prev.playedCards.length) {
-    return { url: pokerVoiceUrl({ isPass: true }), pass: true };
+    // The second pass clears both passed flags but retains the last player.
+    const seat = (Number(prev.lastPlayer) + prev.passCount + 1) % 3;
+    const variant = Math.floor(Math.random() * 4) + 1;
+    return {
+      url: seatVoice(seat === Number(myId), 'pass_' + variant),
+      fallback: pokerVoiceUrl({ isPass: true }),
+      pass: true,
+    };
   }
   const kind = play.type.startsWith('airplane') ? 'airplane' : play.type;
   const effect = durations[kind]
@@ -31,12 +68,26 @@ export function actionCue(prev, G, myId, theme = null) {
       ? { url: themeUrl(theme, score), score: true }
       : { url: '/audio/poker/' + score + '.mp3' };
   }
-  const url = pokerVoiceUrl({
-    game: 'doudizhu',
-    type: play.type,
-    rank: play.rank,
-  });
-  return result && !effect ? result : { url, effect, result };
+  const name = ['single', 'pair', 'triple'].includes(kind)
+    ? `${kind}-${play.rank}`
+    : kind;
+  const self = G.lastPlayer === myId;
+  const left = G.players?.[G.lastPlayer]?.handCount;
+  return {
+    url: seatVoice(self, name),
+    warning:
+      !result && (left === 1 || left === 2)
+        ? { url: seatVoice(self, 'baojing' + left), extra: true }
+        : null,
+    fallback: pokerVoiceUrl({
+      game: 'doudizhu',
+      type: kind === 'triple_1' ? 'triple' : kind,
+      rank: play.rank,
+    }),
+    played: true,
+    effect,
+    result,
+  };
 }
 
 // Quiet, procedural accents underneath the recorded calls. One audio context
@@ -82,6 +133,13 @@ function accent(ctx, kind) {
     source.start(t);
   }
   switch (kind) {
+    case 'card': {
+      // Paper sliding, then the short tap of the cards landing on the felt.
+      swell(1600, 5200, 0, 0.065, 0.07, true);
+      swell(3600, 430, 0.045, 0.085, 0.16);
+      note(245, 105, 0.045, 0.075, 0.07, 'triangle');
+      break;
+    }
     case 'straight': {
       [523, 659, 784, 988, 1175].forEach((f, i) =>
         note(f, f, i * 0.052, 0.22, 0.045),
@@ -155,8 +213,33 @@ function accent(ctx, kind) {
   }
 }
 
+// 以手牌动画为时钟。即使某一帧延迟，也只响当前这张牌，不补播过去的声音。
+function syncDeal(clip, { clock, step, count }, failed) {
+  let last = -1;
+  let frame;
+  function tick() {
+    const index = Math.floor(clock.currentTime / step);
+    if (index >= count || clock.playState === 'idle') return;
+    if (index !== last) {
+      last = index;
+      try {
+        if (clip.currentTime) clip.currentTime = 0;
+        clip.play()?.catch(failed);
+      } catch {
+        failed();
+        return;
+      }
+    }
+    frame = requestAnimationFrame(tick);
+  }
+  tick();
+  return () => cancelAnimationFrame(frame);
+}
+
 export function createTableAudio() {
   let ctx;
+  let dealClip;
+  let stopDeal;
   let active;
   let pending;
   let timeout;
@@ -181,11 +264,40 @@ export function createTableAudio() {
       // Some mobile browsers expose only part of the Web Audio API.
     }
   }
+  // 发牌声跟随动画，独立于叫抢人声，重发时两者互不截断。
+  function playDeal(url, timing) {
+    let cancel;
+    function finish() {
+      if (stopDeal !== finish) return;
+      stopDeal = null;
+      cancel?.();
+      dealClip.removeEventListener('ended', finish);
+      dealClip.removeEventListener('error', finish);
+      dealClip.pause();
+    }
+    try {
+      dealClip ??= new Audio(url);
+      stopDeal = finish;
+      dealClip.volume = 0.72;
+      dealClip.addEventListener('error', finish);
+      if (timing) {
+        cancel = syncDeal(dealClip, timing, finish);
+      } else {
+        dealClip.addEventListener('ended', finish);
+        dealClip.currentTime = 0;
+        dealClip.play()?.catch(finish);
+      }
+    } catch {
+      finish();
+    }
+    return finish;
+  }
   function stopClip() {
     clearTimeout(timeout);
     if (!active) return;
-    const { audio, finish, failed } = active;
+    const { audio, finish, failed, onStop } = active;
     active = null;
+    onStop?.();
     if (!audio) return;
     audio.removeEventListener('ended', finish);
     audio.removeEventListener('error', failed);
@@ -194,9 +306,11 @@ export function createTableAudio() {
   function speak(cue) {
     if (cue.score && !resultVolume) return;
     const current = {
-      special: Boolean(cue.effect),
+      played: cue.played,
       score: cue.score,
       call: cue.call,
+      extra: cue.extra,
+      onStop: cue.onStop,
       finish,
       failed,
     };
@@ -204,25 +318,31 @@ export function createTableAudio() {
     function finish() {
       if (active !== current) return;
       stopClip();
-      const next = cue.result ?? pending;
+      const next = cue.result ?? pending ?? cue.warning;
       pending = null;
       if (next) speak(next);
     }
     function failed() {
       if (active !== current) return;
-      if (!cue.effect) playAccent('fallback');
+      if (!cue.played && !cue.extra) playAccent('fallback');
+      cue.onError?.();
       finish();
     }
     try {
       const clip = new Audio(cue.url);
       current.audio = clip;
-      clip.volume = cue.score ? resultVolume : cue.deal ? 0.72 : 0.9;
+      if (
+        cue.fallback &&
+        clip.canPlayType?.('audio/ogg; codecs="vorbis"') === ''
+      ) {
+        clip.src = cue.fallback;
+      }
+      clip.volume = cue.score ? resultVolume : 0.9;
       if (cue.effect) clip.playbackRate = 1.08;
-      clip.addEventListener('ended', finish);
       clip.addEventListener('error', failed);
-      // Only special calls can block the result. Let the longer victory and
-      // defeat tracks end naturally.
-      if (cue.effect) timeout = setTimeout(finish, 1800);
+      clip.addEventListener('ended', finish);
+      // A stalled voice must not block the next play or the result music.
+      if (cue.played || cue.call) timeout = setTimeout(finish, 1800);
       clip.play()?.catch(failed);
     } catch {
       failed();
@@ -230,6 +350,12 @@ export function createTableAudio() {
   }
   return {
     unlock,
+    preloadDeal() {
+      // 在准备室预载，避免首张牌的声音还没解码就被第二张打断。
+      if (typeof Audio === 'undefined' || dealClip) return;
+      dealClip = new Audio(dealUrl);
+      dealClip.preload = 'auto';
+    },
     setResultVolume(value) {
       resultVolume = value;
       if (!active?.score) return;
@@ -240,13 +366,33 @@ export function createTableAudio() {
       unlock();
       playAccent(kind);
     },
-    play(cue) {
+    // Chat and local previews never interrupt a play or a result. A new
+    // play can always take the channel back, even during a long recording.
+    playExtra(url, onStop, onError) {
+      if (stopDeal || (active && !active.extra)) return false;
+      stopClip();
+      speak({ url, extra: true, onStop, onError });
+      return true;
+    },
+    stopPreview() {
+      if (active?.onStop) stopClip();
+    },
+    play(cue, dealTiming) {
       unlock();
-      if (cue.effect) playAccent(cue.effect.kind);
+      if (active?.extra && cue.pass) return;
+      if (cue.played) playAccent(cue.effect?.kind ?? 'card');
       if (!cue.url || typeof Audio === 'undefined') return;
+      stopDeal?.();
+      if (cue.deal) {
+        if (!active?.call) {
+          stopClip();
+          pending = null;
+        }
+        return playDeal(cue.url, dealTiming);
+      }
       // AI turns can be just 400 ms apart. Protect the spoken combination,
       // drop intervening passes and keep only the latest follow-up.
-      if ((active?.special && !cue.deal) || (active?.call && cue.call)) {
+      if (active?.played || (active?.call && cue.call)) {
         if (!cue.pass) pending = cue;
         return;
       }
@@ -255,6 +401,7 @@ export function createTableAudio() {
       speak(cue);
     },
     stop() {
+      stopDeal?.();
       stopClip();
       pending = null;
       ctx?.close().catch(() => {});

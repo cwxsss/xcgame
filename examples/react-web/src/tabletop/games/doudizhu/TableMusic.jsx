@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useGameBgm } from '../../shared/gameAudio';
+import { VoicePanel } from './VoicePanel';
 import {
   boostTime,
   musicChoices,
@@ -91,7 +92,15 @@ export function useTableMusic(G, soundOn, connected, finished) {
   };
 }
 
-export function TableMusic({ player, soundOn, open, toggle }) {
+export function TableMusic({
+  player,
+  soundOn,
+  open,
+  toggle,
+  voices,
+  switchPanel,
+  audio,
+}) {
   const { track, section, playing, on, music, save } = player;
   return (
     <>
@@ -117,7 +126,8 @@ export function TableMusic({ player, soundOn, open, toggle }) {
         </svg>
         音乐
       </button>
-      {open && (
+      {voices && <VoicePanel audio={audio} back={switchPanel} close={toggle} />}
+      {open && !voices && (
         <section
           className="ddz-popover ddz-music-panel"
           aria-label="音乐设置"
@@ -182,6 +192,13 @@ export function TableMusic({ player, soundOn, open, toggle }) {
             />
             <output>{music.volume}%</output>
           </label>
+          <button
+            type="button"
+            className="ddz-voices-link"
+            onClick={switchPanel}
+          >
+            默认语音包 <small>试听 ›</small>
+          </button>
           {!soundOn && <small>当前已静音，点牌桌上的喇叭恢复声音。</small>}
         </section>
       )}

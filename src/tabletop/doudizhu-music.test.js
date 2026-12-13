@@ -34,7 +34,7 @@ test('默认使用欢乐经典的五段配乐，并保留原有配乐', () => {
   ).toEqual(files.map((name) => '/audio/poker/classic/' + name));
 });
 
-test('等待、叫分、加倍共用开场，正常对局与炸弹高潮分开，结算停止循环', () => {
+test('等待、叫抢、加倍共用开场，正常对局与炸弹高潮分开，结算停止循环', () => {
   expect(musicSection({ started: false })).toBe('welcome');
   for (const stage of ['bid', 'double']) {
     expect(musicSection({ ...round, stage }, true)).toBe('welcome');

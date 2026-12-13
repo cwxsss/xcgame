@@ -1,5 +1,6 @@
-/* 手牌、出牌和底牌共用鎏金彩绘，所有点击交给外层按钮。 */
+/* 手牌、出牌和底牌共用一套图层，所有点击交给外层按钮。 */
 .ddz-art-image,
+.ddz-theme-card,
 .ddz-gilded,
 .ddz-plain-back {
   position: absolute;
@@ -10,6 +11,77 @@
   pointer-events: none;
   overflow: hidden;
   user-select: none;
+}
+
+.ddz-theme-card {
+  background: white;
+}
+
+.ddz-theme-card img {
+  position: absolute;
+  object-fit: contain;
+}
+
+/* 牌底原图包含透明留白和阴影，由外层按钮统一处理圆角与阴影。 */
+.ddz-theme-card .ddz-layer-face {
+  width: 109%;
+  height: 107%;
+  left: -4.5%;
+  top: -1%;
+  object-fit: fill;
+}
+
+/* 叠牌仅露出左侧约 38%，点数与小花色始终位于这一区域。 */
+.ddz-layer-rank {
+  left: 3%;
+  top: 4%;
+  width: 31%;
+  height: 28%;
+}
+
+.ddz-layer-suit {
+  left: 6%;
+  top: 33%;
+  width: 25%;
+  height: 18%;
+}
+
+.ddz-layer-art {
+  right: 1%;
+  bottom: 3%;
+  width: 61%;
+  height: 74%;
+  object-position: right bottom;
+}
+
+.ddz-theme-card .ddz-layer-portrait {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ddz-layer-mark {
+  top: 0;
+  left: 0;
+  width: 34%;
+  height: 100%;
+  padding: 6% 7% 6% 3%;
+  box-sizing: border-box;
+  background: linear-gradient(90deg, #fff, #ffffffc9 65%, transparent);
+}
+
+.ddz-theme-card.is-compact .ddz-layer-rank {
+  left: 20%;
+  width: 60%;
+  height: 48%;
+}
+
+.ddz-theme-card.is-compact .ddz-layer-suit {
+  top: 55%;
+  left: 24%;
+  width: 52%;
+  height: 38%;
 }
 
 .ddz-gilded {

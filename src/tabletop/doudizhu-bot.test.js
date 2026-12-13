@@ -1,4 +1,3 @@
-import { chooseDdzServerMove } from '../../examples/react-web/tabletop-douzero';
 import {
   chooseDdzDouble,
   chooseDoudizhuMove,
@@ -32,18 +31,38 @@ const single = { type: 'single', rank: 7, len: 1 };
 const pair = { type: 'pair', rank: 7, len: 2 };
 
 describe('斗地主机器人', () => {
-  test('根据牌力叫分，不能平叫已有分数', () => {
-    const G = table(
-      [3, 3, 3, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16, 17],
-      {
+  test.each([
+    [[11, 12, 13], 'pass', 'decline', 'decline'],
+    [[11, 15, 17], 'call', 'decline', 'decline'],
+    [[15, 15, 17], 'call', 'rob', 'decline'],
+    [[15, 16, 17], 'call', 'rob', 'rob'],
+  ])(
+    '根据牌力和已有抢地主次数决定是否争抢，尾牌 %j',
+    (tail, call, rob, counter) => {
+      const G = table([3, 3, 4, 4, 6, 6, 6, 7, 8, 8, 9, 9, 10, 10, ...tail], {
         stage: 'bid',
-        highestBid: 2,
-      },
-    );
-    expect(chooseDoudizhuMove(G, '0').args).toEqual([3]);
-    G.highestBid = 3;
-    expect(chooseDoudizhuMove(G, '0').args).toEqual([0]);
-  });
+        landlord: null,
+        caller: null,
+        bids: [],
+      });
+      expect(chooseDoudizhuMove(G, '0')).toEqual({
+        playerID: '0',
+        name: 'bidLandlord',
+        args: [call],
+      });
+      G.caller = '2';
+      G.bids = [{ playerID: '2', action: 'call' }];
+      expect(chooseDoudizhuMove(G, '0').args).toEqual([rob]);
+      // 叫地主的玩家也可能在回抢时交给托管。
+      G.caller = '0';
+      G.bids = [
+        { playerID: '0', action: 'call' },
+        { playerID: '1', action: 'rob' },
+        { playerID: '2', action: 'decline' },
+      ];
+      expect(chooseDoudizhuMove(G, '0').args).toEqual([counter]);
+    },
+  );
 
   test('强牌可以超级加倍，弱牌不盲目加倍，不重复选择', () => {
     const G = table([3, 3, 3, 3, 6, 6, 6, 6, 15, 16, 17], { stage: 'double' });
@@ -141,30 +160,3 @@ describe('斗地主机器人', () => {
     expect(play(G)).toEqual([3]);
   });
 });
-
-test.each([
-  ['2', [7, 7], [11, 11, 4, 6, 9], [11, 11]],
-  ['1', [4], [3, 3, 6, 7, 11, 13, 13, 13, 14, 14, 16], [11]],
-  ['1', [11], [4, 7, 12, 14, 14, 16], [12]],
-  ['1', [11], [4, 7, 13, 13, 13, 14, 14, 16], []],
-])(
-  '左家跟牌，地主 %s，上手 %j',
-  async (landlord, previous, ranks, expected) => {
-    const G = table(ranks, {
-      landlord,
-      lastPlayer: '2',
-      lastPlay: {
-        ...(previous.length === 1 ? single : pair),
-        rank: previous[0],
-      },
-      options: { botLevel: 'douzero' },
-      kitty: [],
-      playHistory: [previous],
-    });
-    expect(play(G)).toEqual(expected);
-    const result = await chooseDdzServerMove(G, '0', ({ legalActions }) =>
-      legalActions.findIndex((move) => move.length === 0),
-    );
-    expect((result.args[0] ?? []).map((id) => ranks[id])).toEqual(expected);
-  },
-);

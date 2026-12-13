@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { DDZ_DEAL_STEP_MS } from './doudizhu';
 import { actionCue, createTableAudio } from './feedback';
 
-function dealHand(hand, setDealing) {
+function dealHand(hand, cue, setDeal) {
   if (
     !hand?.animate ||
     !hand.childElementCount ||
@@ -11,38 +12,41 @@ function dealHand(hand, setDealing) {
   }
   // 每发一张，已有手牌左移半个间距，新牌从最右一张上滑出半个间距。
   // 相对最终牌位做百分比位移，转屏时仍跟随牌宽，不逐帧重排手牌。
-  const step = 72;
+  const step = DDZ_DEAL_STEP_MS;
   const halfGap =
     Number(getComputedStyle(hand).getPropertyValue('--ddz-reveal')) * 50;
   const shift = (n) => `translateX(${n * halfGap}%)`;
   const cards = Array.from(hand.children);
   const animations = cards.map((card, index) => {
     const remaining = cards.length - index - 1;
-    const arrival = 1 / (remaining + 1);
+    // 每张牌用完整一拍匀速滑入并显现，随后与已有手牌一起向左平移。
     const frames = [
       {
         transform: shift(index === 0 ? remaining : remaining - 1),
         opacity: 0,
       },
-      { opacity: 1, offset: arrival * 0.25 },
       {
         transform: shift(remaining),
-        offset: arrival,
+        opacity: 1,
+        offset: 1 / (remaining + 1),
       },
     ];
     if (remaining) frames.push({ transform: shift(0), opacity: 1 });
     return card.animate(frames, {
       delay: index * step,
       duration: (remaining + 1) * step,
+      easing: 'linear',
       fill: 'backwards',
     });
   });
-  // 所有牌同时到位。提前叫分时直接显示最终手牌，不阻挡操作。
-  setDealing(true);
-  animations[0].onfinish = () => setDealing(false);
+  // 所有牌同时到位。提前操作时直接显示最终手牌，不阻挡操作。
+  const clock = animations[0];
+  setDeal({ cue, timing: { clock, step, count: cards.length } });
+  clock.onfinish = () => setDeal(null);
   return () => {
+    clock.onfinish = null;
     animations.forEach((animation) => animation.cancel());
-    setDealing(false);
+    setDeal(null);
   };
 }
 
@@ -58,7 +62,8 @@ export function usePlayFeedback(
   const previous = useRef(null);
   const disconnected = useRef(null);
   const handRef = useRef(null);
-  const [dealing, setDealing] = useState(false);
+  const [deal, setDeal] = useState(null);
+  const cancelDeal = useRef(null);
 
   useEffect(() => {
     audio.setResultVolume(resultVolume);
@@ -66,6 +71,7 @@ export function usePlayFeedback(
 
   useEffect(() => {
     if (!soundOn || !isConnected) return;
+    audio.preloadDeal();
     const clear = () => {
       if (document.hidden) {
         audio.stop();
@@ -82,6 +88,20 @@ export function usePlayFeedback(
       audio.stop();
     };
   }, [audio, isConnected, soundOn]);
+
+  // 只有新动作或离桌才收齐手牌。切换静音时动画继续，用当前牌位恢复声音。
+  useLayoutEffect(() => {
+    return () => {
+      cancelDeal.current?.();
+      cancelDeal.current = null;
+    };
+  }, [G.actionSeq, G.started, isConnected]);
+
+  useLayoutEffect(() => {
+    if (deal && soundOn && isConnected && !document.hidden) {
+      return audio.play(deal.cue, deal.timing);
+    }
+  }, [audio, deal, soundOn, isConnected]);
 
   // 在首帧绘制前启动发牌，避免完整手牌先闪现一帧。
   useLayoutEffect(() => {
@@ -114,8 +134,12 @@ export function usePlayFeedback(
       setBurst(G.actionSeq);
     }
     if (!cue.pass) setEffect(cue.effect ?? null);
+    if (cue.deal) {
+      if (soundOn && cue.lastPass) audio.play(cue.lastPass);
+      cancelDeal.current = dealHand(handRef.current, cue, setDeal);
+      if (cancelDeal.current) return;
+    }
     if (soundOn) audio.play(cue);
-    if (cue.deal) return dealHand(handRef.current, setDealing);
   }, [G, myId, isConnected, soundOn, audio, theme, setBurst]);
 
   useEffect(() => {
@@ -124,5 +148,5 @@ export function usePlayFeedback(
     return () => clearTimeout(timer);
   }, [effect]);
 
-  return { effect, audio, handRef, dealing };
+  return { effect, audio, handRef, dealing: Boolean(deal) };
 }

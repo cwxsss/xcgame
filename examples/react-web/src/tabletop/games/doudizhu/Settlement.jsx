@@ -8,6 +8,7 @@ export default function Settlement({
   G,
   myId,
   displayName,
+  renderRemainingHand,
   onRematch,
   busy,
   error,
@@ -18,8 +19,10 @@ export default function Settlement({
   const rows = [...G.players].sort(
     (a, b) => roundPoints(G, b.id) - roundPoints(G, a.id),
   );
-  const factors = ['叫分 ' + G.highestBid];
-  let base = G.highestBid;
+  const robs = G.bids?.filter((bid) => bid.action === 'rob').length ?? 0;
+  // 已经进入出牌阶段的旧对局保留当时的基础倍率。
+  let base = G.bids ? 2 ** robs : G.highestBid || 1;
+  const factors = [robs ? `抢地主 ${robs} 次 ×${base}` : `基础 ×${base}`];
   if (G.kittyBonus) {
     factors.push('底牌' + G.kittyBonus.label + ' ×' + G.kittyBonus.factor);
     base *= G.kittyBonus.factor;
@@ -32,10 +35,10 @@ export default function Settlement({
 
   if (!open)
     return (
-      <div className="ddz-action-row">
+      <div className="ddz-action-row ddz-decisions">
         <button
           type="button"
-          className="mg-btn is-gold"
+          className="ddz-choice is-wide"
           onClick={() => setOpen(true)}
         >
           查看结算
@@ -83,18 +86,23 @@ export default function Settlement({
                   </div>
                 </th>
                 <td>{p.id === G.landlord ? '地主' : '农民'}</td>
-                <td>{p.handCount ?? p.hand.length} 张</td>
+                <td>
+                  <div className="ddz-settlement-hand">
+                    <span>{p.handCount ?? p.hand.length} 张</span>
+                    {renderRemainingHand(p)}
+                  </div>
+                </td>
                 <td>{signed(roundPoints(G, p.id))}</td>
               </tr>
             ))}
           </tbody>
         </table>
         {error && <p role="alert">{error}</p>}
-        <footer>
+        <footer className="ddz-decisions">
           <button
             type="button"
             autoFocus
-            className="mg-btn"
+            className="ddz-choice is-wide is-decline"
             disabled={busy}
             onClick={() => setOpen(false)}
           >
@@ -103,7 +111,7 @@ export default function Settlement({
           {onRematch && (
             <button
               type="button"
-              className="mg-btn is-gold"
+              className="ddz-choice is-wide"
               disabled={busy}
               onClick={() => onRematch()}
             >

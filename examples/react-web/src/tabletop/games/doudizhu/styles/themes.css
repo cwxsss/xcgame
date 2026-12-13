@@ -1,0 +1,148 @@
+.ddz-scenery {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background: #0c2633;
+}
+
+.ddz-scenery img:first-child {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 85%;
+  opacity: 0.86;
+}
+
+/* 后排两人坐在桌后，自己在左前方。桌沿遮住后排人物的腰部。 */
+.ddz-scenery img:nth-child(2) {
+  position: absolute;
+  z-index: 1;
+  width: 88%;
+  max-width: none;
+  height: 68%;
+  left: 6%;
+  top: 40%;
+  filter: drop-shadow(0 9px 12px #030c2459);
+}
+
+.ddz-portrait {
+  position: absolute;
+  top: 15%;
+  height: min(42%, 34cqw);
+  background: url('../assets/players.png') no-repeat left / auto 100%;
+  filter: drop-shadow(0 3px 6px #0c152640);
+  mask-image: linear-gradient(black 80%, transparent 99%);
+}
+
+/* 图集原宽 1774px，三人各自占用的宽度不同。 */
+.ddz-portrait.is-left {
+  aspect-ratio: 574 / 887;
+  left: 17%;
+  transform: translateX(-50%);
+}
+
+.ddz-portrait.is-right {
+  aspect-ratio: 543 / 887;
+  left: 83%;
+  transform: translateX(-50%) scaleX(-1);
+  background-position: right;
+}
+
+.ddz-portrait.is-self {
+  aspect-ratio: 642 / 887;
+  background-position: 51% center;
+  z-index: 2;
+  top: auto;
+  bottom: 0;
+  height: min(51%, 32cqw);
+  left: 5.8%;
+  transform: translateX(-50%);
+  mask-image: linear-gradient(black 88%, transparent);
+}
+
+.ddz-arena[data-theme='gilded'] .ddz-scenery {
+  background: transparent;
+}
+
+.ddz-scenery.is-lobby {
+  position: fixed;
+}
+
+.ddz-scenery.is-lobby img {
+  opacity: 0.58;
+}
+
+.ddz-theme-panel {
+  right: 0;
+  top: calc(100% + 6px);
+  width: min(440px, 90cqw);
+  max-height: calc(100cqh - 66px);
+  overflow: auto;
+}
+
+.ddz-theme-panel header button {
+  color: #cbefe9;
+  padding: 5px;
+}
+
+.ddz-theme-panel button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.ddz-theme-choices {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.ddz-theme-choices button {
+  background: #071d28;
+  border: 2px solid #ffffff30;
+  overflow: hidden;
+  padding: 0 0 6px;
+}
+
+.ddz-theme-choices button:hover {
+  border-color: #afede4;
+}
+
+.ddz-theme-choices button[aria-pressed='true'] {
+  border-color: #ffe295;
+  background: #ffe295;
+  color: #442e12;
+}
+
+.ddz-theme-sample {
+  position: relative;
+  isolation: isolate;
+  display: block;
+  height: min(108px, 31cqh);
+  margin-bottom: 6px;
+  overflow: hidden;
+}
+
+.ddz-theme-sample .ddz-scenery img:nth-child(2) {
+  top: 43%;
+  height: 70%;
+}
+
+.ddz-theme-sample > img {
+  position: absolute;
+  z-index: 1;
+  height: 60%;
+  top: 20%;
+  right: 45%;
+  transform: rotate(-12deg);
+  border-radius: 8%;
+  box-shadow: 0 2px 5px #00142d66;
+}
+
+.ddz-theme-sample > img:last-child {
+  right: auto;
+  left: 45%;
+  top: 26%;
+  transform: rotate(10deg);
+}

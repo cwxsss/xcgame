@@ -1,6 +1,7 @@
 @import './effects.css';
 @import './table-controls.css';
 @import './interaction-flight.css';
+@import './themes.css';
 
 /* ==========================================================================
    斗地主进阶版：三角绒布牌桌 + 真实叠牌 + 实时记牌器 + 炸弹特效
@@ -87,8 +88,11 @@
 }
 
 /* 顶栏记牌器。双王列稍宽，最右侧为三张底牌，窄屏也保留一整排。 */
-.ddz-counter-bar {
+.ddz-arena .mg-status-bar {
   --counter-height: clamp(36px, min(5.6cqw, 11cqh), 88px);
+}
+
+.ddz-counter-bar {
   display: grid;
   grid-template-columns: 1.4fr 1.4fr repeat(13, minmax(0, 1fr)) 3.45fr;
   grid-template-rows: 100%;
@@ -706,76 +710,4 @@
   font-weight: 800;
   padding: 0 5px;
   border-radius: 999px;
-}
-
-/* 缩放整组出牌，保留原来的叠牌比例、动画和出牌区占位。 */
-.ddz-my-desk .ddz-mini-fan {
-  scale: 0.8;
-}
-.ddz-side-desk .ddz-mini-fan {
-  scale: 0.64;
-  transform-origin: left center;
-}
-.ddz-side-seat.is-right .ddz-mini-fan {
-  transform-origin: right center;
-}
-
-.ddz-arena .ddz-action-row.ddz-play-controls .mg-btn {
-  --light: #507189;
-  --dark: #264458;
-  --edge: #95b5c6;
-  display: inline-flex;
-  justify-content: center;
-  align-items: center;
-  gap: 0.35em;
-  border-radius: 999px;
-  border: 1px solid var(--edge);
-  background: linear-gradient(var(--light), var(--dark));
-  color: #fff;
-  font-weight: 800;
-  white-space: nowrap;
-  box-shadow:
-    inset 0 2px 1px #ffffff38,
-    inset 0 -3px 0 #00102029,
-    0 3px 6px #001a2466;
-  transition:
-    filter 120ms,
-    box-shadow 120ms;
-}
-.ddz-play-controls .mg-btn svg {
-  width: 1em;
-  height: 1em;
-  flex: none;
-}
-.ddz-arena .ddz-action-row.ddz-play-controls .mg-btn.is-primary {
-  --light: #169d91;
-  --dark: #00665f;
-  --edge: #71e5cf;
-}
-.ddz-arena .ddz-action-row.ddz-play-controls .mg-btn.is-gold {
-  --light: #ffe28b;
-  --dark: #f3a124;
-  --edge: #ffedac;
-  color: #512606;
-}
-.ddz-arena .ddz-action-row.ddz-play-controls .mg-btn:disabled {
-  background: #123640;
-  border-color: #75969a73;
-  color: #aac4c6;
-  opacity: 0.8;
-  box-shadow: none;
-}
-@media (hover: hover) {
-  .ddz-play-controls .mg-btn:enabled:hover {
-    filter: brightness(1.12);
-  }
-}
-.ddz-arena .ddz-action-row.ddz-play-controls .mg-btn:enabled:active {
-  filter: brightness(0.93);
-  box-shadow: inset 0 3px 6px #00151d55;
-}
-@container room-area (max-width: 760px) {
-  .ddz-play-controls:not(:has(> button:only-child)) svg {
-    display: none;
-  }
 }

@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const { spawn } = require('node:child_process');
 const { once } = require('node:events');
-const { mkdtempSync, rmSync } = require('node:fs');
+const { mkdtempSync, readdirSync, rmSync } = require('node:fs');
 const net = require('node:net');
 const os = require('node:os');
 const path = require('node:path');
@@ -33,6 +33,20 @@ async function checkDoudizhuLandscape(page) {
   page.setDefaultTimeout(10_000);
   const tap = (name) => page.getByRole('button', { name }).tap();
   const cards = page.locator('.ddz-hand-fan .ddz-card');
+  // 只点叠牌露出的一边，竖屏旋转后左边对应屏幕上沿。
+  const tapCard = (card) => {
+    const { width, height } = page.viewportSize();
+    return card.tap({
+      position: width < height ? { x: 20, y: 6 } : { x: 6, y: 20 },
+    });
+  };
+  const deselectCards = async () => {
+    const selected = cards.and(page.locator('[aria-pressed="true"]'));
+    for (let n = await selected.count(); n > 0; n--) {
+      await tapCard(selected.first());
+    }
+    assert.equal(await selected.count(), 0);
+  };
   const counter = page.locator('.mg-status-bar .ddz-counter-bar');
   const remaining = () =>
     counter
@@ -61,8 +75,31 @@ async function checkDoudizhuLandscape(page) {
       `斗地主横版布局 ${width}×${height}`,
     );
   };
+  const wild = Boolean(process.env.TABLETOP_TEST_LAIZI);
   const checkTable = async () => {
     await checkLandscape();
+    const roundInfo = page.locator('.ddz-round-info');
+    assert.equal(await roundInfo.locator('.mg-pill').count(), wild ? 2 : 1);
+    if (wild) assert.match(await roundInfo.textContent(), /癞子 10/);
+    assert.match(
+      await roundInfo.locator('.is-gold').textContent(),
+      /^总倍数\s*×\d+/,
+    );
+    assert.equal(await page.locator('.ddz-remaining-hand').count(), 0);
+    const seated = await page.locator('.ddz-scenery').evaluate((scene) => {
+      const left = scene.querySelector('.is-left');
+      const right = scene.querySelector('.is-right');
+      const self = scene.querySelector('.is-self');
+      return (
+        left.offsetLeft < scene.clientWidth / 2 &&
+        right.offsetLeft > scene.clientWidth / 2 &&
+        self.offsetLeft < left.offsetLeft &&
+        self.offsetTop > left.offsetTop &&
+        self.offsetTop > right.offsetTop &&
+        [left, right, self].every((el) => el.offsetHeight > 0)
+      );
+    });
+    assert.ok(seated, '两位对手分坐桌后两侧，自己在左前方');
     // 使用牌桌自身的坐标，兼容整个房间旋转 90 度的手机。
     const stacked = await cards.evaluateAll((hand) =>
       hand.slice(1).every((card, i) => {
@@ -80,7 +117,8 @@ async function checkDoudizhuLandscape(page) {
     const clipped = await page.evaluate(() => {
       const parts = document.querySelectorAll(
         '.tt-site, .ddz-arena, .mg-status-bar, .ddz-counter-bar, .ddz-avatar-card, ' +
-          '.ddz-counter-cell, .ddz-kitty-box, .ddz-kitty-chip, ' +
+          '.ddz-card-back-badge, .ddz-my-bar, .ddz-counter-cell, ' +
+          '.ddz-kitty-box, .ddz-kitty-chip, ' +
           '.ddz-action-row button, .ddz-table-tools > button, ' +
           '.ddz-action-row, .ddz-hand-fan, .ddz-hand-fan .ddz-card, ' +
           '.tt-floating-menu-btn, .voice-panel',
@@ -104,20 +142,82 @@ async function checkDoudizhuLandscape(page) {
     assert.deepEqual(clipped, [], JSON.stringify(page.viewportSize()));
   };
 
-  const picker = page.getByRole('button', { name: /牌面/ });
-  await page.locator('.mg-lobby').waitFor();
-  assert.equal(await picker.count(), 0);
-  // 通过浏览器解码已发布的五段 MP3，避免把回退的 HTML 页面当作音频。
-  await page.evaluate(async () => {
-    const audio = new OfflineAudioContext(1, 1, 44_100);
-    for (const section of ['welcome', 'normal', 'exciting', 'win', 'lose']) {
-      const url = '/audio/poker/classic/' + section + '.mp3';
-      const response = await fetch(url);
-      if (!response.ok) throw new Error(url);
-      const clip = await audio.decodeAudioData(await response.arrayBuffer());
-      if (clip.duration <= 0) throw new Error(url);
-    }
+  const panel = page.locator('.ddz-theme-panel');
+  const chooseTheme = async (id) => {
+    await tap('牌桌装扮');
+    await panel.waitFor();
+    assert.equal(await panel.locator('button[data-choice]').count(), 3);
+    const choice =
+      id === 'gilded'
+        ? panel.getByRole('button', { name: '恢复原版' })
+        : panel.locator(`button[data-choice="${id}"]`);
+    await choice.tap();
+    await panel.waitFor({ state: 'hidden' });
+    assert.equal(
+      await page.evaluate(() => localStorage.getItem('doudizhu.theme')),
+      id,
+    );
+  };
+  const checkTheme = async (id, handSize) => {
+    const arena = page.locator(`.ddz-arena[data-theme="${id}"]`);
+    await arena.waitFor();
+    const base = `/images/doudizhu/themes/${id}/`;
+    assert.deepEqual(
+      await arena
+        .locator('.ddz-scenery img')
+        .evaluateAll((images) =>
+          images.map((img) => new URL(img.src).pathname),
+        ),
+      [base + 'scene.png', base + 'table.png'],
+    );
+    assert.equal(
+      await cards.locator('.ddz-theme-card:has(img)').count(),
+      handSize,
+    );
+    const kitty =
+      handSize === 17
+        ? '.ddz-kitty-back img'
+        : '.ddz-kitty-chip .ddz-theme-card:has(img)';
+    assert.equal(await arena.locator(kitty).count(), 3);
+    await arena
+      .locator('.ddz-scenery img, .ddz-theme-card img, .ddz-kitty-back img')
+      .evaluateAll((images) => Promise.all(images.map((img) => img.decode())));
+  };
+  await page.locator('body.tt-force-landscape .mg-lobby').waitFor();
+  await checkLandscape();
+  const scene = page.locator('.ddz-scenery.is-lobby img');
+  assert.match(await scene.getAttribute('src'), /forest\/scene\.png$/);
+  await chooseTheme('dragon');
+  await page.reload();
+  await page.locator('body.tt-force-landscape .mg-lobby').waitFor();
+  assert.match(await scene.getAttribute('src'), /dragon\/scene\.png$/);
+  await chooseTheme('forest');
+  // 通过浏览器解码配乐和两套报牌，避免把回退的 HTML 页面当作音频。
+  const voices = ['male', 'female'].flatMap((voice) => {
+    const dir = path.join(
+      repo,
+      'examples/react-web/src/tabletop/games/doudizhu/assets/audio/default',
+      voice,
+    );
+    return readdirSync(dir).map(
+      (file) => `/audio/poker/default/${voice}/${file}`,
+    );
   });
+  const tracks = ['welcome', 'normal', 'exciting', 'win', 'lose'].map(
+    (section) => '/audio/poker/classic/' + section + '.mp3',
+  );
+  await page.evaluate(
+    async (urls) => {
+      const audio = new OfflineAudioContext(1, 1, 44_100);
+      for (const url of urls) {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error(url);
+        const clip = await audio.decodeAudioData(await response.arrayBuffer());
+        if (clip.duration <= 0) throw new Error(url);
+      }
+    },
+    [...tracks, ...voices],
+  );
   const music = page.getByRole('button', { name: '背景音乐', exact: true });
   await music.tap();
   const choices = page.locator('.ddz-track');
@@ -125,12 +225,24 @@ async function checkDoudizhuLandscape(page) {
   assert.match(await choices.first().textContent(), /欢乐经典/);
   assert.match(await choices.last().textContent(), /原有配乐/);
   assert.equal(await music.getAttribute('data-section'), 'welcome');
+  await tap(/默认语音包/);
+  const preview = page.getByRole('region', { name: '默认语音包' });
+  await preview.getByLabel('语音分类').selectOption('快捷聊天');
+  const samples = preview.locator('.ddz-voice-list button');
+  assert.equal(await samples.count(), 68);
+  await tap('女声');
+  assert.equal(await samples.count(), 83);
+  const request = page.waitForResponse((res) =>
+    res.url().endsWith('/audio/poker/default/female/chat-0.ogg'),
+  );
+  await samples.first().tap();
+  const response = await request;
+  assert.ok(response.ok());
+  await tap('返回音乐设置');
   await tap('关闭音乐设置');
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await tap(/AI补齐开局/);
-  await page.locator('.ddz-arena').waitFor();
-  const wild = Boolean(process.env.TABLETOP_TEST_LAIZI);
-  if (wild) await page.locator('.ddz-wild-strip').waitFor();
+  await page.locator('body.tt-force-landscape .ddz-arena').waitFor();
   await page.waitForFunction(() => {
     const hand = document.querySelectorAll('.ddz-hand-fan .ddz-card');
     return (
@@ -139,6 +251,23 @@ async function checkDoudizhuLandscape(page) {
       getComputedStyle(hand[16]).opacity === '0'
     );
   });
+  const uniformDeal = await cards.evaluateAll((hand) =>
+    hand.every((card, index) => {
+      const effect = card.getAnimations()[0]?.effect;
+      if (!effect) return false;
+      const { delay, duration, easing } = effect.getTiming();
+      const [start, arrival] = effect.getKeyframes();
+      return (
+        easing === 'linear' &&
+        delay === index * 180 &&
+        delay + duration === hand.length * 180 &&
+        start.opacity === '0' &&
+        arrival.opacity === '1' &&
+        Math.abs(arrival.computedOffset * duration - 180) < 0.01
+      );
+    }),
+  );
+  assert.ok(uniformDeal, '每张新牌用完整一拍匀速出现，17 张牌依次发完');
   await page.getByText('正在发牌…').waitFor({ state: 'hidden' });
   assert.equal(await cards.count(), 17);
   assert.equal(
@@ -150,48 +279,64 @@ async function checkDoudizhuLandscape(page) {
   await tap('打开房间功能菜单');
   await menu.waitFor();
   assert.equal(
-    await menu
-      .getByRole('button', { name: '自动' })
-      .getAttribute('aria-pressed'),
-    'true',
+    await menu.getByRole('button', { name: /[横竖][屏版]/ }).count(),
+    0,
   );
   await tap('关闭菜单');
-  for (const [width, height] of [
-    [320, 680],
-    [390, 844],
-    [844, 390],
-  ]) {
-    await page.setViewportSize({ width, height });
-    const area = await page.locator('.ddz-arena').boundingBox();
-    assert.ok(
-      Math.abs(area.width - width) <= 1 && Math.abs(area.height - height) <= 1,
-    );
-    if (!wild) assert.equal(await page.locator('.ddz-wild-reveal').count(), 0);
-  }
-  await tap('打开房间功能菜单');
-  await tap('竖屏');
-  assert.equal(
-    await page.locator('.tt-site').evaluate((el) => el.clientWidth),
-    390,
-  );
-  await page.setViewportSize({ width: 390, height: 844 });
-  await tap('打开房间功能菜单');
-  await tap('横屏');
-  await checkLandscape();
-  assert.equal(await picker.count(), 0);
-  assert.equal(await page.locator('.ddz-kitty-back img').count(), 3);
+  if (wild) assert.ok((await cards.and(page.locator('.is-wild')).count()) > 0);
+  await checkTheme('forest', 17);
   await checkTable();
+  await page.locator('.ddz-avatar-card').first().tap();
+  await page.getByRole('region', { name: '牌桌互动' }).waitFor();
+  await page.locator('.ddz-quick-chat summary').tap();
+  await tap('大家好，很高兴见到各位');
+  const bubble = page.locator('.ddz-chat-bubble');
+  await bubble.waitFor();
+  assert.match(await bubble.textContent(), /大家好，很高兴见到各位/);
+  assert.equal(await cards.count(), 17);
+  const geometry = () =>
+    page.evaluate(() => {
+      const parts = document.querySelectorAll(
+        '.ddz-arena, .ddz-felt-table, .ddz-avatar-card, .ddz-hand-fan, .ddz-my-bar',
+      );
+      return [
+        window.scrollY,
+        ...[...parts].flatMap((el) => {
+          const { top, height } = el.getBoundingClientRect();
+          return [top, height];
+        }),
+      ];
+    });
+  const baseline = await geometry();
+  const checkPositions = async () => {
+    const current = await geometry();
+    assert.equal(current.length, baseline.length);
+    assert.ok(
+      current.every((n, i) => Math.abs(n - baseline[i]) <= 1),
+      '叫抢、加倍和出牌时牌桌、座位和手牌区位置稳定',
+    );
+  };
   await tap('记牌器');
+  await checkPositions();
   assert.equal(await counter.locator('.ddz-kitty-back img').count(), 3);
   assert.equal(await remaining(), 37);
-  // 延迟发送，验证首次点击已反馈，重复提交被拦截。
+  const decisions = page.locator('.ddz-decisions');
+  const decisionOrder = () =>
+    decisions.evaluate((row) =>
+      Array.from(row.children, (el) =>
+        el.getAttribute('role') === 'timer' ? '闹钟' : el.textContent,
+      ),
+    );
+  assert.deepEqual(await decisionOrder(), ['叫地主', '闹钟', '不叫']);
+  const clock = page.getByRole('timer');
+  assert.ok(await clock.isVisible());
   const submitted = await page
-    .getByRole('button', { name: '叫 3 分' })
+    .getByRole('button', { name: '叫地主' })
     .evaluate(async (button) => {
       const send = WebSocket.prototype.send;
       let sent = 0;
       WebSocket.prototype.send = function (data) {
-        if (typeof data === 'string' && data.includes('bidScore')) {
+        if (typeof data === 'string' && data.includes('bidLandlord')) {
           sent++;
           setTimeout(() => send.call(this, data), 350);
         } else send.call(this, data);
@@ -205,24 +350,44 @@ async function checkDoudizhuLandscape(page) {
         WebSocket.prototype.send = send;
       }
     });
-  assert.deepEqual(submitted, [1, '叫分 · 提交中…']);
+  assert.deepEqual(submitted, [1, '叫抢地主 · 提交中…']);
+  await page.getByRole('button', { name: '抢地主', exact: true }).waitFor();
+  assert.deepEqual(await decisionOrder(), ['抢地主', '闹钟', '不抢']);
+  const bids = await page
+    .locator('.ddz-side-desk .is-decision')
+    .allTextContents();
+  assert.deepEqual(bids.sort(), ['不抢', '抢地主']);
+  assert.equal(await page.locator('.ddz-my-desk .is-decision').count(), 0);
+  assert.equal(await counter.locator('.ddz-kitty-back img').count(), 3);
+  await checkPositions();
+  await tap('抢地主');
+  await page.getByRole('button', { name: '不加倍', exact: true }).waitFor();
+  assert.deepEqual(await decisionOrder(), [
+    '加倍×2',
+    '超级加倍×4',
+    '闹钟',
+    '不加倍',
+  ]);
+  await checkPositions();
+  await checkTable();
   await tap('不加倍');
   await page.getByRole('button', { name: '提示' }).waitFor();
+  assert.deepEqual(await decisionOrder(), ['提示', '闹钟', '出牌']);
+  assert.ok(await clock.isVisible());
+  await checkPositions();
   assert.equal(await music.getAttribute('data-section'), 'normal');
   assert.equal(await cards.count(), 20);
-  if (wild) {
-    const flags = await cards.evaluateAll((hand) =>
-      hand.map((card) => Number(card.classList.contains('is-wild'))),
-    );
-    assert.deepEqual(
-      flags,
-      [...flags].sort((a, b) => b - a),
-      '补底牌后癞子仍在左侧',
-    );
+  for (const id of ['dragon', 'angel']) {
+    await chooseTheme(id);
+    await checkTheme(id, 20);
   }
+  await chooseTheme('gilded');
+  assert.equal(await page.locator('.ddz-scenery img').count(), 0);
   assert.equal(await cards.locator('.ddz-gilded').count(), 20);
   assert.equal(await page.locator('.ddz-kitty-chip .ddz-gilded').count(), 3);
   assert.equal(await page.locator('#ddz-heart-ink').count(), 1);
+  await chooseTheme('forest');
+  await checkTheme('forest', 20);
   assert.equal(await counter.locator('.ddz-counter-cell').count(), 15);
   assert.equal(await remaining(), 34);
   const kitty = counter.locator('.ddz-kitty-chip');
@@ -241,6 +406,13 @@ async function checkDoudizhuLandscape(page) {
     await checkTable();
     assert.ok(await counter.isVisible());
     assert.ok(
+      await counter.evaluate((bar) => {
+        const firstTool = document.querySelector('.ddz-table-tools > button');
+        return bar.offsetLeft + bar.offsetWidth <= firstTool.offsetLeft;
+      }),
+      '工具按钮不遮挡记牌器和底牌',
+    );
+    assert.ok(
       await counter
         .locator('.ddz-counter-cell')
         .evaluateAll((cells) =>
@@ -252,15 +424,31 @@ async function checkDoudizhuLandscape(page) {
         ),
       '记牌器上排为牌名，下排为剩余张数',
     );
-    assert.equal(await page.locator('.ddz-action-row button').count(), 4);
+    assert.equal(
+      await page.locator('.ddz-play-actions .ddz-choice').count(),
+      2,
+    );
     for (const card of [cards.first(), cards.last()]) {
-      // 叠牌时仅左侧露出，顺时针旋转后在屏幕上对应上沿。
-      const position = width < height ? { x: 20, y: 6 } : { x: 6, y: 20 };
-      await card.tap({ position });
+      await tapCard(card);
       assert.equal(await card.getAttribute('aria-pressed'), 'true');
     }
-    await tap('重选');
+    await deselectCards();
     if (width === 568) {
+      await page.locator('.ddz-avatar-card').first().tap();
+      await page.locator('.ddz-quick-chat summary').tap();
+      const list = page.locator('.ddz-quick-chat .ddz-voice-list');
+      assert.ok(
+        await list.evaluate((el) => {
+          const box = el.getBoundingClientRect();
+          const hit = document.elementFromPoint(
+            box.x + box.width / 2,
+            box.bottom - 8,
+          );
+          return el.contains(hit);
+        }),
+        '小屏聊天列表底部不被手牌挡住',
+      );
+      await tap('关闭互动');
       // 只发送首尾两个位置。松手前检查跨过的牌，避免智能组牌影响结果。
       const from = await cards.nth(4).boundingBox();
       const to = await cards.first().boundingBox();
@@ -272,7 +460,7 @@ async function checkDoudizhuLandscape(page) {
           document.querySelectorAll('.ddz-hand-fan .is-selected').length === 5,
       );
       await page.mouse.up();
-      await tap('重选');
+      await deselectCards();
     }
   }
   await tap(/记牌器/);
@@ -281,11 +469,14 @@ async function checkDoudizhuLandscape(page) {
   assert.ok(
     await page.getByRole('button', { name: '出牌', exact: true }).isEnabled(),
   );
-  await tap('重选');
+  await deselectCards();
+  assert.ok(
+    await page.getByRole('button', { name: '出牌', exact: true }).isDisabled(),
+  );
   // 从手牌中打出一张底牌，重新打开记牌器后只淡化这一张。
-  await cards
-    .and(page.getByRole('button', { name: firstKitty, exact: true }))
-    .tap({ position: { x: 20, y: 6 } });
+  await tapCard(
+    cards.and(page.getByRole('button', { name: firstKitty, exact: true })),
+  );
   await tap('出牌');
   await cards.nth(19).waitFor({ state: 'detached' });
   await tap('记牌器');
@@ -294,6 +485,12 @@ async function checkDoudizhuLandscape(page) {
     await kitty.first().getAttribute('aria-label'),
     firstKitty + ' 已出',
   );
+  // 两家行动后，本家上一手从桌面消失，记牌器仍保留出牌记录。
+  await page.locator('.ddz-arena.is-my-turn').waitFor();
+  assert.deepEqual(await decisionOrder(), ['不出', '闹钟', '提示', '出牌']);
+  assert.equal(await page.locator('.ddz-my-desk .ddz-card').count(), 0);
+  assert.equal(await cards.count(), 19);
+  assert.equal(await counter.locator('.ddz-kitty-chip.is-played').count(), 1);
   await tap('打开房间功能菜单');
   await menu.getByRole('link', { name: /返回游戏大厅/ }).tap();
   await page
@@ -314,7 +511,13 @@ async function main() {
     paths: [require.resolve('@babel/node/package.json')],
   });
   const entry = path.join(repo, 'examples/react-web/tabletop-server.js');
-  const bootstrap = `require(${JSON.stringify(babel)})({extensions:['.js','.ts'],presets:['@babel/preset-env'],plugins:['@babel/plugin-transform-modules-commonjs']});require(${JSON.stringify(entry)});`;
+  // Only this temporary server uses a fixed deal. Seat 0 calls, one bot
+  // declines and the other robs, so the human can exercise the final rob.
+  const bootstrap = `
+    require(${JSON.stringify(babel)})({extensions:['.js','.ts'],presets:['@babel/preset-env'],plugins:['@babel/plugin-transform-modules-commonjs']});
+    require('./examples/react-web/src/tabletop/games/doudizhu/doudizhu').Doudizhu.seed = process.env.TABLETOP_TEST_LAIZI ? 'wild5' : 'ddz';
+    require(${JSON.stringify(entry)});
+  `;
   const server = spawn(process.execPath, ['-e', bootstrap], {
     cwd: repo,
     env: {
