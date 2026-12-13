@@ -32,10 +32,7 @@ import {
 export * from '@/core/game-manager/interface';
 
 type SelectedRole = { userID: string; role: TRoles };
-type RecoveryAction = { at: number } & (
-  | { player: string; move: TGameMethodsParams }
-  | { expiredTimer: TTimerStage }
-);
+type RecoveryAction = { at: number } & ({ player: string; move: TGameMethodsParams } | { expiredTimer: TTimerStage });
 
 /** Private server checkpoint. Never pass this data through a room socket response. */
 export interface GameRecoverySnapshot {
@@ -86,19 +83,123 @@ export class GameManager {
         actions: [],
       };
     }
-    this.game = runtime.at(startTime, () =>
-      new Game(
-        userIDs,
-        options,
-        { gameStateChanged: () => this.gameStateChanged() },
-        undefined,
-        selectedRole,
-        useLegacyAiAssassin,
-        runtime,
-      ),
+    this.game = runtime.at(
+      startTime,
+      () =>
+        new Game(
+          userIDs,
+          options,
+          { gameStateChanged: () => this.gameStateChanged() },
+          undefined,
+          selectedRole,
+          useLegacyAiAssassin,
+          runtime,
+        ),
     );
     this.game.timer.onExpiry = (expiredTimer) => this.recordRecoveryAction({ at: Date.now(), expiredTimer });
+    this.game.timer.onAutoPlay = (stage) => this.autoPlayStage(stage);
     this.initRoomState();
+  }
+
+  private recordAutoMove(player: string, move: TGameMethodsParams): void {
+    this.recordRecoveryAction({ at: Date.now(), player, move });
+  }
+
+  private autoPlayStage(stage: TTimerStage): void {
+    const auto = new Set(this.game.autoPlayPlayers);
+    if (!auto.size || this.game.stage === 'end') return;
+
+    if (stage === 'firstSelectTeam' || stage === 'selectTeam') {
+      const leader = this.game.leader;
+      if (!auto.has(leader.userID)) return;
+      const need = this.game.currentMission.data.settings.players;
+      const available = this.game.players.filter((player) => !player.features.isSelected);
+      while (this.game.selectedPlayers.length > need) {
+        const target = [...this.game.selectedPlayers].pop();
+        if (!target) break;
+        this.recordAutoMove(leader.userID, { method: 'selectPlayer', playerID: target.userID });
+      }
+      while (this.game.selectedPlayers.length < need && available.length) {
+        const target = available.shift();
+        if (!target) break;
+        this.recordAutoMove(leader.userID, { method: 'selectPlayer', playerID: target.userID });
+      }
+      if (this.game.selectedPlayers.length === need) {
+        this.recordAutoMove(leader.userID, { method: 'sentSelectedPlayers' });
+      }
+      return;
+    }
+
+    if (stage === 'votingForTeam') {
+      for (const player of this.game.vote?.getUnvotedPlayers() ?? []) {
+        if (auto.has(player.userID))
+          this.recordAutoMove(player.userID, { method: 'voteForMission', option: 'approve' });
+      }
+      return;
+    }
+
+    if (stage === 'onMission') {
+      for (const action of this.game.currentMission.data.actions) {
+        if (action.value === 'unvoted' && auto.has(action.player.userID)) {
+          this.recordAutoMove(action.player.userID, {
+            method: 'actionOnMission',
+            result: action.player.role.validMissionResult[0],
+          });
+        }
+      }
+      return;
+    }
+
+    const active = this.game.players.find((player) => player.features.waitForAction && auto.has(player.userID));
+    if (stage === 'checkLoyalty' && active) {
+      const target = this.game.players.find((player) => {
+        if (player.userID === active.userID) return false;
+        if (active.features.ladyOfLake === 'active') return player.features.ladyOfLake === undefined;
+        if (active.features.ladyOfSea === 'active') return player.features.ladyOfSea === undefined;
+        return true;
+      });
+      if (target) {
+        this.recordAutoMove(active.userID, { method: 'selectPlayer', playerID: target.userID });
+        this.recordAutoMove(active.userID, { method: 'checkLoyalty' });
+      }
+    } else if (stage === 'announceLoyalty' && active) {
+      this.recordAutoMove(active.userID, { method: 'announceLoyalty', loyalty: 'good' });
+    } else if (stage === 'useExcalibur' && active) {
+      this.recordAutoMove(active.userID, { method: 'useExcalibur' });
+    } else if (stage === 'discardMissionCard' && auto.has(this.game.leader.userID)) {
+      const target = this.game.currentMission.data.actions.find(
+        (action) => action.player.userID !== this.game.leader.userID && action.value !== 'unvoted' && !action.discarded,
+      );
+      if (target) {
+        this.recordAutoMove(this.game.leader.userID, { method: 'selectPlayer', playerID: target.player.userID });
+        this.recordAutoMove(this.game.leader.userID, { method: 'discardMissionCard' });
+      }
+    } else if (stage === 'giveExcalibur' && auto.has(this.game.leader.userID)) {
+      const target = this.game.players.find(
+        (player) => player.userID !== this.game.leader.userID && player.features.isSent,
+      );
+      if (target) {
+        this.recordAutoMove(this.game.leader.userID, { method: 'selectPlayer', playerID: target.userID });
+        this.recordAutoMove(this.game.leader.userID, { method: 'giveExcalibur' });
+      }
+    } else if (stage === 'assassinate' && active) {
+      const assassin = this.game.addons.assassin;
+      const type = assassin?.progressData?.type ?? assassin?.addonData.assassin?.assassinateTargets?.[0];
+      const targets = this.game.players.filter(
+        (player) => player.role.loyalty === 'good' && player.userID !== active.userID,
+      );
+      const targetCount = type === 'lovers' ? 2 : 1;
+      if (type && targets.length >= targetCount) {
+        for (const target of targets.slice(0, targetCount)) {
+          this.recordAutoMove(active.userID, { method: 'selectPlayer', playerID: target.userID });
+        }
+        const customRole = assassin?.progressData?.possibleTargets?.[0];
+        this.recordAutoMove(
+          active.userID,
+          customRole ? { method: 'assassinate', type, customRole } : { method: 'assassinate', type },
+        );
+      }
+    }
   }
 
   recoverySnapshot(): GameRecoverySnapshot | undefined {
@@ -107,9 +208,21 @@ export class GameManager {
 
   static restore(io: Server, roomID: string, snapshot: GameRecoverySnapshot): GameManager {
     if (snapshot.version !== 1 || !/^[a-f0-9]{64}$/.test(snapshot.seed)) throw Error('Unsupported game checkpoint');
-    const manager = new GameManager(snapshot.players, snapshot.options, io, roomID, snapshot.selectedRoles, false, snapshot);
+    const manager = new GameManager(
+      snapshot.players,
+      snapshot.options,
+      io,
+      roomID,
+      snapshot.selectedRoles,
+      false,
+      snapshot,
+    );
     for (const action of snapshot.actions) manager.recordRecoveryAction(action);
-    if (snapshot.fingerprint !== manager.recoveryFingerprint() || manager.game.stage === 'end') {
+    // Version 1 checkpoints written before takeover did not hash the two new fields.
+    const matches =
+      snapshot.fingerprint === manager.recoveryFingerprint() ||
+      snapshot.fingerprint === manager.recoveryFingerprint(false);
+    if (!matches || manager.game.stage === 'end') {
       throw Error('Game checkpoint did not reproduce an active game');
     }
     manager.game.runtime.replaying = false;
@@ -118,29 +231,51 @@ export class GameManager {
     return manager;
   }
 
-  private recoveryFingerprint(): string {
+  private recoveryFingerprint(includeTakeover = true): string {
     const { stage, turn, round, players, visibleRolesState, result, addonsData, vote, missions, timer } = this.game;
     return createHash('sha256')
-      .update(JSON.stringify({
-        stage, turn, round, result, addonsData, visibleRolesState,
-        players: players.map((player) => ({ id: player.userID, role: player.role.role, features: player.features })),
-        vote: vote?.data.votes.map(({ player, value, preVote }) => [player.userID, value, preVote]),
-        missions: missions.map((mission) => ({
-          stage: mission.stage,
-          actions: mission.data.actions.map(({ player, value }) => [player.userID, value]),
-        })),
-        timer: timer.recoveryState(),
-        history: this.roomState.history.map((entry) => entry({ game: this.game })),
-      }))
+      .update(
+        JSON.stringify({
+          stage,
+          turn,
+          round,
+          result,
+          addonsData,
+          visibleRolesState,
+          players: players.map((player) => ({ id: player.userID, role: player.role.role, features: player.features })),
+          vote: vote?.data.votes.map(({ player, value, preVote }) => [player.userID, value, preVote]),
+          missions: missions.map((mission) => ({
+            stage: mission.stage,
+            actions: mission.data.actions.map(({ player, value }) => [player.userID, value]),
+          })),
+          ...(includeTakeover && {
+            timeoutCounts: this.game.timeoutCounts,
+            autoPlayPlayers: this.game.autoPlayPlayers,
+          }),
+          timer: timer.recoveryState(),
+          history: this.roomState.history.map((entry) => entry({ game: this.game })),
+        }),
+      )
       .digest('hex');
   }
 
   private recordRecoveryAction(action: RecoveryAction) {
-    this.game.runtime.at(action.at, () => {
-      if ('expiredTimer' in action) this.game.timer.expire(action.expiredTimer);
-      else this.applyGameMethod(action.player, action.move);
-    });
+    // Append before applying: a timer-triggered takeover can submit another
+    // recovery action while this action is transitioning to the next stage.
+    // Recording first preserves the same chronological order during replay.
+    const recoveryStart = this.recovery?.actions.length;
     this.recovery?.actions.push(structuredClone(action));
+    try {
+      this.game.runtime.at(action.at, () => {
+        if ('expiredTimer' in action) this.game.timer.expire(action.expiredTimer);
+        else this.applyGameMethod(action.player, action.move);
+      });
+    } catch (error) {
+      // A rejected client move must not remain in the private recovery log.
+      // Also discard any nested actions emitted before the failure surfaced.
+      if (recoveryStart !== undefined) this.recovery?.actions.splice(recoveryStart);
+      throw error;
+    }
     if (!this.game.runtime.replaying) this.onRecoveryChanged?.();
   }
 
@@ -191,6 +326,8 @@ export class GameManager {
     this.roomState.addonsData = this.game.addonsData;
 
     this.roomState.timer = this.game.timer.getTimerState();
+    this.roomState.timeoutCounts = { ...this.game.timeoutCounts };
+    this.roomState.autoPlayPlayers = [...this.game.autoPlayPlayers];
 
     if (this.game.runtime.replaying) return;
     if (this.game.result) {
@@ -274,16 +411,15 @@ export class GameManager {
       addonsData: this.roomState.addonsData,
       features: this.roomState.features,
       timer: this.roomState.timer,
+      // Timeout streaks and takeover status are private to the seat owner.
+      timeoutCounts: userID ? { [userID]: this.game.timeoutCounts[userID] ?? 0 } : {},
+      autoPlayPlayers: userID && this.game.autoPlayPlayers.includes(userID) ? [userID] : [],
       missionState: this.roomState.missionState,
       history: this.roomState.history.map((el) => el({ game: this.game, userID })),
       players: this.roomState.players.map((player, index) => {
         const playerData: Player = { ...player, role: this.getPlayerVisibleRole(player.id, userID) };
 
-        if (
-          player.id !== userID &&
-          this.game.stage !== 'assassinate' &&
-          this.game.stage !== 'end'
-        ) {
+        if (player.id !== userID && this.game.stage !== 'assassinate' && this.game.stage !== 'end') {
           const { isAssassin: _privateAssassin, ...features } = playerData.features;
           playerData.features = features;
         }
@@ -449,6 +585,11 @@ export class GameManager {
 
       case 'stopCustomTimer':
         this.game.timer.clearTimer();
+        break;
+
+      case 'cancelAutoPlay':
+        if (params.playerID !== userID) throw new Error('Can only cancel your own AI takeover');
+        this.game.cancelAutoPlay(userID);
         break;
 
       case 'useKingReturns':

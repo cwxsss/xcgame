@@ -15,7 +15,7 @@ const { InitializeGame } = require('../src/core/initialize');
 const { CreateGameReducer } = require('../src/core/reducer');
 const { makeMove } = require('../src/core/action-creators');
 const {
-  Splendor,
+  Splendor: baseSplendor,
 } = require('../examples/react-web/src/tabletop/games/splendor/splendor');
 const {
   rankSplendorScores,
@@ -26,6 +26,11 @@ const {
   consumeSeatRecovery,
   issueSeatRecovery,
 } = require('../examples/react-web/tabletop-seat-recovery');
+
+const {
+  withTimeoutControls,
+} = require('../examples/react-web/src/tabletop/shared/timeout-controls');
+const Splendor = withTimeoutControls(baseSplendor);
 
 function newRoom(numPlayers = 2) {
   const reducer = CreateGameReducer({ game: Splendor });
@@ -65,7 +70,7 @@ function expire(state, playerID) {
   };
 }
 
-function testThreeTimeoutsReturnTokensAndSkipSeat() {
+function testFourthTimeoutKeepsSeatAndTokens() {
   const room = newRoom();
   room.state = {
     ...room.state,
@@ -82,21 +87,26 @@ function testThreeTimeoutsReturnTokensAndSkipSeat() {
     },
   };
   const bankBefore = room.state.G.tokens.white;
-  for (let timeout = 1; timeout <= 3; timeout++) {
+  for (let timeout = 1; timeout <= 4; timeout++) {
     room.state = expire(room.state, '0');
-    room.move('markActionTimeouts', '0');
+    room.move('resolveTimeout', '0', ['markActionTimeouts', []]);
     assert.equal(room.state.G.timeoutCounts['0'], timeout);
-    if (timeout < 3) {
+    if (timeout < 4) {
+      assert.deepEqual(room.state.G.autoPlayPlayers ?? [], []);
       assert.equal(room.state.ctx.currentPlayer, '1');
       room.move('takeGems', '1', [['red', 'black', 'blue']]);
       assert.equal(room.state.ctx.currentPlayer, '0');
     }
   }
-  assert.deepEqual(room.state.G.afkPlayers, ['0']);
-  assert.deepEqual(room.state.ctx.playOrder, ['1']);
-  assert.equal(room.state.G.players[0].tokens.white, 0);
-  assert.equal(room.state.G.players[0].tokens.gold, 0);
-  assert.equal(room.state.G.tokens.white, bankBefore + 2);
+  assert.deepEqual(room.state.G.afkPlayers, []);
+  assert.deepEqual(room.state.ctx.playOrder, ['0', '1']);
+  assert.equal(room.state.G.players[0].tokens.white, 2);
+  assert.equal(room.state.G.players[0].tokens.gold, 1);
+  assert.equal(room.state.G.tokens.white, bankBefore);
+  assert.deepEqual(room.state.G.autoPlayPlayers, ['0']);
+  room.move('cancelAutoPlay', '1', ['0']);
+  assert.deepEqual(room.state.G.autoPlayPlayers, []);
+  assert.equal(room.state.G.autoTimeouts['0'], 0);
 }
 
 function testThreeWayTieUsesCompetitionRanks() {
@@ -295,7 +305,7 @@ function testSeatRecoveryRejectsRotatedCredentialsAndExpiredCodes() {
   );
 }
 
-testThreeTimeoutsReturnTokensAndSkipSeat();
+testFourthTimeoutKeepsSeatAndTokens();
 testThreeWayTieUsesCompetitionRanks();
 testSkippedPlayersDoNotWinTie();
 testSplendorEndIfReturnsAllThreeWinners();

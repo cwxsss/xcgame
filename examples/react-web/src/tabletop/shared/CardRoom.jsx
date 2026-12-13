@@ -14,6 +14,7 @@ import { cardCatalog } from './card-games';
 
 import { evaluateHoldem } from '../games/holdem/holdem';
 import { useCardEffects } from './useCardEffects';
+import { isVoiceSpeaker, useVoiceSpeakers } from './useVoiceSpeakers';
 import crest0 from 'url:../games/splendor/assets/web/card-art/nobles/20001.webp';
 import crest1 from 'url:../games/splendor/assets/web/card-art/nobles/20002.webp';
 import crest2 from 'url:../games/splendor/assets/web/card-art/nobles/20003.webp';
@@ -24,10 +25,11 @@ import crest6 from 'url:../games/splendor/assets/web/card-art/nobles/20007.webp'
 import crest7 from 'url:../games/splendor/assets/web/card-art/nobles/20008.webp';
 const crests = [crest0, crest1, crest2, crest3, crest4, crest5, crest6, crest7];
 
-function Portrait({ id, dealer, active, G }) {
+function Portrait({ id, dealer, active, G, speaking }) {
   return (
     <span className="cr-avatar">
       <img alt="" src={crests[+id]} />
+      {speaking && <i className="cr-voice-speaking" aria-label="正在说话" />}
       {active && (
         <TurnRing
           key={G.cardDeadline}
@@ -277,6 +279,7 @@ function CardTable({
   );
   const winners = ctx.gameover?.winners || [];
   const marked = winningCards(game, winners, board, players);
+  const voiceSpeakers = useVoiceSpeakers();
   const dealer = G.banker ?? G.dealer;
   const others = seatsAround(players, me);
   const resign =
@@ -330,6 +333,7 @@ function CardTable({
           active={p.active && !over}
           id={p.id}
           dealer={dealer === p.id}
+          speaking={isVoiceSpeaker(voiceSpeakers, p.id)}
         />
         <div>
           <strong title={name(p.id)}>{name(p.id)}</strong>
@@ -464,6 +468,15 @@ function CardTable({
             ctx={realCtx}
             {...{ onRematch, rematchBusy, rematchError }}
             matchData={names}
+            overlay={false}
+            resultRows={players
+              .map((p) => ({
+                id: p.id,
+                name: name(p.id),
+                score: Number(p.score ?? 0),
+                detail: `总分 ${p.score ?? 0} 分`,
+              }))
+              .sort((a, b) => b.score - a.score)}
           />
           {G.handResult && (
             <RoundResult {...{ game, G, playerID, moves, name, isConnected }} />
@@ -588,6 +601,7 @@ function CardTable({
               active={me.active && !over}
               id={me.id}
               dealer={dealer === me.id}
+              speaking={isVoiceSpeaker(voiceSpeakers, me.id)}
             />
             <strong>{name(me.id)}（你）</strong>
             <span>{me.status}</span>

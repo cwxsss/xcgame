@@ -44,6 +44,12 @@ describe('斗地主选牌、提示与裁判', () => {
     expect(canBeatDdz(cards('XY'), pattern('XY'))).toBe(false);
   });
 
+  test('跟单张优先使用散牌，不拆对子', () => {
+    const hand = cards('556');
+    const target = pattern('5');
+    expect(findAllDdzHints(hand, target)[0]).toEqual([2]);
+  });
+
   test('滑选使用和提示相同的合法组合，不拆完整顺子', () => {
     const hand = cards('3445679');
     const ids = smartPickDdzFromSelection(hand);

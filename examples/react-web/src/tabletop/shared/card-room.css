@@ -264,6 +264,33 @@
   object-fit: cover;
   border-radius: 50%;
 }
+
+.cr-avatar .cr-voice-speaking {
+  position: absolute;
+  right: -0.18rem;
+  bottom: -0.12rem;
+  width: 0.9rem;
+  height: 0.9rem;
+  border: 2px solid var(--cr-panel, #082f32);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 58%, #fff 0 12%, transparent 14%),
+    repeating-linear-gradient(90deg, #3df0c0 0 2px, transparent 2px 4px);
+  box-shadow: 0 0 0.4rem rgb(61 240 192 / 75%);
+  animation: cr-voice-pulse 1s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+@keyframes cr-voice-pulse {
+  from {
+    transform: scale(0.9);
+    opacity: 0.72;
+  }
+  to {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+}
 .cr-avatar small,
 .cr-avatar b {
   position: absolute;

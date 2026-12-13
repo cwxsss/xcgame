@@ -11,9 +11,12 @@ import {
 } from '../../shared/TurnCueSupport';
 import { evaluateNiuNiu } from './niuniu';
 import { playAudioFile, useGameBgm } from '../../shared/gameAudio';
+import { getGameAudioVolume } from '../../gameAudioMix';
 import { playNiuVoice } from './audio';
 
 function playNiuSound(kind) {
+  const mix = getGameAudioVolume(1);
+  if (!mix) return;
   const AudioCtx = window.AudioContext || window.webkitAudioContext;
   if (!AudioCtx) return;
   try {
@@ -25,7 +28,7 @@ function playNiuSound(kind) {
       osc.type = 'sine';
       osc.frequency.setValueAtTime(kind === 'tickFinal' ? 1046.5 : 880, now);
       gain.gain.setValueAtTime(0.001, now);
-      gain.gain.exponentialRampToValueAtTime(0.075, now + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.075 * mix, now + 0.01);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
       osc.connect(gain);
       gain.connect(ctx.destination);
@@ -46,7 +49,10 @@ function playNiuSound(kind) {
       osc.type = kind === 'niuniu' ? 'triangle' : 'sine';
       osc.frequency.setValueAtTime(f, now + idx * 0.055);
       gain.gain.setValueAtTime(0.001, now + idx * 0.055);
-      gain.gain.exponentialRampToValueAtTime(0.055, now + idx * 0.055 + 0.015);
+      gain.gain.exponentialRampToValueAtTime(
+        0.055 * mix,
+        now + idx * 0.055 + 0.015,
+      );
       gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.055 + 0.16);
       osc.connect(gain);
       gain.connect(ctx.destination);
@@ -443,7 +449,11 @@ export function NiuNiuBoard({
       <div className="gd-top-bar nn-top-hud">
         <div className="gd-level-pills">
           <span className="gd-round-badge">
-            抢庄牛牛 · 第 <b>{G.round}/{G.maxRounds}</b> 局
+            抢庄牛牛 · 第{' '}
+            <b>
+              {G.round}/{G.maxRounds}
+            </b>{' '}
+            局
           </span>
           {G.banker != null && (
             <span className="mg-pill is-gold">
@@ -475,6 +485,13 @@ export function NiuNiuBoard({
         onRematch={onRematch}
         rematchBusy={rematchBusy}
         rematchError={rematchError}
+        resultRows={[...G.players]
+          .sort((a, b) => b.score - a.score)
+          .map((p) => ({
+            id: p.id,
+            name: displayName(p.id),
+            detail: `${p.score ?? 0} 分${p.niuResult?.label ? ` · ${p.niuResult.label}` : ''}`,
+          }))}
       />
 
       <section className="nn-ring-stage">

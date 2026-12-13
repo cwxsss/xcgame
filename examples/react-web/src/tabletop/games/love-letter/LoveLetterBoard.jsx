@@ -4,6 +4,7 @@ import {
   SharedResultBanner,
   playerNameFromMatch,
 } from '../../shared/SharedGameLobby';
+import { VoiceSpeakerBadge } from '../../shared/VoiceSpeakerBadge';
 import { LOVE_CARDS } from './love-letter';
 
 const TARGET_TOKENS = { 2: 7, 3: 5, 4: 4 };
@@ -19,7 +20,13 @@ const ROLE_META = {
   8: { emblem: '🌹', total: 1, accent: '#b91c1c' },
 };
 
-function LoveParchmentCard({ value, selected = false, disabled = false, mini = false, onClick }) {
+function LoveParchmentCard({
+  value,
+  selected = false,
+  disabled = false,
+  mini = false,
+  onClick,
+}) {
   const info = LOVE_CARDS[value];
   const meta = ROLE_META[value] || { emblem: '💌', accent: '#991b1b' };
   if (mini) {
@@ -82,11 +89,14 @@ export function LoveLetterBoard({
   const remainingByRank = useMemo(() => {
     const counts = {};
     for (let r = 1; r <= 8; r++) counts[r] = ROLE_META[r].total;
-    for (const v of G.faceUpBurn ?? []) counts[v] = Math.max(0, (counts[v] ?? 0) - 1);
+    for (const v of G.faceUpBurn ?? [])
+      counts[v] = Math.max(0, (counts[v] ?? 0) - 1);
     for (const p of G.players ?? []) {
-      for (const v of p.discarded ?? []) counts[v] = Math.max(0, (counts[v] ?? 0) - 1);
+      for (const v of p.discarded ?? [])
+        counts[v] = Math.max(0, (counts[v] ?? 0) - 1);
     }
-    for (const v of me?.hand ?? []) counts[v] = Math.max(0, (counts[v] ?? 0) - 1);
+    for (const v of me?.hand ?? [])
+      counts[v] = Math.max(0, (counts[v] ?? 0) - 1);
     return counts;
   }, [G.faceUpBurn, G.players, me?.hand]);
 
@@ -173,6 +183,13 @@ export function LoveLetterBoard({
         matchData={matchData}
         canRestart={myId === '0'}
         onRestart={() => moves.restartMatch?.()}
+        resultRows={[...G.players]
+          .sort((a, b) => b.tokens - a.tokens)
+          .map((p) => ({
+            id: p.id,
+            name: playerNameFromMatch(matchData, p.id),
+            detail: `${p.tokens} 好感标记${p.eliminated ? ' · 淘汰' : ''}`,
+          }))}
       />
 
       {showRef && (
@@ -196,7 +213,8 @@ export function LoveLetterBoard({
       <div className="ll-peek-slot">
         {me.peek ? (
           <div className="ll-peek-banner" role="status">
-            👁️ 牧师偷看结果：<b>{playerNameFromMatch(matchData, me.peek.targetId)}</b> 的手牌是{' '}
+            👁️ 牧师偷看结果：
+            <b>{playerNameFromMatch(matchData, me.peek.targetId)}</b> 的手牌是{' '}
             <strong>
               【{me.peek.card} · {LOVE_CARDS[me.peek.card]?.name}】
             </strong>
@@ -233,7 +251,10 @@ export function LoveLetterBoard({
           {G.players.map((p) => {
             const isCurrent = String(ctx.currentPlayer) === p.id;
             const canPickAsTarget =
-              isMyTurn && needTarget && !canEmptyPlay && validTargetIds.has(p.id);
+              isMyTurn &&
+              needTarget &&
+              !canEmptyPlay &&
+              validTargetIds.has(p.id);
             const isTargetPicked = targetId === p.id;
             return (
               <div
@@ -246,10 +267,14 @@ export function LoveLetterBoard({
                 <div className="ll-seat-top">
                   <strong>
                     {playerNameFromMatch(matchData, p.id)}
+                    <VoiceSpeakerBadge id={p.id} />
                     {p.id === myId ? '（你）' : ''}
                   </strong>
                   <span className="ll-seat-tokens">
-                    {'💌'.repeat(p.tokens)} <b>{p.tokens}/{targetScore}</b>
+                    {'💌'.repeat(p.tokens)}{' '}
+                    <b>
+                      {p.tokens}/{targetScore}
+                    </b>
                   </span>
                 </div>
 
@@ -259,14 +284,20 @@ export function LoveLetterBoard({
                   ) : (
                     <div className="ll-hand-backs">
                       {Array.from({ length: p.handCount }, (_, i) => (
-                        <span key={i} className="ll-card-back" aria-hidden="true">
+                        <span
+                          key={i}
+                          className="ll-card-back"
+                          aria-hidden="true"
+                        >
                           💌
                         </span>
                       ))}
                       <span className="ll-hand-cnt">手牌 {p.handCount}</span>
                     </div>
                   )}
-                  {p.handmaid && <span className="ll-badge is-shield">🛡️ 侍女保护</span>}
+                  {p.handmaid && (
+                    <span className="ll-badge is-shield">🛡️ 侍女保护</span>
+                  )}
                   {canPickAsTarget && (
                     <span className="ll-pick-hint">
                       {isTargetPicked ? '✓ 已选目标' : '点击选为目标'}
@@ -301,7 +332,9 @@ export function LoveLetterBoard({
         </div>
         <div className="ll-hand-cards">
           {me.eliminated ? (
-            <span className="ll-eliminated-note">✖ 您在本局已被淘汰，请等待其他玩家决出胜负</span>
+            <span className="ll-eliminated-note">
+              ✖ 您在本局已被淘汰，请等待其他玩家决出胜负
+            </span>
           ) : (
             me.hand.map((val, idx) => (
               <LoveParchmentCard
@@ -319,7 +352,10 @@ export function LoveLetterBoard({
         </div>
 
         <div className="ll-action-slot">
-          {!me.eliminated && !ctx.gameover && isMyTurn && selectedIdx !== null ? (
+          {!me.eliminated &&
+          !ctx.gameover &&
+          isMyTurn &&
+          selectedIdx !== null ? (
             countessBlocked ? (
               <span className="ll-warn-pill">
                 ⚠️ 手中有国王(6)或王子(5)时，必须打出【7 · 伯爵夫人】！

@@ -139,6 +139,12 @@ export function GomokuBoard({
         onRematch={onRematch}
         rematchBusy={rematchBusy}
         rematchError={rematchError}
+        resultRows={(G.winner === '1' ? ['1', '0'] : ['0', '1']).map((id) => ({
+          id,
+          name: name(id),
+          detail:
+            String(G.winner) === id ? '胜出' : G.winner == null ? '和棋' : '未获胜',
+        }))}
       />
 
       {/* 固定高度状态/悔棋请求槽位，避免棋盘上下跳动 */}

@@ -136,26 +136,11 @@ function timeoutTurn({ G, ctx, events, playerID }) {
     const drawn = G.pool.pop();
     player.hand = sortHand([...player.hand, drawn], 'color');
   }
-  const removePlayer = (G.timeoutCounts[pid] ?? 0) >= 3;
-  if (removePlayer) {
-    G.afkPlayers = [...new Set([...(G.afkPlayers ?? []), pid])];
-    G.lastAction = `座位${Number(pid) + 1} 连续超时 3 次，已移出对局`;
-  } else {
-    G.lastAction = `座位${Number(pid) + 1} 操作超时，自动摸 1 张牌`;
-  }
+  G.lastAction = G.autoPlayPlayers?.includes(pid)
+    ? `座位${Number(pid) + 1} 累计超时 4 次，已进入托管`
+    : `座位${Number(pid) + 1} 操作超时，自动摸 1 张牌`;
   G.actionSeq = (G.actionSeq ?? 0) + 1;
-
-  if (removePlayer && ctx.playOrder.length <= 2) {
-    const remaining = G.players.filter((p) => !G.afkPlayers.includes(p.id));
-    G.winners = remaining.map((p) => p.id);
-    G.finished = true;
-    return;
-  }
-  if (removePlayer) {
-    events.pass({ remove: true });
-  } else {
-    events.endTurn();
-  }
+  events.endTurn();
 }
 
 const playMoves = {

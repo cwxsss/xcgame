@@ -1,3 +1,4 @@
+import { chooseXiangqiMove } from './bot';
 import { ActivePlayers, INVALID_MOVE, TurnOrder } from 'boardgame.io/core';
 import { buildLobbyMoves } from '../../shared/lobby-moves';
 import { Xiangqi as XiangqiEngine } from './xiangqi-engine';
@@ -25,7 +26,7 @@ function settleElapsed(G, pid, now = Date.now()) {
     G.clocks.totalMs[pid] = nextTotal;
     if (nextTotal === 0) return { timedOut: true, kind: '局时耗尽' };
   }
-  if (G.clocks.stepDeadlineAt != null && now > G.clocks.stepDeadlineAt) {
+  if (G.clocks.stepDeadlineAt != null && now >= G.clocks.stepDeadlineAt) {
     return { timedOut: true, kind: '单步超时' };
   }
   return { timedOut: false };
@@ -105,6 +106,8 @@ export const Xiangqi = {
             const pid = String(playerID);
             const now = Date.now();
             const timeout = settleElapsed(G, pid, now);
+            if (timeout.timedOut && timeout.kind === '单步超时')
+              return INVALID_MOVE;
             if (timeout.timedOut) {
               G.winner = pid === '0' ? '1' : '0';
               G.reason = `对方${timeout.kind}`;
@@ -156,21 +159,27 @@ export const Xiangqi = {
         claimTimeout: {
           client: false,
           noLimit: true,
-          move({ G, ctx }) {
+          move(context) {
+            const { G, ctx } = context;
             if (G.winner || G.draw || !G.clocks) return INVALID_MOVE;
-            const currentId = String(ctx.currentPlayer);
+            const pid = String(ctx.currentPlayer);
+            const { stepDeadlineAt, totalMs, turnStartedAt } = G.clocks;
             const now = Date.now();
-            const elapsed = Math.max(0, now - (G.clocks.turnStartedAt ?? now));
-            const curTotal = G.clocks.totalMs?.[currentId];
-            const totalExpired = curTotal != null && curTotal - elapsed <= 0;
-            const stepExpired =
-              G.clocks.stepDeadlineAt != null && now >= G.clocks.stepDeadlineAt;
-            if (!totalExpired && !stepExpired) return INVALID_MOVE;
-            if (curTotal != null) {
-              G.clocks.totalMs[currentId] = Math.max(0, curTotal - elapsed);
+            if (totalMs[pid] != null && now >= turnStartedAt + totalMs[pid]) {
+              G.clocks.totalMs[pid] = 0;
+              G.winner = pid === '0' ? '1' : '0';
+              G.reason = '对方局时耗尽';
+              return;
             }
-            G.winner = currentId === '0' ? '1' : '0';
-            G.reason = totalExpired ? '对方局时耗尽' : '对方单步超时';
+            if (stepDeadlineAt == null || now < stepDeadlineAt)
+              return INVALID_MOVE;
+            const move = chooseXiangqiMove(G, pid);
+            if (!move) return INVALID_MOVE;
+            G.clocks.stepDeadlineAt = null;
+            return Xiangqi.phases.play.moves.makeMove.move(
+              context,
+              ...move.args,
+            );
           },
         },
         resign: {

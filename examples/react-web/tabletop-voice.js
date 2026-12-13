@@ -1,7 +1,6 @@
 import { createHmac } from 'node:crypto';
 
 const VOICE_NAMESPACE = '/tabletop-voice';
-const MAX_SEATS = 5;
 const MAX_SDP_LENGTH = 200000;
 const MAX_CANDIDATE_LENGTH = 12000;
 const MAX_NAME_LENGTH = 120;
@@ -121,7 +120,11 @@ export function registerTabletopVoice(io, db) {
   const peersFor = (room, excludeSocketID) =>
     [...room.values()]
       .filter(({ socket }) => socket.id !== excludeSocketID)
-      .map(({ socket, name }) => ({ id: socket.id, name }));
+      .map(({ socket, name }) => ({
+        id: socket.id,
+        name,
+        playerID: socket.data.voice.playerID,
+      }));
 
   const broadcastPeers = (key) => {
     const room = rooms.get(key);
@@ -158,12 +161,15 @@ export function registerTabletopVoice(io, db) {
       }
 
       if (
-        revokedCredentials.has(revokedKey(gameName, matchID, playerID, credentials))
+        revokedCredentials.has(
+          revokedKey(gameName, matchID, playerID, credentials),
+        )
       ) {
         return next(new Error('Tabletop voice seat was replaced'));
       }
 
       socket.data.voice = {
+        capacity: Object.keys(metadata.players).length,
         gameName,
         matchID,
         playerID,
@@ -184,7 +190,12 @@ export function registerTabletopVoice(io, db) {
     if (!identity) return socket.disconnect();
     if (
       revokedCredentials.has(
-        revokedKey(identity.gameName, identity.matchID, identity.playerID, identity.credentials),
+        revokedKey(
+          identity.gameName,
+          identity.matchID,
+          identity.playerID,
+          identity.credentials,
+        ),
       )
     )
       return socket.disconnect();
@@ -197,7 +208,7 @@ export function registerTabletopVoice(io, db) {
 
     // A reconnecting seat replaces its stale socket; it never counts twice.
     const previous = room.get(identity.playerID);
-    if (!previous && room.size >= MAX_SEATS) {
+    if (!previous && room.size >= identity.capacity) {
       socket.emit('voice-error', { code: 'ROOM_FULL' });
       return socket.disconnect();
     }
@@ -209,7 +220,25 @@ export function registerTabletopVoice(io, db) {
     });
     previous?.socket.disconnect();
     socket.emit('voice-ice', getIceServers(socket.id));
+    socket.emit('voice-ready', { capacity: identity.capacity });
     broadcastPeers(key);
+
+    // Both endpoints rebuild the failed connection, keeping one offer owner.
+    const lastRetry = new Map();
+    socket.on('voice-retry', (to) => {
+      const target = [...room.values()].find(
+        (entry) => entry.socket.id === to,
+      )?.socket;
+      if (
+        !target ||
+        target === socket ||
+        Date.now() - (lastRetry.get(to) || 0) < 3000
+      )
+        return;
+      lastRetry.set(to, Date.now());
+      target.emit('voice-retry', socket.id);
+      socket.emit('voice-retry', to);
+    });
 
     socket.on('voice-signal', (payload) => {
       if (!isRecord(payload) || !validToken(payload.to, 128)) return;
@@ -236,7 +265,7 @@ export function registerTabletopVoice(io, db) {
       const { targets, frame } = payload;
       if (
         !Array.isArray(targets) ||
-        targets.length > MAX_SEATS - 1 ||
+        targets.length > identity.capacity - 1 ||
         !Buffer.isBuffer(frame) ||
         frame.length !== 320
       )
@@ -269,7 +298,10 @@ export function registerTabletopVoice(io, db) {
       clearTimeout(revokedCredentials.get(revoked));
       revokedCredentials.set(
         revoked,
-        setTimeout(() => revokedCredentials.delete(revoked), 15 * 60 * 1000).unref(),
+        setTimeout(
+          () => revokedCredentials.delete(revoked),
+          15 * 60 * 1000,
+        ).unref(),
       );
       const room = rooms.get(key);
       const entry = room?.get(playerID);

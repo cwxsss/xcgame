@@ -4,12 +4,14 @@ import {
   SharedResultBanner,
   playerNameFromMatch,
 } from '../../shared/SharedGameLobby';
+import { VoiceSpeakerBadge } from '../../shared/VoiceSpeakerBadge';
 import {
   analyzeMeld,
   evaluateMeld,
   smartArrangePlay,
   sortHand,
 } from './rummikub';
+import { getGameAudioVolume } from '../../gameAudioMix';
 
 const COLOR_LABEL = {
   red: '红',
@@ -20,6 +22,8 @@ const COLOR_LABEL = {
 };
 
 function playTileSound(kind) {
+  const mix = getGameAudioVolume(1);
+  if (!mix) return;
   const AudioCtx = window.AudioContext || window.webkitAudioContext;
   if (!AudioCtx) return;
   try {
@@ -36,7 +40,7 @@ function playTileSound(kind) {
       kind === 'commit' ? 880 : 320,
       now + 0.08,
     );
-    gain.gain.setValueAtTime(0.06, now);
+    gain.gain.setValueAtTime(0.06 * mix, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
     osc.connect(gain);
     gain.connect(ctx.destination);
@@ -132,7 +136,6 @@ function mergeTableKeepingOrder(prevDraft, serverTable) {
     idSet: new Set(group.map((t) => t.id)),
   }));
   const used = new Set();
-  const ordered = [];
 
   // 第一轮：精确匹配同签名牌组，完全保持玩家排好的网格下标位置（含空方格占位）
   const ordered = new Array(prevDraft.length).fill(null).map(() => []);
@@ -1223,6 +1226,7 @@ export function RummikubBoard({
           <span className="splendor-player-name-main">
             <strong className="splendor-player-name-text">
               {playerNameFromMatch(matchData, p.id)}
+              <VoiceSpeakerBadge id={p.id} />
               {p.id === myId ? '·你' : ''}
             </strong>
             {poopCount > 0 && (
@@ -1618,6 +1622,13 @@ export function RummikubBoard({
         onRematch={onRematch}
         rematchBusy={rematchBusy}
         rematchError={rematchError}
+        resultRows={[...G.players]
+          .sort((a, b) => (a.handCount ?? a.hand.length) - (b.handCount ?? b.hand.length))
+          .map((p) => ({
+            id: p.id,
+            name: playerNameFromMatch(matchData, p.id),
+            detail: `剩余 ${p.handCount ?? p.hand.length} 张`,
+          }))}
       />
 
       {layoutMode === 'round' ? (

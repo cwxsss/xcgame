@@ -1,8 +1,11 @@
 import { useEffect, useRef } from 'react';
+import { getGameAudioVolume } from '../../gameAudioMix';
 
 // A short impact followed by the quieter resonance of the wooden board.
 function strike(context, black) {
   const now = context.currentTime;
+  const mix = getGameAudioVolume(1);
+  if (!mix) return;
   const pitch = black ? 485 : 790;
   for (const [ratio, volume, decay] of [
     [1, 0.22, 0.09],
@@ -17,7 +20,7 @@ function strike(context, black) {
       now + decay,
     );
     gain.gain.setValueAtTime(0, now);
-    gain.gain.linearRampToValueAtTime(volume, now + 0.001);
+    gain.gain.linearRampToValueAtTime(volume * mix, now + 0.001);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + decay);
     tone.connect(gain).connect(context.destination);
     tone.start(now);

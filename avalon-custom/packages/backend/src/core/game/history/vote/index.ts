@@ -70,7 +70,7 @@ export class Vote implements HistoryElement<'vote'> {
   }
 
   getUnvotedPlayers(): IPlayerInGame[] {
-    return this.data.votes.filter((el) => !el.preVote).map((el) => el.player);
+    return this.data.votes.filter((el) => !el.preVote && el.value === 'unvoted').map((el) => el.player);
   }
 
   dataForManager(options: TDataForManagerOptions) {

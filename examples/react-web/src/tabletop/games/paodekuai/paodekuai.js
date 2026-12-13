@@ -174,7 +174,13 @@ export function paodekuaiHints(G, id, difficulty = 'normal') {
   const groups = Array.from({ length: 16 }, (_, r) =>
     hand.filter((c) => c.rank === r),
   );
-  const pool = hand.filter((c) => groups[c.rank].length < 4);
+  // 三带二和飞机优先带散张，其次带完整小对，保留大牌和炸弹。
+  const pool = hand
+    .filter((c) => groups[c.rank].length < 4)
+    .sort(
+      (a, b) =>
+        groups[a.rank].length - groups[b.rank].length || a.rank - b.rank,
+    );
   const options = [hand];
   for (let i = 3; i <= 15; i++) {
     const group = groups[i];
@@ -206,7 +212,8 @@ export function paodekuaiHints(G, id, difficulty = 'normal') {
   const candidates = options
     .map((cards) => cards.map((c) => c.id))
     .filter((ids) => playerCanPlay(G, id, ids));
-  if (difficulty === 'easy') return candidates;
+  if (difficulty === 'easy' && G.lastPlay?.shape?.type !== 'single')
+    return candidates;
   const urgent = G.players.some(
     (p) => p.id !== id && (p.handCount ?? p.hand.length) <= 2,
   );
@@ -219,8 +226,19 @@ export function paodekuaiHints(G, id, difficulty = 'normal') {
     ).length;
     return (urgent && G.lastPlay ? -high : high) * 0.3 + split * 1.5;
   };
-  const cost = (ids) =>
-    ids.length === hand.length
+  const cost = (ids) => {
+    const target = G.lastPlay?.shape ?? G.lastPlay;
+    if (target?.type === 'single') {
+      const selected = hand.filter((card) => ids.includes(card.id));
+      const shape = classifyPaodekuai(selected);
+      if (shape?.type === 'single') {
+        const count = groups[shape.high]?.length ?? 0;
+        // 散牌优先，避免提示拆开对子或三张。排序只改变提示顺序。
+        return -1000 + count * 20 + shape.high;
+      }
+      if (shape?.type === 'bomb') return 100;
+    }
+    return ids.length === hand.length
       ? -100
       : (ids.length === 4 &&
         hand
@@ -228,8 +246,9 @@ export function paodekuaiHints(G, id, difficulty = 'normal') {
           .every((c) => groups[c.rank].length === 4)
           ? 50
           : 0) -
-        ids.length +
-        tactical(ids);
+          ids.length +
+          tactical(ids);
+  };
   const unique = new Map(
     candidates.map((ids) => [[...ids].sort().join(','), ids]),
   );

@@ -3,14 +3,17 @@ const FRAME_SIZE = 320;
 
 function decodeSample(value) {
   const sample = value / 127.5 - 1;
-  return (Math.sign(sample) * Math.expm1(Math.abs(sample) * Math.log(256))) / 255;
+  return (
+    (Math.sign(sample) * Math.expm1(Math.abs(sample) * Math.log(256))) / 255
+  );
 }
 
 // Activity detection stays local to the browser and does not change the relay
 // packet format. The threshold is deliberately conservative to ignore quiet
 // device noise while still exposing a useful speaking indicator.
 function frameIsActive(frame) {
-  if (!(frame instanceof ArrayBuffer) || frame.byteLength !== FRAME_SIZE) return false;
+  if (!(frame instanceof ArrayBuffer) || frame.byteLength !== FRAME_SIZE)
+    return false;
   const samples = new Uint8Array(frame);
   let energy = 0;
   for (const value of samples) {
@@ -81,6 +84,9 @@ export function createVoiceRelay(send, onLocalActivity, onRemoteActivity) {
   if (!AudioContext) return null;
   const context = new AudioContext();
   const streams = new Map();
+  const outputs = new Map();
+  let volume = 1;
+  let muted = new Set();
   let capture;
   let source;
   let highPass;
@@ -115,10 +121,15 @@ export function createVoiceRelay(send, onLocalActivity, onRemoteActivity) {
     }
     if (closed) return;
     if (!capture && typeof context.createScriptProcessor === 'function') {
-      legacyEncoder = speechEncoder(context.sampleRate, SAMPLE_RATE, FRAME_SIZE, (frame) => {
-        onLocalActivity?.(frameIsActive(frame));
-        send(frame);
-      });
+      legacyEncoder = speechEncoder(
+        context.sampleRate,
+        SAMPLE_RATE,
+        FRAME_SIZE,
+        (frame) => {
+          onLocalActivity?.(frameIsActive(frame));
+          send(frame);
+        },
+      );
       capture = context.createScriptProcessor(1024, 1, 1);
       capture.onaudioprocess = ({ inputBuffer }) => {
         if (enabled) legacyEncoder.push(inputBuffer.getChannelData(0));
@@ -153,21 +164,26 @@ export function createVoiceRelay(send, onLocalActivity, onRemoteActivity) {
 
   function play(id, frame) {
     onRemoteActivity?.(id, frameIsActive(frame));
-    if (
-      context.state !== 'running' ||
-      !(frame instanceof ArrayBuffer) ||
-      frame.byteLength !== FRAME_SIZE
-    )
+    if (context.state !== 'running') return false;
+    if (!(frame instanceof ArrayBuffer) || frame.byteLength !== FRAME_SIZE)
       return;
     const now = context.currentTime;
     const previous = streams.get(id) ?? 0;
     if (previous > now + 0.4) return;
     const buffer = context.createBuffer(1, FRAME_SIZE, SAMPLE_RATE);
     const output = buffer.getChannelData(0);
-    new Uint8Array(frame).forEach((value, index) => { output[index] = decodeSample(value); });
+    new Uint8Array(frame).forEach((value, index) => {
+      output[index] = decodeSample(value);
+    });
     const node = context.createBufferSource();
     node.buffer = buffer;
-    node.connect(context.destination);
+    if (!outputs.has(id)) {
+      const output = context.createGain();
+      output.gain.value = muted.has(id) ? 0 : volume;
+      output.connect(context.destination);
+      outputs.set(id, output);
+    }
+    node.connect(outputs.get(id));
     const start = Math.max(previous, now + 0.08);
     node.start(start);
     streams.set(id, start + buffer.duration);
@@ -195,8 +211,21 @@ export function createVoiceRelay(send, onLocalActivity, onRemoteActivity) {
         analyser.disconnect();
       };
     },
-    resume: () => context.resume(),
-    remove: (id) => streams.delete(id),
+    resume: async () => {
+      await context.resume();
+      if (context.state !== 'running') throw new Error('语音播放受限');
+    },
+    setMix(value, excluded) {
+      volume = value;
+      muted = excluded;
+      for (const [id, output] of outputs)
+        output.gain.value = muted.has(id) ? 0 : volume;
+    },
+    remove(id) {
+      streams.delete(id);
+      outputs.get(id)?.disconnect();
+      outputs.delete(id);
+    },
     enable(value) {
       enabled = value;
       capture?.port?.postMessage(value);
@@ -204,6 +233,8 @@ export function createVoiceRelay(send, onLocalActivity, onRemoteActivity) {
     },
     close() {
       closed = true;
+      for (const output of outputs.values()) output.disconnect();
+      outputs.clear();
       if (capture?.port) capture.port.onmessage = null;
       if (legacyEncoder) capture.onaudioprocess = null;
       source?.disconnect();

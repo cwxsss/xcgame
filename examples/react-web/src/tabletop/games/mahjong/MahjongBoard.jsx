@@ -1,3 +1,4 @@
+import { VoiceSpeakerBadge } from '../../shared/VoiceSpeakerBadge';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   SharedGameLobby,
@@ -10,9 +11,12 @@ import {
 } from '../../shared/TurnCueSupport';
 import { evaluateMahjongWin, getWaitingTiles } from './mahjong';
 import { useGameBgm } from '../../shared/gameAudio';
+import { getGameAudioVolume } from '../../gameAudioMix';
 import { playMahjongVoice } from './audio';
 
 function playMjSound(kind) {
+  const mix = getGameAudioVolume(1);
+  if (!mix) return;
   const AudioCtx = window.AudioContext || window.webkitAudioContext;
   if (!AudioCtx) return;
   try {
@@ -24,7 +28,7 @@ function playMjSound(kind) {
       osc.type = 'sine';
       osc.frequency.setValueAtTime(kind === 'tickFinal' ? 1046.5 : 880, now);
       gain.gain.setValueAtTime(0.001, now);
-      gain.gain.exponentialRampToValueAtTime(0.07, now + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.07 * mix, now + 0.01);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
       osc.connect(gain);
       gain.connect(ctx.destination);
@@ -43,7 +47,7 @@ function playMjSound(kind) {
       kind === 'hu' ? 987 : 310,
       now + (kind === 'hu' ? 0.25 : 0.07),
     );
-    gain.gain.setValueAtTime(0.06, now);
+    gain.gain.setValueAtTime(0.06 * mix, now);
     gain.gain.exponentialRampToValueAtTime(
       0.001,
       now + (kind === 'hu' ? 0.28 : 0.08),
@@ -482,7 +486,7 @@ export function MahjongBoard({
           )}
         </div>
         <div className="mj-player-meta">
-          <strong className="mj-player-name">{displayName(p.id)}</strong>
+          <strong className="mj-player-name">{displayName(p.id)}<VoiceSpeakerBadge id={p.id} /></strong>
           <span className="mj-player-score">
             {p.score ?? 0}分 · 余{p.handCount}张
           </span>
@@ -570,8 +574,10 @@ export function MahjongBoard({
       <div className="gd-top-bar mj-top-hud">
         <div className="gd-level-pills">
           <span className="gd-round-badge">
-            {rules.withHonors ? '136张' : '108张'} · {rules.allowChi ? '可吃' : '禁吃'} ·{' '}
-            {rules.allowDianpao ? '可点炮' : '仅自摸'} · 底分×{rules.baseScore ?? 1}
+            {rules.withHonors ? '136张' : '108张'} ·{' '}
+            {rules.allowChi ? '可吃' : '禁吃'} ·{' '}
+            {rules.allowDianpao ? '可点炮' : '仅自摸'} · 底分×
+            {rules.baseScore ?? 1}
           </span>
           <span className="mg-pill">我的积分 {me.score}</span>
           {G.lastAction && <span className="mj-hud-notice">{G.lastAction}</span>}
@@ -701,10 +707,17 @@ export function MahjongBoard({
                     </span>
                   ))}
                   <div className="mj-display">
-                    <span className={`mj-compass-sec${secLeft != null && secLeft <= 5 ? ' is-danger' : ''}`}>
-                      {secLeft != null ? String(secLeft).padStart(2, '0') : '--'}
+                    <span
+                      className={`mj-compass-sec${secLeft != null && secLeft <= 5 ? ' is-danger' : ''}`}
+                    >
+                      {secLeft != null
+                        ? String(secLeft).padStart(2, '0')
+                        : '--'}
                     </span>
-                    <span className="mj-remaining" title="未摸牌数"><i aria-hidden="true" />{G.wallCount}</span>
+                    <span className="mj-remaining" title="未摸牌数">
+                      <i aria-hidden="true" />
+                      {G.wallCount}
+                    </span>
                   </div>
                 </div>
                 {renderRiver(oppRight, 'is-right-river', true)}

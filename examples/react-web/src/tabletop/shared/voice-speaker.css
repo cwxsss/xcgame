@@ -1,0 +1,15 @@
+.tt-voice-speaker-badge {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* Highlight the existing name without changing the size of its seat. */
+.tt-site :has(> .tt-voice-speaker-badge) {
+  color: #95ffdf;
+  text-shadow: 0 0 6px #12b990;
+  text-decoration: underline 2px #22d3a4;
+  text-underline-offset: 2px;
+}

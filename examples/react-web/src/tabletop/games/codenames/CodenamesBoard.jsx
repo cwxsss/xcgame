@@ -1,3 +1,4 @@
+import { VoiceSpeakerBadge } from '../../shared/VoiceSpeakerBadge';
 import React, { useState } from 'react';
 import {
   SharedGameLobby,
@@ -124,7 +125,8 @@ export function CodenamesBoard({
           </span>
           <span className={`cn-role-badge ${myTeam === 'red' ? 'is-red' : 'is-blue'}`}>
             <span className="cn-role-dot" aria-hidden="true" />
-            {myTeam === 'red' ? '红队' : '蓝队'} · {amSpymaster ? '情报队长' : '外勤特工'}
+            {myTeam === 'red' ? '红队' : '蓝队'} ·{' '}
+            {amSpymaster ? '情报队长' : '外勤特工'}
           </span>
         </div>
         <div className="cn-score-rack">
@@ -144,6 +146,10 @@ export function CodenamesBoard({
         matchData={matchData}
         canRestart={String(playerID) === '0'}
         onRestart={() => moves.restartMatch?.()}
+        resultRows={[
+          { id: 'red', name: '红队', detail: `${redTotalLeft} 张未破译` },
+          { id: 'blue', name: '蓝队', detail: `${blueTotalLeft} 张未破译` },
+        ].sort((a, b) => Number(b.id === G.winnerTeam) - Number(a.id === G.winnerTeam))}
       />
 
       {/* 固定高度指令中枢，避免出题/猜词/等待状态切换导致牌桌高度跳动 */}
@@ -187,7 +193,7 @@ export function CodenamesBoard({
                 等待{' '}
                 <b>
                   {G.turnTeam === 'red' ? '红队' : '蓝队'}队长（
-                  {playerNameFromMatch(matchData, G.spymasters?.[G.turnTeam])}）
+                  {playerNameFromMatch(matchData, G.spymasters?.[G.turnTeam])}<VoiceSpeakerBadge id={G.spymasters?.[G.turnTeam]} />）
                 </b>{' '}
                 发送接头暗号…
               </span>

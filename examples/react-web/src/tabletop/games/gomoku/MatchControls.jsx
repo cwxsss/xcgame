@@ -1,3 +1,4 @@
+import { VoiceSpeakerBadge } from '../../shared/VoiceSpeakerBadge';
 import React, { useEffect, useState } from 'react';
 
 const seats = ['0', '1'];
@@ -36,7 +37,7 @@ export function StepLimit({ seconds, canEdit, save }) {
       ) : (
         <b>{seconds ? seconds + ' 秒' : '不限时'}</b>
       )}
-      <small>超时跳过本手，每人本局累计超时 5 次自动认输。</small>
+      <small>超时跳过本手，每人本局累计超时 4 次后由 AI 托管，可随时取消。</small>
     </div>
   );
 }
@@ -191,12 +192,12 @@ export function MatchClock({ G, ctx, name, playerID, connected }) {
                 className={'gm-stone-dot ' + (black ? 'is-black' : 'is-white')}
               />
               <span>
-                {name(id)}
+                {name(id)}<VoiceSpeakerBadge id={id} />
                 {id === playerID ? ' · 你' : ''}
               </span>
             </strong>
             <b>{time(totals[id])}</b>
-            <small>超时 {G.timeouts?.[id] ?? 0}/5</small>
+            <small>超时 {G.timeouts?.[id] ?? 0}/4</small>
           </div>
         );
       })}

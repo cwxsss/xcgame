@@ -213,6 +213,7 @@
 }
 
 .ddz-avatar-card {
+  position: relative;
   padding: 7px 10px;
   border-radius: 11px;
   background: rgba(8, 26, 22, 0.85);
@@ -221,6 +222,37 @@
   flex-direction: column;
   gap: 3px;
   min-width: 145px;
+}
+
+.ddz-avatar-card.is-voice-speaking::after {
+  content: '声';
+  position: absolute;
+  right: -0.35rem;
+  bottom: -0.25rem;
+  width: 1.05rem;
+  height: 1.05rem;
+  display: grid;
+  place-items: center;
+  border: 2px solid #082d36;
+  border-radius: 50%;
+  background: #22d3a4;
+  color: #062a32;
+  font-size: 0.62rem;
+  font-weight: 800;
+  box-shadow: 0 0 0.45rem rgb(34 211 164 / 80%);
+  animation: ddz-voice-pulse 1s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+@keyframes ddz-voice-pulse {
+  from {
+    transform: scale(0.88);
+    opacity: 0.76;
+  }
+  to {
+    transform: scale(1.08);
+    opacity: 1;
+  }
 }
 
 .ddz-side-seat.is-turn .ddz-avatar-card {

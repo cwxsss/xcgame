@@ -278,5 +278,7 @@ export default {
     selectCard: '選擇一張卡牌',
     noAvailableCards: '沒有可用的卡牌',
     revealLoyalty: '揭示忠誠',
+    autoPlayNotice: '本局累計超時 {count} 次，目前由 AI 託管',
+    cancelAutoPlay: '取消託管',
   },
 };

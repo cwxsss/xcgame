@@ -69,7 +69,24 @@ function takePattern(pattern, buckets, wilds) {
 // 常规提示未命中时，补查钢板、木板、低 A、王对带牌和逢人配，避免误判为只能过牌。
 function responseHints(hand, prev, level) {
   const hints = findAllGuandanHints(hand, prev, level);
-  if (hints.length || !prev || prev.type === 'king_bomb') return hints;
+  // 有炸弹时也要先搜同牌型，例如钢板、三连对和百搭补成的对子。
+  if (
+    !prev ||
+    prev.type === 'king_bomb' ||
+    (prev.type === 'single' && hints.length)
+  )
+    return hints;
+  if (
+    hints.some(
+      (ids) =>
+        ids.length === prev.len &&
+        classifyGuandanHand(
+          hand.filter((card) => ids.includes(card.id)),
+          level,
+        )?.type === prev.type,
+    )
+  )
+    return hints;
   const buckets = new Map();
   const wilds = [];
   for (const card of hand) {
@@ -94,7 +111,7 @@ function responseHints(hand, prev, level) {
     }
   }
   for (const [rank, cards] of buckets) {
-    if (rank <= 14 && cards.length + wilds.length >= 4) {
+    if (!hints.length && rank <= 14 && cards.length + wilds.length >= 4) {
       patterns.push({ ranks: Array(cards.length + wilds.length).fill(rank) });
     }
   }
@@ -108,10 +125,17 @@ function responseHints(hand, prev, level) {
         level,
       )
     ) {
-      return [ids];
+      if (
+        hints.some(
+          (hint) =>
+            hint.length === ids.length && hint.every((id) => ids.includes(id)),
+        )
+      )
+        return hints;
+      return [ids, ...hints];
     }
   }
-  return [];
+  return hints;
 }
 
 export function guandanPlayOptions(hand, prev, level, lockedCols) {

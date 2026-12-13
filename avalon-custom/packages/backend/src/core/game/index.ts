@@ -90,7 +90,6 @@ export class Game extends GameHooks {
    */
   settings: GameSettingsWithRoles;
 
-
   /**
    * The intermediate storage where the visible roles opened during the game are stored
    */
@@ -108,6 +107,12 @@ export class Game extends GameHooks {
    */
   timer: GameTimer;
 
+  /** Consecutive expired decision stages by player. */
+  timeoutCounts: Record<string, number> = {};
+
+  /** Seats whose future decisions are handled by the timeout AI. */
+  autoPlayPlayers: string[] = [];
+
   set leader({ userID }: IPlayerInGame) {
     const currentLeader = this.players.find((player) => player.features.isLeader);
     if (currentLeader) currentLeader.features.isLeader = false;
@@ -123,6 +128,24 @@ export class Game extends GameHooks {
 
   get leader() {
     return this.players.find((player) => player.features.isLeader)!;
+  }
+
+  recordTimeouts(playerIDs: string[]): void {
+    for (const playerID of new Set(playerIDs)) {
+      if (!this.players.some((player) => player.userID === playerID)) continue;
+      this.timeoutCounts[playerID] = Math.min(4, (this.timeoutCounts[playerID] ?? 0) + 1);
+      if (this.timeoutCounts[playerID] >= 4 && !this.autoPlayPlayers.includes(playerID)) {
+        this.autoPlayPlayers.push(playerID);
+      }
+    }
+    this.stateObserver.gameStateChanged();
+  }
+
+  cancelAutoPlay(playerID: string): void {
+    if (!this.autoPlayPlayers.includes(playerID)) return;
+    this.autoPlayPlayers = this.autoPlayPlayers.filter((id) => id !== playerID);
+    this.timeoutCounts[playerID] = 0;
+    this.stateObserver.gameStateChanged();
   }
 
   stage: TGameStage = 'initialization';
@@ -161,10 +184,7 @@ export class Game extends GameHooks {
       missions: settings.missions.map((mission, index) => ({
         ...mission,
         players: mission.players + (options.addons.trapper ? 1 : 0),
-        failsRequired:
-          options.features.customRules?.twoFailsOnRounds4And5 && index >= 3
-            ? 2
-            : mission.failsRequired,
+        failsRequired: options.features.customRules?.twoFailsOnRounds4And5 && index >= 3 ? 2 : mission.failsRequired,
       })),
       roles: rolesInfo.roles,
     };
@@ -426,7 +446,6 @@ export class Game extends GameHooks {
    */
   protected initGame(): void {
     this.callHooks('afterInit', () => {
-
       this.callHooks('beforeSelectTeam', () => {
         this.stage = 'selectTeam';
         this.timer.startTimer(this.turn === 0 ? 'firstSelectTeam' : 'selectTeam');

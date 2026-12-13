@@ -58,8 +58,10 @@ function lobbyOrder(rooms: TRoomsList): TRoomsList {
   for (const room of rooms) {
     (room.result || room.aiStatus === 'finished' ? finished : active).push(room);
   }
-  active.sort((a, b) => Number(b.state === 'created') - Number(a.state === 'created') ||
-    Date.parse(b.createAt) - Date.parse(a.createAt));
+  active.sort(
+    (a, b) =>
+      Number(b.state === 'created') - Number(a.state === 'created') || Date.parse(b.createAt) - Date.parse(a.createAt),
+  );
   finished.sort((a, b) => Date.parse(b.startAt || b.createAt) - Date.parse(a.startAt || a.createAt));
   return [...active, ...finished.slice(0, finishedLobbyLimit)];
 }
@@ -113,10 +115,7 @@ export class Manager {
       if (room.data.stage === 'started') room.data.manager.game.timer.suspend();
       void this.queueRoomSnapshot(room.roomID);
     }
-    const persisted = await Promise.allSettled([
-      ...this.roomSnapshotWrites.values(),
-      this.flushArchivesOnShutdown?.(),
-    ]);
+    const persisted = await Promise.allSettled([...this.roomSnapshotWrites.values(), this.flushArchivesOnShutdown?.()]);
     // A durable game result can enqueue its snapshot removal while the archive queue drains.
     const cleanup = await Promise.allSettled(this.roomSnapshotWrites.values());
     if ([...persisted, ...cleanup].some((result) => result.status === 'rejected'))
@@ -217,9 +216,11 @@ export class Manager {
     const previous = this.roomSnapshotWrites.get(uuid) || Promise.resolve();
     const current = previous.catch(() => {}).then(operation);
     this.roomSnapshotWrites.set(uuid, current);
-    void current.catch(() => console.error(`Room snapshot persistence failed: ${uuid}`)).finally(() => {
-      if (this.roomSnapshotWrites.get(uuid) === current) this.roomSnapshotWrites.delete(uuid);
-    });
+    void current
+      .catch(() => console.error(`Room snapshot persistence failed: ${uuid}`))
+      .finally(() => {
+        if (this.roomSnapshotWrites.get(uuid) === current) this.roomSnapshotWrites.delete(uuid);
+      });
     return current;
   }
 
@@ -324,7 +325,13 @@ export class Manager {
       void this.dbManager.deleteWaitingRoomSnapshot(snapshot.roomID);
       return undefined;
     }
-    const room = new Room(snapshot.roomID, snapshot.leaderID, [...snapshot.players], this.io, structuredClone(snapshot.options));
+    const room = new Room(
+      snapshot.roomID,
+      snapshot.leaderID,
+      [...snapshot.players],
+      this.io,
+      structuredClone(snapshot.options),
+    );
     this.bindRoomPersistence(room);
     room.createAt = snapshot.createAt;
     room.data = { stage: snapshot.stage };
@@ -341,7 +348,13 @@ export class Manager {
   private restoreStartedRoom(snapshot: StartedRoomSnapshot): Room | undefined {
     if (this.removedLobbyRooms.has(snapshot.roomID) || this.rooms[snapshot.roomID]) return this.rooms[snapshot.roomID];
     try {
-      const room = new Room(snapshot.roomID, snapshot.leaderID, [...snapshot.players], this.io, structuredClone(snapshot.options));
+      const room = new Room(
+        snapshot.roomID,
+        snapshot.leaderID,
+        [...snapshot.players],
+        this.io,
+        structuredClone(snapshot.options),
+      );
       this.bindRoomPersistence(room);
       room.createAt = snapshot.createAt;
       room.roomBots = structuredClone(snapshot.roomBots);
@@ -445,8 +458,12 @@ export class Manager {
     });
 
     // Existing live entries take precedence if a room was created during startup loading.
-    this.roomsList = [...new Map([...roomsInfo, ...this.roomsList].map((room) => [room.uuid, room])).values()]
-      .filter((room) => !this.removedLobbyRooms.has(room.uuid) && room.aiStatus !== 'stopped' && this.rooms[room.uuid]?.ai?.status !== 'stopped');
+    this.roomsList = [...new Map([...roomsInfo, ...this.roomsList].map((room) => [room.uuid, room])).values()].filter(
+      (room) =>
+        !this.removedLobbyRooms.has(room.uuid) &&
+        room.aiStatus !== 'stopped' &&
+        this.rooms[room.uuid]?.ai?.status !== 'stopped',
+    );
     this.roomsList = this.roomListCutted;
     this.io.to('lobby').emit('roomsListUpdated', this.roomListCutted);
   }
@@ -817,7 +834,8 @@ export class Manager {
           !this.roomsList.some((room) => room.uuid === uuid) &&
           !(await this.aiService.archiveRepository?.load(uuid)) &&
           !snapshot
-        ) return cb(false);
+        )
+          return cb(false);
         await this.dbManager.markLobbyRoomRemoved(uuid);
         this.removedLobbyRooms.add(uuid);
         const room = this.rooms[uuid];
@@ -1071,6 +1089,13 @@ export class Manager {
       const room = this.rooms[uuid];
       if (room && !room.ai && room.leaderID === userID && room.data.stage === 'started') {
         room.data.manager.callGameMethods(userID, { method: 'stopCustomTimer' });
+      }
+    });
+
+    socket.on('cancelAutoPlay', (uuid: string) => {
+      const room = this.rooms[uuid];
+      if (room && room.data.stage === 'started' && room.players.includes(userID)) {
+        room.data.manager.callGameMethods(userID, { method: 'cancelAutoPlay', playerID: userID });
       }
     });
   }

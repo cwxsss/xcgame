@@ -563,7 +563,67 @@
   padding: 5px 9px;
 }
 
-.voice-peer-list li > span:last-child {
+.voice-join-options {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr;
+  gap: 8px;
+}
+.voice-listen,
+.voice-peer-list button {
+  background: #e4f4ec;
+  color: #145e48;
+  border: 1px solid #8ebbae;
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+  padding: 5px 9px;
+  white-space: nowrap;
+}
+.voice-peer-list li {
+  width: 100%;
+  border-radius: 10px;
+}
+.voice-peer-list small {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.voice-peer-dot:not(.speaking) {
+  background: #a1aea8;
+}
+.voice-peer-dot.speaking {
+  box-shadow: 0 0 0 4px #28a66b30;
+}
+.voice-prefs {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid #bed4cc;
+  color: var(--voice-ink);
+  font-size: 14px;
+}
+.voice-prefs summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.voice-prefs label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+}
+.voice-prefs input {
+  accent-color: var(--voice-accent);
+}
+.voice-prefs input[type='range'] {
+  min-width: 0;
+  flex: 1;
+  width: 0;
+}
+.voice-prefs output {
+  min-width: 42px;
+  text-align: right;
+}
+.voice-peer-name {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

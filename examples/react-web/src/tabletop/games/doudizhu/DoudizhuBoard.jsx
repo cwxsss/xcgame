@@ -17,9 +17,14 @@ import {
   smartPickDdzFromSelection,
 } from './doudizhu';
 import { playAudioFile } from '../../shared/gameAudio';
+import { getGameAudioVolume } from '../../gameAudioMix';
 import { DecisionActions, PlayActions } from './TableActions';
 import { TableMusic, useTableMusic } from './TableMusic';
 import { TableScenery, TableTheme, useTableTheme } from './TableTheme';
+import {
+  isVoiceSpeaker,
+  useVoiceSpeakers,
+} from '../../shared/useVoiceSpeakers';
 import {
   InteractionLayer,
   InteractionMenu,
@@ -86,6 +91,8 @@ export function DoudizhuOptions({ options, setOptions }) {
 }
 
 function playDdzTick(kind) {
+  const mix = getGameAudioVolume(1);
+  if (!mix) return;
   const AudioCtx = window.AudioContext || window.webkitAudioContext;
   if (!AudioCtx) return;
   try {
@@ -96,7 +103,7 @@ function playDdzTick(kind) {
     osc.type = 'sine';
     osc.frequency.setValueAtTime(kind === 'tickFinal' ? 1046.5 : 880, now);
     gain.gain.setValueAtTime(0.001, now);
-    gain.gain.exponentialRampToValueAtTime(0.075, now + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.075 * mix, now + 0.01);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
     osc.connect(gain);
     gain.connect(ctx.destination);
@@ -147,28 +154,32 @@ function KittyCards({ theme, G, compact, children }) {
   return (
     <div className="ddz-kitty-box" role="group" aria-label="底牌">
       {children}
-      {G.kitty?.length ? (
-        G.kitty.map((card) => {
-          const wild = card.rank === G.wildRank;
-          const played = compact && G.playedCards?.some((c) => c.id === card.id);
-          return (
+      {G.kitty?.length
+        ? G.kitty.map((card) => {
+            const wild = card.rank === G.wildRank;
+            const played =
+              compact && G.playedCards?.some((c) => c.id === card.id);
+            return (
+              <span
+                key={card.id}
+                className={`ddz-kitty-chip${wild ? ' is-wild' : ''}${played ? ' is-played' : ''}`}
+                role="img"
+                aria-label={`${card.suit}${card.label}${wild ? ' 癞子' : ''}${played ? ' 已出' : ''}`}
+              >
+                <CardArt theme={theme} card={card} compact={compact} />
+              </span>
+            );
+          })
+        : [0, 1, 2].map((position) => (
             <span
-              key={card.id}
-              className={`ddz-kitty-chip${wild ? ' is-wild' : ''}${played ? ' is-played' : ''}`}
+              key={position}
+              className="ddz-kitty-back"
               role="img"
-              aria-label={`${card.suit}${card.label}${wild ? ' 癞子' : ''}${played ? ' 已出' : ''}`}
+              aria-label="未揭晓"
             >
-              <CardArt theme={theme} card={card} compact={compact} />
+              <CardArt theme={theme} />
             </span>
-          );
-        })
-      ) : (
-        [0, 1, 2].map((position) => (
-          <span key={position} className="ddz-kitty-back" role="img" aria-label="未揭晓">
-            <CardArt theme={theme} />
-          </span>
-        ))
-      )}
+          ))}
     </div>
   );
 }
@@ -191,6 +202,7 @@ export function DoudizhuBoard({
 }) {
   const myId = String(playerID);
   const me = G.players[Number(myId)];
+  const voiceSpeakers = useVoiceSpeakers();
   const [selectedIds, setSelectedIds] = useState(() => new Set());
   const [showCounter, setShowCounter] = useState(false);
   const [soundOn, setSoundOn] = useState(true);
@@ -553,7 +565,7 @@ export function DoudizhuBoard({
       <div className={`ddz-side-seat is-${side}${isTurn ? ' is-turn' : ''}`}>
         <button
           type="button"
-          className={`ddz-avatar-card${isLandlord ? ' is-landlord' : ''}`}
+          className={`ddz-avatar-card${isLandlord ? ' is-landlord' : ''}${isVoiceSpeaker(voiceSpeakers, player.id) ? ' is-voice-speaking' : ''}`}
           data-ddz-popup
           disabled={!canInteract}
           aria-expanded={target === player.id}
@@ -727,36 +739,43 @@ export function DoudizhuBoard({
         <DecisionActions G={G} seconds={mySec} moves={moves} />
       )}
 
-      {isMyTurn && G.stage === 'play' && (
-        <div className="ddz-action-wrap">
-          <div className={`ddz-sel-preview${selection ? '' : ' is-hidden'}`} role="status">
-            {selection
-              ? selection.pattern
-                ? `${playLabel(selection.pattern)} · ${selection.count} 张`
-                : `已选 ${selection.count} 张 · ${activePrevPlay ? '无法压过上家' : '暂不成牌型'}`
-              : '\u00A0'}
+        {isMyTurn && G.stage === 'play' && (
+          <div className="ddz-action-wrap">
+            <div
+              className={`ddz-sel-preview${selection ? '' : ' is-hidden'}`}
+              role="status"
+            >
+              {selection
+                ? selection.pattern
+                  ? `${playLabel(selection.pattern)} · ${selection.count} 张`
+                  : `已选 ${selection.count} 张 · ${activePrevPlay ? '无法压过上家' : '暂不成牌型'}`
+                : '\u00A0'}
+            </div>
+            <PlayActions
+              seconds={mySec}
+              canPass={canPass}
+              passOnly={passOnly}
+              canPlay={canPlaySelected}
+              onPass={() => moves.passTurn()}
+              onHint={handleHint}
+              onPlay={() => {
+                moves.playCards([...selectedIds]);
+                setSelectedIds(new Set());
+              }}
+            />
           </div>
-          <PlayActions
-            seconds={mySec}
-            canPass={canPass}
-            passOnly={passOnly}
-            canPlay={canPlaySelected}
-            onPass={() => moves.passTurn()}
-            onHint={handleHint}
-            onPlay={() => {
-              moves.playCards([...selectedIds]);
-              setSelectedIds(new Set());
-            }}
-          />
-        </div>
-      )}
+        )}
       </div>
 
       <section className="ddz-hand-area" aria-label="我的手牌">
         <div className="ddz-my-bar">
           <span>
-            {G.landlord === myId ? '👑 地主' : G.landlord ? '🌾 农民' : '等待叫地主'} ·{' '}
-            <b>{displayName(myId)}</b> · 积分 {me.score}
+            {G.landlord === myId
+              ? '👑 地主'
+              : G.landlord
+                ? '🌾 农民'
+                : '等待叫地主'}{' '}
+            · <b>{displayName(myId)}</b> · 积分 {me.score}
             {me.doubleChoice > 1 ? ` · ×${me.doubleChoice}` : ''}
           </span>
           <span>余 {me.hand.length} 张</span>

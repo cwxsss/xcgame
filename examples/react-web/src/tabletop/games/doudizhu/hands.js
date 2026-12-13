@@ -205,6 +205,17 @@ export function findAllDdzHints(
     unique.push(match);
   }
   function cost({ play }) {
+    // 跟单张时优先使用真正的散牌，避免为了打出一张牌拆开对子或三张。
+    // 炸弹仍保留为后续提示，只有没有普通单张时才会轮到它。
+    if (prevPlay?.type === 'single' && play.type === 'single') {
+      const count =
+        play.rank === wildRank
+          ? group.wild.length
+          : group.byRank[play.rank].length;
+      const rocket =
+        play.rank >= 16 && group.byRank[16].length && group.byRank[17].length;
+      return -1000 + (rocket ? 5 : count) * 30 + play.rank;
+    }
     if (play.len === hand.length) return -1000;
     if (play.type === 'rocket') return 500;
     if (play.type === 'bomb')

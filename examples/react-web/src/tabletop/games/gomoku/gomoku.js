@@ -54,10 +54,8 @@ function expire(state) {
   if (deadline == null || Date.now() < deadline) return false;
   settle(state, deadline);
   G.undoRequest = null;
-  if (++G.timeouts[id] >= 5) {
-    G.resignedBy = id;
-    G.winner = id === '0' ? '1' : '0';
-  } else events.endTurn();
+  G.timeouts[id]++;
+  events.endTurn();
   return true;
 }
 
@@ -262,11 +260,7 @@ export const Gomoku = {
     if (G.winner) {
       return {
         winners: [G.winner],
-        reason: G.timeouts?.some((n) => n >= 5)
-          ? '累计超时 5 次，自动认输'
-          : G.resignedBy
-            ? '对方认输'
-            : '五子连珠',
+        reason: G.resignedBy ? '对方认输' : '五子连珠',
       };
     }
     if (G.draw) {

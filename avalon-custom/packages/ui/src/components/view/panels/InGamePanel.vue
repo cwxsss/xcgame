@@ -1,4 +1,17 @@
 <template>
+  <v-alert
+    v-if="isAutoPlay"
+    type="warning"
+    variant="tonal"
+    class="mb-3"
+    role="status"
+    style="position: fixed; top: 1rem; left: 50%; transform: translateX(-50%); z-index: 1000; width: min(90vw, 560px)"
+  >
+    {{ $t('inGame.autoPlayNotice', { count: timeoutCount }) }}
+    <template #append>
+      <v-btn size="small" variant="outlined" @click="cancelAutoPlay">{{ $t('inGame.cancelAutoPlay') }}</v-btn>
+    </template>
+  </v-alert>
   <template v-if="game.stage === 'selectTeam' && isUserLeader">
     <v-btn color="warning" :disabled="isSendTeamDisabled" @click="emitClick('sentSelectedPlayers')">
       {{ $t('inGame.sendTeam') }}
@@ -131,6 +144,9 @@ export default defineComponent({
       return Boolean(player.value?.features.excalibur);
     });
 
+    const timeoutCount = computed(() => game.value.timeoutCounts?.[player.value?.id ?? ''] ?? 0);
+    const isAutoPlay = computed(() => game.value.autoPlayPlayers?.includes(player.value?.id ?? '') ?? false);
+
     const isSendTeamDisabled = computed(() => {
       if (props.teamDiscussionPending) return true;
       const needPlayers = game.value.settings.missions[game.value.mission].players;
@@ -207,6 +223,10 @@ export default defineComponent({
       socket.emit('useWitchAbility', game.value.uuid, use);
     };
 
+    const cancelAutoPlay = () => {
+      socket.emit('cancelAutoPlay', game.value.uuid);
+    };
+
     return {
       isUserLeader,
       isUserAssassin,
@@ -229,6 +249,9 @@ export default defineComponent({
       onAssassinateClick,
       emitClick,
       witchAbilityClick,
+      timeoutCount,
+      isAutoPlay,
+      cancelAutoPlay,
     };
   },
 });

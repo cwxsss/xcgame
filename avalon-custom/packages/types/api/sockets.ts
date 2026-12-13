@@ -225,7 +225,11 @@ export interface ClientToServerEvents extends ClientToServerUserEvents, TrueSkil
   createRoom: (callback: (result: string | ISocketError) => void) => void;
   createRoomOnce: (requestID: string, callback: (result: string | ISocketError) => void) => void;
   updateOptions: (uuid: string, options: GameOptions) => void;
-  setRoomBots: (uuid: string, bots: Array<Pick<RoomBot, 'role'>>, callback: (result: true | { error: string }) => void) => void;
+  setRoomBots: (
+    uuid: string,
+    bots: Array<Pick<RoomBot, 'role'>>,
+    callback: (result: true | { error: string }) => void,
+  ) => void;
   joinRoom: (uuid: string, callback: (state: TRoomState | ISocketError) => void) => void;
   sendMessage: (uuid: string, message: string, requestID: string, callback: (result: ChatSendResult) => void) => void;
   lockRoom: (uuid: string) => void;
@@ -257,6 +261,7 @@ export interface ClientToServerEvents extends ClientToServerUserEvents, TrueSkil
   revealLoyaltyWithCard: (uuid: string, cardID: string) => void;
   getLoyalty: (uuid: string, callback: (loyalty: TLoyalty | TRoles) => void) => void;
   getLoyaltyWithCard: (uuid: string, cardID: string, callback: (loyalty: TLoyalty | TRoles) => void) => void;
+  cancelAutoPlay: (uuid: string) => void;
   announceLoyalty: (uuid: string, loyalty: TLoyalty | TRoles) => void;
   announceLoyaltyWithCard: (uuid: string, loyalty: TLoyalty | TRoles, cardID: string) => void;
 
