@@ -278,6 +278,7 @@ function CardTable({
   const marked = winningCards(game, winners, board, players);
   const dealer = G.banker ?? G.dealer;
   const others = seatsAround(players, me);
+  const resign = game === 'colorcards' && actions.find((a) => a.name === 'resign');
   const draw = actions.find((a) => a.name === 'drawCard');
   const reveal = ['zjh', 'niuniu', 'holdem'].includes(game);
   const passOnly =
@@ -406,6 +407,17 @@ function CardTable({
       <header>
         <strong>{cardCatalog[game].title}</strong>
         <span>{isConnected ? (over ? '本局结算' : phase) : '重新连接中…'}</span>
+        {resign && !over && (
+          <button
+            type="button"
+            className="cr-resign"
+            data-move={resign.name}
+            disabled={!isConnected || !!waiting}
+            onClick={() => act(resign)}
+          >
+            {resign.label}
+          </button>
+        )}
         <button
           type="button"
           className="cr-sound"
@@ -662,7 +674,7 @@ function CardTable({
                   重选
                 </button>
               )}
-              {actions.map((a, i) => (
+              {actions.filter((a) => a !== resign).map((a, i) => (
                 <React.Fragment key={i}>
                   <button
                     type="button"
