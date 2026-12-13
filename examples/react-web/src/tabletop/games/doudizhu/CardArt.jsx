@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { cardImage } from './card-image';
+import { cardImage, themeCard } from './card-image';
 
 // 使用相同的矢量花色绘制角标和主图，避免手机将花色替换成彩色表情。
 const suitPaths = {
@@ -47,7 +47,42 @@ function JokerArt() {
   );
 }
 
-export function CardArt({ card, compact = false }) {
+export function CardArt({ theme, card, compact = false }) {
+  const [failed, setFailed] = useState(null);
+  if (!theme || theme === 'gilded' || failed === theme) {
+    return <GildedArt card={card} compact={compact} />;
+  }
+
+  const layers = themeCard(theme, card, compact);
+  const onError = () => setFailed(theme);
+  if (layers.back) {
+    return (
+      <img
+        className="ddz-art-image"
+        src={layers.back}
+        alt=""
+        draggable={false}
+        onError={onError}
+      />
+    );
+  }
+  return (
+    <span className={`ddz-theme-card${compact ? ' is-compact' : ''}`}>
+      {Object.entries(layers).map(([part, src]) => (
+        <img
+          key={part}
+          className={`ddz-layer-${part}`}
+          src={src}
+          alt=""
+          draggable={false}
+          onError={onError}
+        />
+      ))}
+    </span>
+  );
+}
+
+function GildedArt({ card, compact }) {
   // 记牌器里放大左上角的点数和花色，双王仍保留完整的竖排字和金冠。
   const cornerOnly = compact && card?.rank < 16;
   const image = cornerOnly ? null : cardImage(card);
