@@ -15,7 +15,9 @@ $env:TABLETOP_ACCESS_PASSWORD = '设置一个本地入口密码'
 pnpm run tabletop:serve
 ```
 
-浏览器打开 `http://127.0.0.1:8000`。部署时可配置 `HOST`、`PORT`、`BOARDGAME_ORIGIN` 和 `FLATFILE_DIR`。多人语音需要 HTTPS，持久化门禁会话可配置 `TABLETOP_ACCESS_SECRET`。入口密码和签名密钥应通过运行环境提供。
+以上命令仅启动内置游戏。阿瓦隆统一使用 `avalon-custom` 下的独立圆桌版。启动其后端并以 `VUE_APP_HALL_BASE=/avalon/` 构建前端后，设置 `TABLETOP_UPSTREAM` 指向大厅服务、`AVALON_UPSTREAM` 指向圆桌后端、`AVALON_WEB_ROOT` 指向圆桌前端构建目录，运行 `node avalon-custom/deploy/hall-gateway.cjs`，从网关进入完整大厅（默认 `http://127.0.0.1:18996/`）。未配置独立入口时，大厅隐藏阿瓦隆。旧版 `#/room/avalon/…` 链接无法用于独立版，请重新邀请。
+
+仅使用内置游戏时，浏览器打开 `http://127.0.0.1:8000`。部署时可配置 `HOST`、`PORT`、`BOARDGAME_ORIGIN` 和 `FLATFILE_DIR`。多人语音需要 HTTPS，持久化门禁会话可配置 `TABLETOP_ACCESS_SECRET`。入口密码和签名密钥应通过运行环境提供。
 
 下文是上游 boardgame.io 的项目说明。本项目保留上游 [MIT 许可证](LICENSE)。
 

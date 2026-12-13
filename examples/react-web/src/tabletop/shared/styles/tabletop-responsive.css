@@ -9,9 +9,6 @@
   .tabletop-grid {
     grid-template-columns: 1fr;
   }
-  .avalon-table {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   .splendor-level {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -22,9 +19,6 @@
     padding: 13px;
     border-radius: 12px;
   }
-  .avalon-table {
-    grid-template-columns: 1fr;
-  }
   .splendor-level {
     grid-template-columns: 1fr;
   }
@@ -33,25 +27,6 @@
   }
   .tabletop-actions button,
   .tabletop-button {
-    width: 100%;
-  }
-  .avalon-secret {
-    align-items: stretch;
-    flex-direction: column;
-  }
-  .avalon-mode-strip {
-    align-items: stretch;
-    flex-direction: column;
-  }
-  .avalon-mode-strip strong,
-  .avalon-mode-strip span {
-    width: 100%;
-  }
-  .avalon-advanced-form {
-    align-items: stretch;
-    flex-direction: column;
-  }
-  .avalon-advanced-form select {
     width: 100%;
   }
 }

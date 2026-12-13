@@ -34,11 +34,6 @@
 .tabletop-shell > .splendor-layout {
   margin-top: 18px;
 }
-.avalon-player .tabletop-button {
-  display: block;
-  margin-top: 8px;
-  font-size: 0.82rem;
-}
 .splendor-tier + .splendor-tier {
   margin-top: 20px;
 }
@@ -133,4 +128,32 @@
   background: #fff0f0;
   color: #a0212c;
   padding: 10px 12px;
+}
+
+.action-timer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+  margin-bottom: 1rem;
+}
+
+.action-clock {
+  display: inline-block;
+  margin-inline-end: 0.75rem;
+  font-size: 1.7rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.action-timer label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.action-timer input {
+  width: 6rem;
+  padding: 0.4rem;
 }

@@ -10,7 +10,6 @@ const repo = path.resolve(__dirname, '..');
 
 const games = [
   ['splendor', 2, '.splendor-mobile-lobby'],
-  ['avalon', 5, '.avalon-board'],
   ['gomoku', 2, '.mg-lobby'],
   ['xiangqi', 2, '.mg-lobby'],
   ['codenames', 4, '.mg-lobby'],
@@ -381,6 +380,15 @@ async function main() {
       const data = await response.arrayBuffer();
       assert.ok(data.byteLength > 0, asset);
     }
+    const registered = await fetch(base + '/games', {
+      headers: { Cookie: cookie },
+    });
+    const names = await registered.json();
+    assert.deepEqual(
+      names.sort(),
+      games.map(([name]) => name).sort(),
+      'Only built-in games belong in the room registry',
+    );
     const selectedGames = games.filter(
       ([name]) =>
         !process.env.TABLETOP_TEST_GAME ||
@@ -425,6 +433,31 @@ async function main() {
           },
         },
       );
+      if (game === 'splendor') {
+        // Without the gateway a stale link must not create a second Avalon.
+        const hall = await context.newPage();
+        await hall.goto(base + '/#/room/avalon/legacy');
+        await hall.getByText(/旧版阿瓦隆房间已停用/).waitFor();
+        assert.equal(await hall.locator('.tt-game--avalon').count(), 0);
+        await hall.route('**/access', async (route) => {
+          const response = await route.fetch();
+          await route.fulfill({
+            response,
+            headers: {
+              ...response.headers(),
+              'x-xcgame-avalon-path': '/avalon/',
+            },
+          });
+        });
+        await hall.route('**/avalon/', (route) =>
+          route.fulfill({ body: 'Avalon' }),
+        );
+        await hall.goto(base + '/?gateway=1');
+        await hall.locator('.tt-game--avalon').click({ timeout: 5000 });
+        await hall.getByRole('button', { name: /进入「阿瓦隆」/ }).click();
+        await hall.waitForURL(base + '/avalon/');
+        await hall.close();
+      }
       const page = await context.newPage();
       if (game === 'doudizhu') {
         // 旧设备的牌面偏好不应改变手牌和底牌。

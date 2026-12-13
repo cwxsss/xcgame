@@ -14,8 +14,6 @@ import { INVALID_MOVE } from 'boardgame.io/core';
 import { createMatch } from 'boardgame.io/internal';
 import { Master } from 'boardgame.io/master';
 import { FlatFile, Origins, Server, SocketIO } from 'boardgame.io/server';
-import { Avalon } from './src/tabletop/games/avalon/avalon';
-import { chooseAvalonBotMove } from './src/tabletop/games/avalon/avalon-bots';
 import { Splendor } from './src/tabletop/games/splendor/splendor';
 import { chooseSplendorBotMove } from './src/tabletop/games/splendor/splendor-bots';
 import { Gomoku } from './src/tabletop/games/gomoku/gomoku';
@@ -49,15 +47,14 @@ setProofSigner((payload) => {
   return { salt, digest };
 });
 
-const isWaiting = (gameName, G) =>
-  gameName === 'avalon' ? G.phase === 'waiting' : !G.started;
+const isWaiting = (G) => Boolean(G && !G.started);
 
-function fillBots(gameName) {
+function fillBots() {
   return {
     client: false,
     move({ G, playerID }, seats) {
       if (
-        !isWaiting(gameName, G) ||
+        !isWaiting(G) ||
         playerID !== '0' ||
         G.bots?.length ||
         !Array.isArray(seats) ||
@@ -75,8 +72,6 @@ function fillBots(gameName) {
       G.bots = seats;
       G.ready[0] = true;
       for (const seat of seats) G.ready[Number(seat)] = true;
-      if (gameName === 'avalon')
-        G.message = 'AI 已补齐空位。真人都准备后自动开局。';
     },
   };
 }
@@ -90,7 +85,7 @@ function withLobbyBots(game) {
         ...game.phases.lobby,
         moves: {
           ...game.phases.lobby.moves,
-          fillBots: fillBots(game.name),
+          fillBots: fillBots(),
         },
       },
     },
@@ -106,31 +101,7 @@ const games = [
         ...Splendor.phases.lobby,
         moves: {
           ...Splendor.phases.lobby.moves,
-          fillBots: fillBots('splendor'),
-        },
-      },
-    },
-  },
-  {
-    ...Avalon,
-    moves: {
-      ...Avalon.moves,
-      fillBots: fillBots('avalon'),
-      syncSeats: {
-        client: false,
-        noLimit: true,
-        ignoreStaleStateID: true,
-        move({ G, playerID }, seats) {
-          if (
-            String(playerID) !== '0' ||
-            G.phase !== 'waiting' ||
-            !Array.isArray(seats) ||
-            seats.some((id) => !/^\d+$/.test(String(id)))
-          )
-            return INVALID_MOVE;
-          const ready = [...G.ready];
-          for (const id of seats) ready[Number(id)] = false;
-          return { ...G, ready };
+          fillBots: fillBots(),
         },
       },
     },
@@ -171,7 +142,7 @@ async function pruneUnstartedMatches() {
           state: true,
         });
         const lastActive = metadata?.updatedAt ?? metadata?.createdAt ?? 0;
-        if (!state?.G || !isWaiting(gameName, state.G) || lastActive > cutoff) {
+        if (!state?.G || !isWaiting(state.G) || lastActive > cutoff) {
           continue;
         }
         const timer = roomTimers.get(matchID);
@@ -234,7 +205,7 @@ function botMove(gameName, state, checkOnly = false) {
   const { G } = state;
   if (!G.bots?.length || state.ctx.gameover) return null;
   if (gameName === 'splendor' && G.pause?.status === 'paused') return null;
-  if (isWaiting(gameName, G) && G.ready.every(Boolean))
+  if (isWaiting(G) && G.ready.every(Boolean))
     return { playerID: '0', name: 'startGame' };
   if (gameName === 'doudizhu') {
     const pid = String(state.ctx.currentPlayer);
@@ -244,11 +215,6 @@ function botMove(gameName, state, checkOnly = false) {
     return checkOnly || chooseDdzServerMove(G, pid);
   }
   if (gameName === 'splendor') return chooseSplendorBotMove(state);
-  if (gameName === 'avalon') {
-    return chooseAvalonBotMove(G, (playerID) =>
-      Avalon.playerView({ G, ctx: state.ctx, playerID }),
-    );
-  }
   return chooseMiniGameBotMove(gameName, state);
 }
 
@@ -559,8 +525,7 @@ async function rematch(ctx, matchID) {
 const publicMatchData = (matchID, metadata, state) => ({
   ...metadata,
   matchID,
-  seatingOpen:
-    isWaiting(metadata.gameName, state?.G) && !state?.G?.bots?.length,
+  seatingOpen: isWaiting(state?.G) && !state?.G?.bots?.length,
   players: Object.values(metadata.players).map((player) => {
     const { credentials, ...publicPlayer } = player;
     return publicPlayer;
@@ -593,7 +558,7 @@ async function shuffleSplendorSeats(ctx, matchID) {
     !state
   )
     ctx.throw(404);
-  if (!isWaiting('splendor', state.G) || state.G.bots?.length) {
+  if (!isWaiting(state.G) || state.G.bots?.length) {
     ctx.throw(409, '游戏已经开始，不能随机座位');
   }
   if (
@@ -683,7 +648,7 @@ async function renameMatchPlayer(ctx, gameName, matchID) {
     state: true,
   });
   if (metadata?.gameName !== gameName || !state) ctx.throw(404);
-  if (!isWaiting(gameName, state.G)) {
+  if (!isWaiting(state.G)) {
     ctx.throw(409, '游戏已经开始，不能修改昵称');
   }
   if (state.G.ready?.[Number(playerID)]) {
@@ -900,7 +865,7 @@ async function swapSplendorSeats(ctx, matchID) {
     !state
   )
     ctx.throw(404);
-  if (!isWaiting('splendor', state.G) || state.G.bots?.length) {
+  if (!isWaiting(state.G) || state.G.bots?.length) {
     ctx.throw(409, '游戏已经开始，不能交换座位');
   }
   const swap = state.G.seatSwap;
@@ -993,7 +958,7 @@ async function seatMatch(ctx, gameName, matchID) {
     state: true,
   });
   if (metadata?.gameName !== gameName || !state) ctx.throw(404);
-  if (!isWaiting(gameName, state.G) || state.G.bots?.length)
+  if (!isWaiting(state.G) || state.G.bots?.length)
     ctx.throw(409, '游戏已经开始，不能调整座位');
 
   const current = metadata.players[playerID];
@@ -1257,12 +1222,6 @@ server.app.use(async (ctx, next) => {
       });
       if (metadata?.gameName !== gameName) ctx.throw(404);
       if (action === 'join' && state?.G.bots?.length) ctx.throw(409);
-      if (
-        action === 'join' &&
-        gameName === 'avalon' &&
-        !isWaiting(gameName, state?.G)
-      )
-        ctx.throw(409, '游戏已经开始，不能加入');
       await next();
     }
 
@@ -1380,7 +1339,7 @@ server.app.use(async (ctx, next) => {
             }))
           )
             ctx.throw(403);
-          if (!isWaiting(gameName, state.G)) ctx.throw(409);
+          if (!isWaiting(state.G)) ctx.throw(409);
           if (!state.G.bots?.length) {
             const empty = Object.values(metadata.players)
               .filter((seat) => !seat.credentials)

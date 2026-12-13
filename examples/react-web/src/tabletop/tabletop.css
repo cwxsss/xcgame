@@ -1,6 +1,4 @@
 @import './shared/styles/tabletop-base.css';
-@import './games/avalon/styles/base.css';
 @import './games/splendor/styles/base.css';
 @import './shared/styles/tabletop-responsive.css';
-@import './games/avalon/styles/extra.css';
 @import './shared/styles/turn-cue.css';

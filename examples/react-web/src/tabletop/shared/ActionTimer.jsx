@@ -30,13 +30,13 @@ export function ActionTimer({
     .join(':');
 
   return (
-    <section className="tabletop-card avalon-timer" aria-label="操作倒计时">
+    <section className="tabletop-card action-timer" aria-label="操作倒计时">
       <div>
         <h2>操作倒计时</h2>
         {clock ? (
           <>
             <p>{clock.label}</p>
-            <strong className="avalon-clock">{display}</strong>
+            <strong className="action-clock">{display}</strong>
             <span role="status">
               {remaining > 0 ? '等待你的操作' : '时间到，可以继续操作'}
             </span>

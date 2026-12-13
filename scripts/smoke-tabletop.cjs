@@ -31,8 +31,8 @@ async function request(path, body, status = 200) {
 
 async function verifyAccess() {
   assert.deepEqual(await request('/access'), { allowed: false });
-  await request('/games', undefined, 401);
-  const blocked = io(new URL('/avalon', base).href, {
+  await request('/games/splendor', undefined, 401);
+  const blocked = io(new URL('/splendor', base).href, {
     transports: ['websocket'],
     forceNew: true,
     reconnection: false,
@@ -57,7 +57,8 @@ async function verifyAccess() {
   assert.ok(cookie?.includes('HttpOnly'));
   if (base.startsWith('https:')) assert.ok(cookie.includes('; Secure'));
   accessCookie = cookie.split(';', 1)[0];
-  assert.deepEqual(await request('/access'), { allowed: true });
+  const access = await request('/access');
+  assert.equal(access.allowed, true);
 }
 
 function nextEvent(socket, event) {
@@ -146,7 +147,7 @@ async function waitForState(player, condition) {
     const [, state] = await nextEvent(player.socket, 'update');
     if (condition(state.G, state)) return state.G;
   }
-  throw new Error('Expected Avalon phase was not reached');
+  throw new Error('Expected game phase was not reached');
 }
 
 async function verifyVoice(matchID, players) {
@@ -160,7 +161,7 @@ async function verifyVoice(matchID, players) {
       reconnection: false,
       autoConnect: false,
       auth: {
-        gameName: 'avalon',
+        gameName: 'splendor',
         matchID,
         playerID: player.id,
         credentials: player.credentials,
@@ -195,7 +196,7 @@ async function verifyVoice(matchID, players) {
     reconnection: false,
     autoConnect: false,
     auth: {
-      gameName: 'avalon',
+      gameName: 'splendor',
       matchID,
       playerID: players[0].id,
       credentials: 'invalid',
@@ -248,10 +249,12 @@ async function roomFor(game, seats) {
 (async () => {
   await verifyAccess();
   const games = await request('/games');
-  assert.deepEqual(games.sort(), ['avalon', 'splendor']);
+  assert.ok(games.includes('splendor'));
+  assert.ok(!games.includes('avalon'));
 
   const splendor = await roomFor('splendor', 2);
   const { matchID: gemRoom, players: merchants } = splendor;
+  await verifyVoice(gemRoom, merchants);
   const { actionSeconds } = await play(
     gemRoom,
     merchants[0],
@@ -349,141 +352,8 @@ async function roomFor(game, seats) {
   const restartedGame = await play(nextHost.matchID, nextMerchant, 'startGame');
   assert.equal(restartedGame.started, true);
   assert.ok(restartedGame.players.every((player) => player.points === 0));
-  const avalon = await roomFor('avalon', 5);
-  const { matchID: questRoom, players: knights } = avalon;
-  await verifyVoice(questRoom, knights);
-  const guest = knights[1];
-  guest.socket.emit(
-    'update',
-    {
-      type: 'MAKE_MOVE',
-      payload: {
-        type: 'startGame',
-        args: [],
-        playerID: '0',
-        credentials: guest.credentials,
-      },
-    },
-    versions.get(questRoom),
-    questRoom,
-    guest.id,
-  );
-  const waitingQuest = await gameState(guest, questRoom);
-  assert.equal(waitingQuest.phase, 'waiting');
-  const startedQuest = await play(questRoom, knights[0], 'startGame');
-  assert.equal(startedQuest.phase, 'proposal');
-  const leader = knights.find(({ id }) => id === startedQuest.leaderID);
-  const spectator = await connect('avalon', questRoom);
-  const config = await play(questRoom, knights[0], 'setActionSeconds', 17);
-  assert.equal(config.actionSeconds, 17);
-  const { actionClock: leaderClock } = await gameState(leader, questRoom);
-  assert.equal(leaderClock.label, '选择远征队伍');
-  assert.ok(leaderClock.endsAt > Date.now());
-  const spectatorQuest = await gameState(spectator, questRoom);
-  assert.equal(spectatorQuest.actionClock, null);
-  assert.ok(spectator.state.G.players.every((player) => !player.role));
-  for (const player of knights) {
-    await sync(player, questRoom);
-    assert.ok(player.state.G.players.find(({ id }) => id === player.id).role);
-    assert.ok(
-      player.state.G.players.every(({ id, role }) => id === player.id || !role),
-    );
-  }
-  const goodKnight = knights.find(
-    ({ id, state }) =>
-      state.G.players.find((player) => player.id === id)?.alignment === 'good',
-  );
-  const evilKnight = knights.find(
-    ({ id, state }) =>
-      state.G.players.find((player) => player.id === id)?.alignment === 'evil',
-  );
-  const team = [goodKnight.id, evilKnight.id];
-  await play(questRoom, leader, 'proposeTeam', team);
-  const voterA = knights[0];
-  const voterB = knights[1];
-  const { actionClock: clockA } = await gameState(voterA, questRoom);
-  const { actionClock: clockB } = await gameState(voterB, questRoom);
-  assert.equal(clockA.label, '组队表决');
-  assert.equal(clockB.label, '组队表决');
-  const submitted = await play(
-    questRoom,
-    voterA,
-    'voteTeam',
-    voterA !== evilKnight,
-    0,
-  );
-  assert.equal(submitted.actionClock, null);
-  const waitingVoter = await gameState(voterB, questRoom);
-  assert.deepEqual(waitingVoter.actionClock, clockB);
-  for (const player of knights.slice(1)) {
-    await play(questRoom, player, 'voteTeam', player !== evilKnight, 0);
-  }
-  const activeQuest = await gameState(knights[0], questRoom);
-  assert.equal(activeQuest.phase, 'quest');
-  await play(questRoom, goodKnight, 'quest', true, 1);
-  const midway = await sync(spectator, questRoom);
-  assert.equal(midway.state.G.questVoteCount, 1);
-  assert.deepEqual(midway.state.G.questVotes, {});
-  assert.equal(midway.state.G.history.length, 0);
-  const lastQuest = midway.log.findLast(
-    ({ action }) => action.payload.type === 'quest',
-  );
-  assert.equal(lastQuest.action.payload.args, null);
-  const completed = await play(questRoom, evilKnight, 'quest', false, 1);
-  assert.equal(completed.history[0].success, false);
-  const revealed = await gameState(spectator, questRoom);
-  assert.equal(revealed.history[0].successfulCards, 1);
-  assert.equal(revealed.history[0].failedCards, 1);
-  assert.equal(revealed.history[0].ballots, undefined);
-  assert.equal(revealed.teamVotesHistory[0].votes[evilKnight.id], false);
-  assert.equal(revealed.teamVotesHistory[0].votes[goodKnight.id], true);
-  const nextLeader = completed.leaderID;
-  await play(questRoom, knights[0], 'setActionSeconds', 1);
-  const timedOut = await waitForState(
-    spectator,
-    (G) => G.timeoutCounts?.[nextLeader] === 1,
-  );
-  assert.equal(timedOut.phase, 'proposal');
-  const refreshedQuest = await gameState(spectator, questRoom);
-  assert.equal(refreshedQuest.timeoutCounts[nextLeader], 1);
-  await request(
-    '/games/avalon/create',
-    {
-      numPlayers: 5,
-      setupData: { mode: 'all_star' },
-    },
-    400,
-  );
-  const { matchID: aiRoom } = await request('/games/avalon/create', {
-    numPlayers: 5,
-    unlisted: true,
-    setupData: { mode: 'lancelot' },
-  });
-  const aiPath = '/games/avalon/' + aiRoom;
-  const human = await request(aiPath + '/join', {
-    playerID: '0',
-    playerName: 'AI 测试房主',
-  });
-  const session = await connect('avalon', aiRoom, human);
-  await request(aiPath + '/start-ai', { credentials: 'invalid' }, 403);
-  await request(aiPath + '/start-ai', { credentials: human.playerCredentials });
-  await request(aiPath + '/join', { playerName: '禁止替换 AI 座位' }, 409);
-  const aiStarted = await waitForState(session, (G) =>
-    ['proposal', 'voting'].includes(G.phase),
-  );
-  assert.equal(aiStarted.config.mode, 'lancelot');
-  assert.deepEqual(aiStarted.bots, ['1', '2', '3', '4']);
-  assert.equal(aiStarted.players.filter((player) => player.role).length, 1);
-  if (aiStarted.phase === 'proposal' && aiStarted.leaderID === '0') {
-    await play(aiRoom, session, 'proposeTeam', ['0', '1']);
-  }
-  const botVoted = await waitForState(
-    session,
-    (G) => G.phase === 'voting' && G.voteCount > 0,
-  );
-  assert.equal(botVoted.hasVoted, false);
   console.log(
-    '游戏入口、并发入座、宝石采集、结算后再来一局、阿瓦隆秘密远征、双兰配置和 AI 开局已验证。',
+    '游戏入口、并发入座、宝石采集、结算后再来一局、房间语音和 AI 开局已验证。',
   );
 })()
   .catch((error) => {
