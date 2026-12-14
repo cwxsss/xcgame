@@ -3,6 +3,13 @@ import { buildLobbyMoves } from '../../shared/lobby-moves';
 import { actionClockView, updateClocks } from '../../shared/action-clock';
 import { chooseDdzDouble } from './bot';
 import { classifyDdzHand } from './hands';
+import {
+  createSeriesState,
+  recordSeriesRound,
+  finishSeries,
+  STEP_SECONDS,
+  SERIES_TARGETS,
+} from '../../shared/card-series';
 
 export {
   canBeatDdz,
@@ -247,13 +254,34 @@ export function roundPoints(G, id) {
   return (G.winners.includes(id) ? 1 : -1) * stake * G.multiplier;
 }
 
+function configureTable({ G, playerID }, key, value) {
+  if (String(playerID) !== '0' || G.started) return INVALID_MOVE;
+  if (key === 'seconds' && STEP_SECONDS.includes(value)) {
+    G.actionSeconds = value;
+  } else if (key !== 'seriesTarget' || !SERIES_TARGETS.includes(value)) {
+    return INVALID_MOVE;
+  }
+  G.settings = {
+    seriesTarget: 1,
+    seconds: G.actionSeconds,
+    ...G.settings,
+    [key]: value,
+  };
+}
+
 export const Doudizhu = {
   name: 'doudizhu',
   minPlayers: 3,
   maxPlayers: 3,
   disableUndo: true,
-  setup({ ctx }, options) {
+  setup({ ctx }, options = {}) {
     const laizi = options?.laizi === true;
+    const seconds = STEP_SECONDS.includes(options?.seconds)
+      ? options.seconds
+      : 60;
+    const seriesTarget = SERIES_TARGETS.includes(options?.seriesTarget)
+      ? options.seriesTarget
+      : 1;
     return {
       options: {
         laizi,
@@ -262,7 +290,9 @@ export const Doudizhu = {
       wildRank: null,
       started: false,
       ready: Array.from({ length: ctx.numPlayers }, () => false),
-      actionSeconds: 60,
+      actionSeconds: seconds,
+      settings: { seriesTarget, seconds },
+      series: createSeriesState(ctx.numPlayers, seriesTarget),
       stage: 'bid',
       kitty: [],
       kittyBonus: null,
@@ -302,17 +332,23 @@ export const Doudizhu = {
           client: false,
           noLimit: true,
           ignoreStaleStateID: true,
-          move({ G, playerID }, sec) {
-            if (String(playerID) !== '0' || G.started) return INVALID_MOVE;
-            if (![0, 30, 60, 90].includes(sec)) return INVALID_MOVE;
-            G.actionSeconds = sec;
+          move(state, sec) {
+            return configureTable(state, 'seconds', sec);
           },
+        },
+        configureTable: {
+          client: false,
+          ignoreStaleStateID: true,
+          move: configureTable,
         },
         startGame: {
           client: false,
           move({ G, playerID, random, events }) {
             if (String(playerID) !== '0' || !G.ready.every(Boolean))
               return INVALID_MOVE;
+            G.settings ??= { seriesTarget: 1, seconds: G.actionSeconds ?? 60 };
+            G.actionSeconds = G.settings.seconds;
+            G.series = createSeriesState(3, G.settings.seriesTarget);
             dealRound(G, random);
             G.started = true;
             events.endPhase();
@@ -408,6 +444,19 @@ export const Doudizhu = {
                 p.score += roundPoints(G, p.id);
               }
               G.lastAction = `${landlordWon ? '地主获胜' : '农民获胜'}${isSpring ? ' · 🌸 春天 ×2' : ''}`;
+              G.handResult = {
+                winners: G.winners,
+                reason: `${landlordWon ? '地主胜出' : '农民胜出'}${isSpring ? '（🌸春天 ×2）' : ''}`,
+              };
+              G.actionClocks = {
+                key: 'between',
+                label: null,
+                deadlines: {},
+                marked: [],
+              };
+              recordSeriesRound(G, G.handResult, G.players);
+              if (G.series.finished) finishSeries(G);
+              else events.setPhase('between');
               return;
             }
             events.endTurn();
@@ -448,13 +497,40 @@ export const Doudizhu = {
         },
       },
     },
+    between: {
+      turn: { activePlayers: ActivePlayers.ALL },
+      moves: {
+        nextHand: {
+          client: false,
+          move({ G, playerID, random, events, ctx }) {
+            if (String(playerID) !== '0' || !G.handResult || G.series.finished)
+              return INVALID_MOVE;
+            const fresh = Doudizhu.setup({ ctx }, G.options);
+            Object.assign(fresh, {
+              settings: G.settings,
+              series: { ...G.series, round: G.series.round + 1 },
+              ready: G.ready,
+              started: true,
+              actionSeconds: G.settings?.seconds ?? 60,
+            });
+            if (G.bots) fresh.bots = G.bots;
+            dealRound(fresh, random);
+            events.setPhase('play');
+            return fresh;
+          },
+        },
+        finishSeries: {
+          client: false,
+          move({ G, playerID }) {
+            if (String(playerID) !== '0' || !G.handResult) return INVALID_MOVE;
+            finishSeries(G);
+          },
+        },
+      },
+    },
   },
   endIf({ G }) {
-    if (!G.winners) return;
-    return {
-      winners: G.winners,
-      reason: `${G.winners.includes(G.landlord) ? '地主胜出' : '农民胜出'}${G.spring ? '（🌸春天 ×2）' : ''}`,
-    };
+    return G.finalResult;
   },
   playerView({ G, playerID }) {
     const id = String(playerID);

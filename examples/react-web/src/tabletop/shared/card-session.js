@@ -2,7 +2,8 @@ import { ActivePlayers, INVALID_MOVE } from 'boardgame.io/core';
 import {
   createSeriesState,
   recordSeriesRound,
-  seriesRanking,
+  finishSeries,
+  STEP_SECONDS,
   SERIES_TARGETS,
 } from './card-series';
 import { chooseStrategy } from './card-strategy';
@@ -22,7 +23,7 @@ const options = {
   paodekuai: ['炸弹每家付分', 'bomb', [5, 0, 10]],
   colorcards: ['起手张数', 'initial', [7, 5, 9]],
 };
-export const settingsFor = (game) => [
+export const seriesSettings = [
   [
     '对局局数',
     'seriesTarget',
@@ -32,34 +33,28 @@ export const settingsFor = (game) => [
   [
     '每步时限',
     'seconds',
-    [60, 15, 30, 90, 0],
+    STEP_SECONDS,
     ['60 秒', '15 秒', '30 秒', '90 秒', '不限'],
   ],
-  [
-    'AI 难度',
-    'difficulty',
-    ['normal', 'easy', 'hard'],
-    ['普通', '简单', '困难'],
-  ],
-  options[game],
 ];
+
+export const settingsFor = (game) => {
+  // 斗地主的附加玩法单独配置。
+  if (game === 'doudizhu') return seriesSettings;
+  return [
+    ...seriesSettings,
+    [
+      'AI 难度',
+      'difficulty',
+      ['normal', 'easy', 'hard'],
+      ['普通', '简单', '困难'],
+    ],
+    options[game],
+  ];
+};
 const initial = (game) =>
   Object.fromEntries(settingsFor(game).map(([, k, values]) => [k, values[0]]));
 const old = (game, G) => game === 'niuniu' && !G.bankerV2;
-function finish(G) {
-  G.series.finished = true;
-  const sorted = seriesRanking(G.series);
-  const best = sorted[0];
-  G.finalResult =
-    G.series.round === 1
-      ? G.handResult
-      : {
-          winners: sorted
-            .filter((p) => p.score === best.score && p.wins === best.wins)
-            .map((p) => p.id),
-          reason: '总冠军 · ' + best.score + ' 分 · ' + best.wins + ' 胜',
-        };
-}
 function resetClock(G) {
   G.cardDeadline = G.settings?.seconds
     ? Date.now() + G.settings.seconds * 1000
@@ -98,13 +93,17 @@ export function withCardSession(engine) {
         if (result) {
           G.handResult = result;
           G.cardDeadline = null;
-          recordSeriesRound(
-            G,
-            result,
-            G.players ??
-              G.hands.map((_, i) => ({ score: i === G.winner ? G.points : 0 })),
-          );
-          if (G.series.finished) finish(G);
+          const roundPlayers =
+            game === 'paodekuai' && G.roundResults?.at(-1)?.delta
+              ? G.players.map((player, index) => ({
+                  score: G.roundResults.at(-1).delta[index] ?? 0,
+                }))
+              : (G.players ??
+                G.hands.map((_, i) => ({
+                  score: i === G.winner ? G.points : 0,
+                })));
+          recordSeriesRound(G, result, roundPlayers);
+          if (G.series.finished) finishSeries(G);
           else events.setPhase('between');
         } else if (!G.bankerV2 || previous !== G.stage) resetClock(G);
         return value;
@@ -113,8 +112,17 @@ export function withCardSession(engine) {
   }
   const Game = {
     ...base,
-    setup(state) {
-      return { ...base.setup(state), settings: initial(game) };
+    setup(state, setupData = {}) {
+      const settings = initial(game);
+      if (game === 'paodekuai') {
+        for (const [, key, values] of settingsFor(game)) {
+          if (values.includes(setupData?.[key])) settings[key] = setupData[key];
+        }
+      }
+      return {
+        ...base.setup(state, game === 'paodekuai' ? setupData : undefined),
+        settings,
+      };
     },
     phases: {
       lobby: {
@@ -172,7 +180,7 @@ export function withCardSession(engine) {
             client: false,
             move({ G, playerID }) {
               if (playerID !== '0' || !G.handResult) return INVALID_MOVE;
-              finish(G);
+              finishSeries(G);
             },
           },
         },

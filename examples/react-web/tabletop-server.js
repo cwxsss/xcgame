@@ -203,7 +203,7 @@ function botMove(gameName, state, checkOnly = false) {
   const botPlayers = [
     ...new Set([...(G.bots ?? []), ...(G.autoPlayPlayers ?? [])]),
   ];
-  if (!botPlayers.length || state.ctx.gameover) return null;
+  if (!botPlayers.length || state.ctx.gameover || G.handResult) return null;
   const botState = G.autoPlayPlayers?.length
     ? { ...state, G: { ...G, bots: botPlayers } }
     : state;
@@ -506,7 +506,15 @@ async function rematch(ctx, matchID) {
       game,
       numPlayers: state.ctx.numPlayers,
       unlisted: true,
-      ...(game.name === 'doudizhu' ? { setupData: state.G.options } : {}),
+      ...(['doudizhu', 'paodekuai'].includes(game.name)
+        ? {
+            setupData: {
+              seconds: state.G.actionSeconds,
+              ...state.G.options,
+              ...state.G.settings,
+            },
+          }
+        : {}),
     });
     for (const [id, seat] of Object.entries(metadata.players)) {
       if (seat.credentials) {

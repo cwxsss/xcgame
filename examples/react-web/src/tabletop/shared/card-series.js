@@ -7,6 +7,7 @@
  */
 
 export const SERIES_TARGETS = [1, 5, 10, 0];
+export const STEP_SECONDS = [60, 15, 30, 90, 0];
 
 export function normalizeSeriesTarget(value) {
   const target = Number(value);
@@ -100,4 +101,20 @@ export function seriesRanking(series, names = []) {
     }))
     .sort((a, b) => b.score - a.score || b.wins - a.wins || +a.id - +b.id)
     .map((item, index) => ({ ...item, rank: index + 1 }));
+}
+
+export function finishSeries(G) {
+  G.series.finished = true;
+  if (G.series.round === 1 && G.series.target === 1) {
+    G.finalResult = G.handResult;
+    return;
+  }
+  const sorted = seriesRanking(G.series);
+  const best = sorted[0];
+  G.finalResult = {
+    winners: sorted
+      .filter((p) => p.score === best.score && p.wins === best.wins)
+      .map((p) => p.id),
+    reason: '总冠军 · ' + best.score + ' 分 · ' + best.wins + ' 胜',
+  };
 }

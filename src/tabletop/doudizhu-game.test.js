@@ -1,10 +1,12 @@
 import { InitializeGame, CreateGameReducer } from 'boardgame.io/internal';
+import { INVALID_MOVE } from 'boardgame.io/core';
 import { makeMove } from '../core/action-creators';
 import { Doudizhu } from '../../examples/react-web/src/tabletop/games/doudizhu/doudizhu';
 import {
   chooseDdzDouble,
   chooseDoudizhuMove,
 } from '../../examples/react-web/src/tabletop/games/doudizhu/bot';
+import { seriesRanking } from '../../examples/react-web/src/tabletop/shared/card-series';
 
 const reducer = CreateGameReducer({ game: Doudizhu });
 function move(state, { name, playerID, args = [] }) {
@@ -304,4 +306,100 @@ test('旧房间保留的难度和历史记录不影响规则 AI，连续过牌�
   expect(state.G.lastPlay).toBeNull();
   expect(state.ctx.currentPlayer).toBe('1');
   expect(chooseDoudizhuMove(state.G, '1').name).toBe('playCards');
+});
+
+test('局数和每步限时可配置，非房主不能修改，空 setupData 使用默认值', () => {
+  expect(Doudizhu.setup({ ctx: { numPlayers: 3 } }, null).settings).toEqual({
+    seriesTarget: 1,
+    seconds: 60,
+  });
+  const state = start({ seriesTarget: 5, seconds: 15 });
+  expect(state.G.settings).toEqual({ seriesTarget: 5, seconds: 15 });
+  expect(state.G.series).toMatchObject({ target: 5, round: 1 });
+  expect(state.G.actionSeconds).toBe(15);
+  expect(
+    Doudizhu.phases.lobby.moves.configureTable.move(
+      { playerID: '1', G: state.G },
+      'seriesTarget',
+      10,
+    ),
+  ).toBe(INVALID_MOVE);
+});
+
+test('结算暂停 AI 和倒计时，房主开启下一局时清理旧状态', () => {
+  let state = start({ seriesTarget: 5, seconds: 15 });
+  state = {
+    ...state,
+    G: {
+      ...state.G,
+      started: true,
+      stage: 'play',
+      landlord: '0',
+      winners: null,
+      handResult: undefined,
+      finalResult: undefined,
+      autoPlayPlayers: ['1'],
+      actionClocks: {
+        key: 'play',
+        label: '回合操作',
+        deadlines: { 0: Date.now() + 15_000 },
+        marked: [],
+      },
+      players: [
+        {
+          ...state.G.players[0],
+          hand: [{ id: 1, rank: 3, label: '3', suit: '♠', red: false }],
+        },
+        { ...state.G.players[1], hand: [] },
+        { ...state.G.players[2], hand: [] },
+      ],
+      series: { ...state.G.series, target: 5, round: 1 },
+    },
+    ctx: { ...state.ctx, phase: 'play', currentPlayer: '0' },
+  };
+  state = move(state, { name: 'playCards', playerID: '0', args: [[1]] });
+  expect(state.ctx.phase).toBe('between');
+  expect(state.G.handResult).toBeTruthy();
+  expect(state.G.actionClocks.deadlines).toEqual({});
+  expect(state.G.series.history).toHaveLength(1);
+
+  const denied = reducer(state, makeMove('nextHand', [], '1'));
+  expect(denied.G).toEqual(state.G);
+  expect(denied.ctx).toEqual(state.ctx);
+
+  state = move(state, { name: 'nextHand', playerID: '0' });
+  expect(state.ctx.phase).toBe('play');
+  expect(state.G.series.round).toBe(2);
+  expect(state.G.handResult).toBeUndefined();
+  expect(state.G.finalResult).toBeUndefined();
+  expect(state.G.autoPlayPlayers).toBeUndefined();
+  expect(state.G.actionSeconds).toBe(15);
+});
+
+test('第一局后提前结束按 seriesRanking 生成最终排名', () => {
+  const state = start({ seriesTarget: 5 });
+  const series = {
+    ...state.G.series,
+    target: 5,
+    round: 1,
+    totals: [4, 9, 9],
+    wins: [1, 2, 1],
+    history: [{ round: 1, winners: ['0'], scores: [4, 9, 9] }],
+  };
+  const G = {
+    ...state.G,
+    handResult: { winners: ['0'], reason: '地主胜出' },
+    series,
+  };
+  Doudizhu.phases.between.moves.finishSeries.move({ G, playerID: '0' });
+  const ranked = seriesRanking(series);
+  expect(G.finalResult.winners).toEqual(
+    ranked
+      .filter(
+        (player) =>
+          player.score === ranked[0].score && player.wins === ranked[0].wins,
+      )
+      .map((player) => player.id),
+  );
+  expect(G.finalResult.winners).toEqual(['1']);
 });
