@@ -3,6 +3,7 @@ import { useMoveFeedback } from './shared/MoveFeedback';
 import { useRoomSize } from './shared/useRoomSize';
 import { RoomMenu } from './shared/RoomMenu';
 import { FullscreenButton } from './shared/FullscreenButton';
+import { MatchOptions } from './shared/CardTools';
 import { Client } from 'boardgame.io/react';
 import { SocketIO } from 'boardgame.io/multiplayer';
 import { Splendor } from './games/splendor/splendor';
@@ -430,6 +431,8 @@ function Home() {
     laizi: false,
     noShuffle: false,
   });
+  const [matchOptions, setMatchOptions] = useState({ seriesTarget: 1, seconds: 60 });
+  const hasMatchOptions = game === 'doudizhu' || game === 'paodekuai';
   const [compactHall, setCompactHall] = useState(() => window.matchMedia('(max-width: 920px)').matches);
   useEffect(() => {
     const media = window.matchMedia('(max-width: 920px)');
@@ -506,7 +509,9 @@ function Home() {
       const { matchID } = await request(`/games/${game}/create`, {
         numPlayers: count,
         unlisted: true,
-        ...(game === 'doudizhu' ? { setupData: ddzOptions } : {}),
+        ...(hasMatchOptions ? {
+          setupData: game === 'doudizhu' ? { ...ddzOptions, ...matchOptions } : matchOptions,
+        } : {}),
       });
       const room = { game, matchID };
       try {
@@ -735,6 +740,17 @@ function Home() {
                           ))}
                         </select>
                       </label>
+                      {hasMatchOptions && (
+                        <div className="tt-match-options">
+                          <MatchOptions
+                            settings={matchOptions}
+                            disabled={busy}
+                            onChange={(key, value) =>
+                              setMatchOptions((prev) => ({ ...prev, [key]: value }))
+                            }
+                          />
+                        </div>
+                      )}
                       {game === 'doudizhu' && (
                         <DoudizhuOptions
                           options={ddzOptions}

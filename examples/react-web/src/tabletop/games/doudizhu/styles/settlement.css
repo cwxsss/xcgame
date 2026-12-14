@@ -71,6 +71,29 @@
 .ddz-settlement th:last-child {
   width: 16%;
 }
+.ddz-settlement .is-series tr > :nth-last-child(4) {
+  width: 15%;
+  font-weight: 800;
+}
+.ddz-settlement .is-series tr > :nth-last-child(3) {
+  width: 8%;
+}
+.ddz-settlement .is-series :is(th, td) {
+  padding-inline: 2px;
+  overflow-wrap: anywhere;
+}
+.ddz-settlement .is-series th div > b {
+  color: #ffdc88;
+}
+.ddz-settlement .is-series th em {
+  flex: none;
+}
+.ddz-settlement .is-series .ddz-settlement-hand {
+  gap: 2px;
+}
+.ddz-settlement .is-series .ddz-settlement-hand > span {
+  min-width: 2em;
+}
 .ddz-settlement-hand {
   display: flex;
   align-items: center;

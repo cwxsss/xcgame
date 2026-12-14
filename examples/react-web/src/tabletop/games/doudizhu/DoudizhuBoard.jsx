@@ -33,6 +33,7 @@ import {
 import { PlayEffect } from './PlayEffect';
 import { usePlayFeedback } from './usePlayFeedback';
 import Settlement from './Settlement';
+import { CardSettings } from '../../shared/CardTools';
 import { FullscreenButton } from '../../shared/FullscreenButton';
 import { CardArt, CardArtFilters } from './CardArt';
 
@@ -52,6 +53,41 @@ function playLabel(pattern) {
   const name = bombLabels[pattern.bombKind] ?? DDZ_TYPE_LABEL[pattern.type];
   const ranks = pattern.wildAs?.map((rank) => rankLabels.get(rank));
   return ranks?.length ? `${name} · 癞子作 ${ranks.join('、')}` : name;
+}
+
+function LandlordBanner() {
+  return (
+    <svg className="ddz-landlord-banner" viewBox="0 0 64 136" aria-hidden="true">
+      <defs>
+        <linearGradient id="ddz-banner-gold" x2="0" y2="1">
+          <stop stopColor="#fff9b5" />
+          <stop offset=".48" stopColor="#ffb327" />
+          <stop offset="1" stopColor="#ffea83" />
+        </linearGradient>
+        <linearGradient id="ddz-banner-red" x2="0" y2="1">
+          <stop stopColor="#fa4622" />
+          <stop offset=".52" stopColor="#c9160a" />
+          <stop offset="1" stopColor="#840800" />
+        </linearGradient>
+      </defs>
+      <path d="M3 36 32 25 61 36V116L32 133 3 116Z" fill="url(#ddz-banner-red)"
+        stroke="url(#ddz-banner-gold)" strokeWidth="4" strokeLinejoin="round" />
+      <path d="M9 42V112L32 125 55 112V42" fill="none" stroke="#ffbe57" strokeWidth="1.5" />
+      <path d="M11 36 5 12 21 22 32 5 43 22 59 12 53 36Z" fill="url(#ddz-banner-gold)"
+        stroke="#98430a" strokeWidth="2" strokeLinejoin="round" />
+      <path d="M12 36H52" stroke="#fff8bb" strokeWidth="4" strokeLinecap="round" />
+      <path d="M32 18 38 25 32 32 26 25Z" fill="#cf1709" />
+      <g fill="#fff5ad">
+        <circle cx="5" cy="12" r="4" />
+        <circle cx="32" cy="5" r="4" />
+        <circle cx="59" cy="12" r="4" />
+      </g>
+      <text fill="#fff8bf" textAnchor="middle" fontWeight="900" fontSize="38">
+        <tspan x="32" y="73">地</tspan>
+        <tspan x="32" y="111">主</tspan>
+      </text>
+    </svg>
+  );
 }
 
 export function DoudizhuOptions({ options, setOptions }) {
@@ -188,8 +224,6 @@ function KittyCards({ theme, G, compact, children }) {
 export function DoudizhuBoard({
   G,
   rules,
-  lobbySettings,
-  onFinishSeries,
   ctx,
   moves,
   playerID,
@@ -233,7 +267,7 @@ export function DoudizhuBoard({
     setSelectedIds(new Set());
     hintIdxRef.current = 0;
     dragRef.current = null;
-  }, [ctx.turn, G.stage, G.started, G.wildRank]);
+  }, [ctx.turn, G.stage, G.started, G.wildRank, G.series?.round]);
 
   useEffect(() => {
     const endDrag = () => {
@@ -331,7 +365,11 @@ export function DoudizhuBoard({
     }
   }, [G.started, soundOn, isMyTurn, mySec]);
 
-  const mode = G.isPaodekuai ? `跑得快 · 第 ${G.series?.round ?? 1} 局` : modeLabel(G.options, G.wildRank);
+  const mode = G.isPaodekuai ? '跑得快' : modeLabel(G.options, G.wildRank);
+  const series = G.series;
+  const between = G.handResult && !G.finalResult;
+  const host = myId === '0';
+  const score = (p) => series?.totals[p.id] ?? p.score;
   const bonus = G.kittyBonus;
   const bonusText = bonus && `底牌${bonus.label} ×${bonus.factor}`;
   const activePrevPlay = G.lastPlayer === myId ? null : G.lastPlay;
@@ -373,7 +411,6 @@ export function DoudizhuBoard({
   );
 
   if (!G.started) {
-    const curStep = G.actionSeconds ?? 60;
     return (
       <SharedGameLobby
         title={G.isPaodekuai ? "跑得快" : "斗地主"}
@@ -394,29 +431,10 @@ export function DoudizhuBoard({
           {themePicker}
           {musicPicker}
         </div>
-        {lobbySettings ?? <div className="xq-lobby-time-box">
-          <div className="xq-lobby-time-row">
-            <span>回合限时</span>
-            <div className="xq-time-pills">
-              {[
-                { val: 30, label: '30秒' },
-                { val: 60, label: '60秒' },
-                { val: 90, label: '90秒' },
-                { val: 0, label: '不限' },
-              ].map((opt) => (
-                <button
-                  key={opt.val}
-                  type="button"
-                  className={curStep === opt.val ? 'is-active' : ''}
-                  disabled={myId !== '0' || !isConnected}
-                  onClick={() => moves.setStepSeconds?.(opt.val)}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>}
+        <CardSettings
+          game={G.isPaodekuai ? 'paodekuai' : 'doudizhu'}
+          {...{ G, moves, playerID, isConnected }}
+        />
       </SharedGameLobby>
     );
   }
@@ -568,6 +586,7 @@ export function DoudizhuBoard({
 
     return (
       <div className={`ddz-side-seat is-${side}${isTurn ? ' is-turn' : ''}`}>
+        {isLandlord && !G.isPaodekuai && <LandlordBanner />}
         <button
           type="button"
           className={`ddz-avatar-card${isLandlord ? ' is-landlord' : ''}${isVoiceSpeaker(voiceSpeakers, player.id) ? ' is-voice-speaking' : ''}`}
@@ -578,11 +597,10 @@ export function DoudizhuBoard({
           onClick={() => togglePopup(player.id)}
         >
           <span className="ddz-avatar-top">
-            {G.landlord ? (
-              <span
-                className={`ddz-role-flag ${isLandlord ? 'is-dizhu' : 'is-farmer'}`}
-                aria-label={isLandlord ? '地主' : '农民'}
-              />
+            {G.landlord != null ? (
+              <span className={`ddz-role-flag ${isLandlord ? 'is-dizhu' : 'is-farmer'}`}>
+                {isLandlord ? '地主' : '农民'}
+              </span>
             ) : (
               <span className="ddz-role-flag" aria-hidden="true">👤</span>
             )}
@@ -590,7 +608,7 @@ export function DoudizhuBoard({
             {canInteract && <span className="ddz-interact-mark">互动</span>}
           </span>
           <span className="ddz-avatar-stats">
-            <span>积分 {player.score}</span>
+            <span>积分 {score(player)}</span>
             {player.doubleChoice > 1 && (
               <em className="ddz-double-tag">×{player.doubleChoice}</em>
             )}
@@ -640,6 +658,11 @@ export function DoudizhuBoard({
           {mode && (
             <span className="mg-pill ddz-mode-label">
               {mode}
+            </span>
+          )}
+          {series && (series.target !== 1 || G.isPaodekuai) && (
+            <span className="ddz-round-count">
+              {series.round}{series.target ? `/${series.target}` : ''} 局
             </span>
           )}
           <span className="mg-pill is-gold">
@@ -699,9 +722,11 @@ export function DoudizhuBoard({
           myId={myId}
           displayName={displayName}
           renderRemainingHand={renderRemainingHand}
-          onRematch={onRematch ?? (myId === '0' ? moves.restartMatch : null)}
-          onFinishSeries={onFinishSeries}
-          busy={rematchBusy}
+          onRematch={between ? (host ? moves.nextHand : null) : onRematch}
+          onFinishSeries={between && host ? () => {
+            if (window.confirm('结束本场并按累计积分排名？')) moves.finishSeries();
+          } : null}
+          busy={rematchBusy || !isConnected}
           error={rematchError}
         />
       )}
@@ -779,12 +804,12 @@ export function DoudizhuBoard({
       <section className="ddz-hand-area" aria-label="我的手牌">
         <div className="ddz-my-bar">
           <span>
-            {G.isPaodekuai ? "跑得快" : G.landlord === myId
-              ? '👑 地主'
-              : G.landlord
-                ? '🌾 农民'
-                : '等待叫地主'}{' '}
-            · <b>{displayName(myId)}</b> · 积分 {me.score}
+            {G.isPaodekuai ? '跑得快' : G.landlord == null ? '等待叫地主' : (
+              <span className={`ddz-role-flag ${G.landlord === myId ? 'is-dizhu' : 'is-farmer'}`}>
+                {G.landlord === myId ? '地主' : '农民'}
+              </span>
+            )}{' '}
+            · <b>{displayName(myId)}</b> · 积分 {score(me)}
             {me.doubleChoice > 1 ? ` · ×${me.doubleChoice}` : ''}
           </span>
           <span>余 {me.hand.length} 张</span>
