@@ -29,6 +29,17 @@ const games = [
 ];
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+async function checkFullscreen(page) {
+  const enter = page.getByRole('button', { name: '进入全屏' });
+  await enter.click({ timeout: 5000 });
+  await page.waitForFunction(
+    () => document.fullscreenElement === document.documentElement,
+  );
+  await page.getByRole('button', { name: '退出全屏' }).click();
+  await enter.waitFor();
+  assert.ok(await page.evaluate(() => !document.fullscreenElement));
+}
+
 async function checkDoudizhuLandscape(page) {
   page.setDefaultTimeout(10_000);
   const tap = (name) => page.getByRole('button', { name }).tap();
@@ -188,6 +199,9 @@ async function checkDoudizhuLandscape(page) {
   const scene = page.locator('.ddz-scenery.is-lobby img');
   assert.match(await scene.getAttribute('src'), /forest\/scene\.png$/);
   await chooseTheme('dragon');
+  await tap('牌桌装扮');
+  await tap('动物头像');
+  await tap('关闭装扮');
   await page.reload();
   await page.locator('body.tt-force-landscape .mg-lobby').waitFor();
   assert.match(await scene.getAttribute('src'), /dragon\/scene\.png$/);
@@ -285,6 +299,12 @@ async function checkDoudizhuLandscape(page) {
   await tap('关闭菜单');
   if (wild) assert.ok((await cards.and(page.locator('.is-wild')).count()) > 0);
   await checkTheme('forest', 17);
+  assert.equal(await page.locator('.ddz-portrait .ddz-animal').count(), 3);
+  assert.equal(await cards.locator('svg.ddz-corner').count(), 17);
+  await tap('牌桌装扮');
+  await tap('人物立绘');
+  await tap('关闭装扮');
+  assert.equal(await page.locator('.ddz-portrait .ddz-animal').count(), 0);
   await checkTable();
   await page.locator('.ddz-avatar-card').first().tap();
   await page.getByRole('region', { name: '牌桌互动' }).waitFor();
@@ -362,6 +382,14 @@ async function checkDoudizhuLandscape(page) {
   await checkPositions();
   await tap('抢地主');
   await page.getByRole('button', { name: '不加倍', exact: true }).waitFor();
+  assert.equal(
+    await page.locator('.ddz-my-bar .is-dizhu').textContent(),
+    '地主',
+  );
+  assert.deepEqual(
+    await page.locator('.ddz-avatar-card .is-farmer').allTextContents(),
+    ['农民', '农民'],
+  );
   assert.deepEqual(await decisionOrder(), [
     '加倍×2',
     '超级加倍×4',
@@ -641,6 +669,14 @@ async function main() {
         const hall = await context.newPage();
         await hall.goto(base + '/#/room/avalon/legacy');
         await hall.getByText(/旧版阿瓦隆房间已停用/).waitFor();
+        await checkFullscreen(hall);
+        await hall.evaluate(() =>
+          Object.defineProperty(document, 'fullscreenEnabled', {
+            value: false,
+          }),
+        );
+        await hall.getByRole('button', { name: '进入全屏' }).click();
+        await hall.getByText(/添加到主屏幕/).waitFor();
         assert.equal(await hall.locator('.tt-game--avalon').count(), 0);
         await hall.route('**/access', async (route) => {
           const response = await route.fetch();
@@ -730,6 +766,11 @@ async function main() {
           html.slice(0, 1500),
         );
         throw error;
+      }
+      await checkFullscreen(page);
+      if (['paodekuai', 'doudizhu'].includes(game)) {
+        assert.equal(await page.getByLabel('对局局数').inputValue(), '1');
+        assert.equal(await page.getByLabel('每步时限').inputValue(), '60');
       }
       await page.getByLabel('打开房间功能菜单').click();
       const drawer = page.getByRole('dialog', { name: '房间功能菜单' });
