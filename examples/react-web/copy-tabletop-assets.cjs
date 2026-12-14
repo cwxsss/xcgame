@@ -6,6 +6,9 @@ const path = require('node:path');
 function copyTabletopAssets(outputDirectory) {
   const tabletop = path.join(__dirname, 'src', 'tabletop');
   const assets = [
+    ['manifest.json', 'manifest.json'],
+    ['icon-192.png', 'icon-192.png'],
+    ['icon-512.png', 'icon-512.png'],
     ['games/splendor/assets/audio', 'audio/common'],
     ['shared/assets/audio/poker', 'audio/poker'],
     ['games/doudizhu/assets/audio', 'audio/poker'],

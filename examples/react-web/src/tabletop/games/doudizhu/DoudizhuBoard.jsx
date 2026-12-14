@@ -33,6 +33,7 @@ import {
 import { PlayEffect } from './PlayEffect';
 import { usePlayFeedback } from './usePlayFeedback';
 import Settlement from './Settlement';
+import { FullscreenButton } from '../../shared/FullscreenButton';
 import { CardArt, CardArtFilters } from './CardArt';
 
 const rankLabels = new Map(DDZ_COUNTER_RANKS.map(({ rank, label }) => [rank, label]));
@@ -686,6 +687,7 @@ export function DoudizhuBoard({
           >
             {soundOn ? '🔊' : '🔇'}
           </button>
+          <FullscreenButton />
         </div>
       </div>
 

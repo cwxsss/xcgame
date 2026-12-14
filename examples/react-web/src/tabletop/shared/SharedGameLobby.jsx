@@ -1,3 +1,4 @@
+import { FullscreenButton } from './FullscreenButton';
 import React, { useState } from 'react';
 
 export function buildLobbyMoves() {
@@ -62,6 +63,7 @@ export function SharedGameLobby({
           {isConnected ? '在线' : '重连中'}
         </span>
         <span className="mg-status-text">等待全员准备</span>
+        <FullscreenButton />
       </div>
 
       <section className="mg-lobby-card">

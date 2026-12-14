@@ -2,6 +2,7 @@ import React, { useContext, useEffect, useState } from 'react';
 import { useMoveFeedback } from './shared/MoveFeedback';
 import { useRoomSize } from './shared/useRoomSize';
 import { RoomMenu } from './shared/RoomMenu';
+import { FullscreenButton } from './shared/FullscreenButton';
 import { Client } from 'boardgame.io/react';
 import { SocketIO } from 'boardgame.io/multiplayer';
 import { Splendor } from './games/splendor/splendor';
@@ -37,6 +38,7 @@ import './shared/card-room.css';
 import './shared/styles/stable-games.css';
 import './shared/styles/room-screen.css';
 import './shared/styles/mobile-tables.css';
+import './shared/styles/fullscreen.css';
 
 const landscapeGames = new Set([
   'doudizhu', 'guandan', 'holdem', 'paigow', 'niuniu', 'paodekuai',
@@ -1254,6 +1256,9 @@ function Room({ room, roomCodeButton }) {
           onClick={() => setShowRoomMenu(true)} aria-expanded={showRoomMenu}
           aria-label="打开房间功能菜单" title="房间功能菜单">☰</button>
       )}
+      {seat && info && seatVerified && !waiting &&
+        !Object.hasOwn(cardRooms, room.game) && !['doudizhu', 'guandan', 'love-letter'].includes(room.game) &&
+        <FullscreenButton />}
       {showRoomMenu && seat && (
         <RoomMenu gameKey={room.game} title={game.title} roomCode={roomCodeButton} waiting={waiting}
           orientation={fixedLandscape ? null : orientation} close={closeMenu}
@@ -1709,7 +1714,9 @@ export function TabletopApp() {
           )}
         </div>
 
-        <div className="tt-header-right" id="tt-header-right-slot" />
+        <div className="tt-header-right" id="tt-header-right-slot">
+          <FullscreenButton showLabel />
+        </div>
       </header>
       <main className="tt-main">
         {room ? (
