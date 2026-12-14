@@ -1,22 +1,25 @@
 import React, { useState } from 'react';
-import { settingsFor } from './card-session';
+import { seriesSettings, settingsFor } from './card-session';
 import { seriesRanking } from './card-series';
 import { countPlayed, estimateEquity } from './card-strategy';
 import { DealProof } from './DealProof';
 
-export function CardSettings({ game, G, isConnected, playerID, moves }) {
+export function MatchOptions({
+  options = seriesSettings,
+  settings,
+  disabled,
+  onChange,
+}) {
   return (
-    <div className="cr-config">
-      {settingsFor(game).map(([label, key, values, text]) => (
+    <>
+      {options.map(([label, key, values, text]) => (
         <label key={key}>
           {label}
           <select
             aria-label={label}
-            disabled={!isConnected || playerID !== '0'}
-            value={G.settings?.[key] ?? values[0]}
-            onChange={(e) =>
-              moves.configureTable(key, values[e.target.selectedIndex])
-            }
+            disabled={disabled}
+            value={settings?.[key] ?? values[0]}
+            onChange={(e) => onChange(key, values[e.target.selectedIndex])}
           >
             {values.map((v, i) => (
               <option key={v} value={v}>
@@ -26,8 +29,22 @@ export function CardSettings({ game, G, isConnected, playerID, moves }) {
           </select>
         </label>
       ))}
+    </>
+  );
+}
+
+export function CardSettings({ game, G, isConnected, playerID, moves }) {
+  return (
+    <div className="cr-config">
+      <MatchOptions
+        options={settingsFor(game)}
+        settings={G.settings}
+        disabled={!isConnected || playerID !== '0'}
+        onChange={moves.configureTable}
+      />
       <small>
-        单局累计超时 4 次后由 AI 托管，可随时取消。不限局数时，房主可在局间结算。
+        单局累计超时 4 次后由 AI
+        托管，可随时取消。不限局数时，房主可在局间结算。
       </small>
     </div>
   );

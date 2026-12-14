@@ -1,3 +1,4 @@
+import { FullscreenButton } from '../../shared/FullscreenButton';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   SharedGameLobby,
@@ -667,6 +668,7 @@ export function GuandanBoard({
           >
             {soundOn ? '🔊' : '🔇'}
           </button>
+          <FullscreenButton />
         </div>
       </div>
 

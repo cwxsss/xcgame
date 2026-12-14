@@ -1,20 +1,35 @@
-/* ==========================================================================
-   固定四款游戏操作槽位高度防止牌桌忽高忽低，并用 CSS 背景修复图标裂图
-   ========================================================================== */
 .ddz-role-flag {
-  display: inline-block;
-  width: 22px;
-  height: 22px;
-  flex: 0 0 22px;
-  background-position: center;
-  background-size: contain;
-  background-repeat: no-repeat;
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  flex: none;
+  height: clamp(20px, 3cqh, 30px);
+  min-width: 2.7em;
+  vertical-align: middle;
+  font-size: clamp(12px, 1.25cqw, 19px);
+  font-weight: 900;
+  line-height: 1;
+  border-radius: 5px;
+  white-space: nowrap;
 }
 
 .ddz-role-flag.is-dizhu {
-  background-image: url('../assets/niuma/ddz_flag_dizhu.png');
+  color: #fff7bd;
+  background: linear-gradient(#e33919, #a50c05);
+  border: 1px solid #ffdc6c;
+  box-shadow:
+    inset 0 1px #ffbc6999,
+    0 1px 5px #60090080;
+  text-shadow: 0 1px 1px #7a1205;
 }
 
 .ddz-role-flag.is-farmer {
-  background-image: url('../assets/niuma/ddz_flag_farmer.png');
+  color: #ccf5eb;
+  background: #164942;
+  border: 1px solid #54ab95;
+}
+
+.ddz-arena .ddz-avatar-card.is-landlord {
+  background: linear-gradient(105deg, #681e16f5, #281a2cf2);
+  border-color: #ffc55e;
 }

@@ -12,6 +12,7 @@
       }}</LocaleLink>
     </nav>
     <div class="header-right-container d-flex align-center">
+      <FullscreenButton />
       <button
         v-if="$store.state.profile"
         type="button"
@@ -84,6 +85,7 @@ import Version from '@/components/feedback/Version.vue';
 import SpoilerEye from '@/components/feedback/SpoilerEye.vue';
 import Avatar from '@/components/user/Avatar.vue';
 import AvatarModal from '@/components/user/AvatarModal.vue';
+import FullscreenButton from '@/components/feedback/FullscreenButton.vue';
 import { isHolidays } from '@/helpers/utility';
 import eventBus from '@/helpers/event-bus';
 import { inNavigationSection } from '@/components/header/navigation';
@@ -99,6 +101,7 @@ export default defineComponent({
     SpoilerEye,
     Avatar,
     AvatarModal,
+    FullscreenButton,
   },
   data() {
     return {

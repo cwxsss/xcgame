@@ -28,11 +28,12 @@ export function useRoomSize(active, game) {
       const minimum = document.body.classList.contains('tt-force-portrait')
         ? 0.52
         : 0.6;
-      if (game === 'colorcards') {
-        // 发牌飞入和结算弹层都会暂时扩大 scrollWidth，不能用它们计算桌面比例。
+      if (game === 'colorcards' || board.classList.contains('cr-table')) {
+        // 固定分区的牌桌只测外框。发牌动画、亮牌和结算弹层会改变滚动范围。
+        const boardWidth = game === 'colorcards' ? 360 : board.offsetWidth;
         const scale = Math.max(
           minimum,
-          Math.min(1, width / 360, height / board.offsetHeight),
+          Math.min(1, width / boardWidth, height / board.offsetHeight),
         );
         area.style.setProperty('--room-scale', String(scale));
         return;

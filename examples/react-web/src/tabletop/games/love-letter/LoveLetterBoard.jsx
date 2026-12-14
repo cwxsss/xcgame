@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { FullscreenButton } from '../../shared/FullscreenButton';
 import {
   SharedGameLobby,
   SharedResultBanner,
@@ -175,6 +176,7 @@ export function LoveLetterBoard({
           >
             📜 角色速查
           </button>
+          <FullscreenButton />
         </div>
       </div>
 

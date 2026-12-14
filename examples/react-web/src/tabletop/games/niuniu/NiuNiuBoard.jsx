@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { FullscreenButton } from '../../shared/FullscreenButton';
 import {
   SharedGameLobby,
   SharedResultBanner,
@@ -475,6 +476,7 @@ export function NiuNiuBoard({
           >
             {soundOn ? '🔊' : '🔇'}
           </button>
+          <FullscreenButton />
         </div>
       </div>
 

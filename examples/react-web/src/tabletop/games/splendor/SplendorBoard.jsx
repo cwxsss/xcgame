@@ -1,3 +1,4 @@
+import { FullscreenButton } from '../../shared/FullscreenButton';
 import { VoiceSpeakerBadge } from '../../shared/VoiceSpeakerBadge';
 import React, { useContext, useEffect, useRef, useState } from 'react';
 import { CardMotion } from './CardMotion';
@@ -1420,6 +1421,7 @@ function MobileLobby({
               🎲 随机座位
             </button>
           )}
+        <FullscreenButton />
       </div>
       <section className="splendor-mobile-lobby-card">
         <div className="splendor-mobile-lobby-heading">

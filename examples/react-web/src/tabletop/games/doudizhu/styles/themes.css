@@ -66,6 +66,62 @@
   background: transparent;
 }
 
+.ddz-scenery .ddz-portrait.is-avatar {
+  z-index: 2;
+  width: min(13cqw, 18cqh);
+  height: auto;
+  aspect-ratio: 1;
+  top: 25%;
+  left: 12%;
+  background: none;
+  mask-image: none;
+  transform: translate(-50%, -50%);
+}
+.ddz-scenery .ddz-portrait.is-avatar.is-right {
+  left: 88%;
+}
+.ddz-scenery .ddz-portrait.is-avatar.is-self {
+  width: min(9cqw, 17cqh);
+  top: auto;
+  bottom: calc(var(--ddz-info) + 3cqh);
+  left: 5.8%;
+  transform: translateX(-50%);
+}
+.ddz-animal {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.ddz-portrait-choices {
+  display: grid;
+  grid-template-columns: 2fr 3fr;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.ddz-theme-panel .ddz-portrait-choices button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  border: 1px solid #ffffff40;
+  color: #ebf6ee;
+  background: #071d28;
+}
+.ddz-theme-panel .ddz-portrait-choices button[aria-pressed='true'] {
+  background: #ffe295;
+  border-color: #fff1bc;
+  color: #442e12;
+}
+.ddz-portrait-choices span {
+  display: flex;
+}
+.ddz-portrait-choices .ddz-animal {
+  width: 29px;
+  height: 29px;
+  margin-left: -5px;
+}
+
 .ddz-scenery.is-lobby {
   position: fixed;
 }

@@ -1,3 +1,4 @@
+import { FullscreenButton } from './FullscreenButton';
 import { RevealHand } from './RevealHand';
 import { CardTools, Clock, RoundResult, CardSettings } from './CardTools';
 import { PaodekuaiBoard } from '../games/paodekuai/PaodekuaiBoard';
@@ -445,6 +446,7 @@ function CardTable({
             <p>仅限局内虚拟积分。</p>
           </div>
         </details>
+        <FullscreenButton />
       </header>
       {over && (
         <div

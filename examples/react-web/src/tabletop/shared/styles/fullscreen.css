@@ -1,0 +1,108 @@
+.tt-site button.tt-fullscreen {
+  box-sizing: border-box;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid #e5c17177;
+  border-radius: 10px;
+  background: #10333bf2;
+  color: #ffe8a7;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.tt-site .tt-header-right .tt-fullscreen {
+  width: auto;
+  min-width: 94px;
+  height: 36px;
+  padding-inline: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  background: #ffffff0d;
+  white-space: nowrap;
+}
+.tt-site .tt-fullscreen:is(:hover, :focus-visible) {
+  border-color: #ffdc88;
+  color: white;
+  background: #365451;
+}
+.tt-fullscreen-help {
+  position: fixed;
+  z-index: 1200;
+  top: max(12px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(86vw, 420px);
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #0b202b;
+  border: 1px solid #e5c17199;
+  color: #fff5dc;
+  font-size: 14px;
+  line-height: 1.55;
+  box-shadow: 0 4px 22px #0004;
+  pointer-events: none;
+}
+
+/* 使用牌桌自己的坐标系，跟随横竖屏旋转。 */
+.tt-site .tt-main > .tt-fullscreen {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 38;
+}
+.tt-site
+  .tt-main
+  :is(
+    .cn-top-bar,
+    .boss-top-bar,
+    .lb-top-bar,
+    .mj-top-hud,
+    .xq-arena .mg-status-bar,
+    .gm-clocks,
+    .rk-round-opponents
+  ) {
+  padding-right: 40px;
+}
+.tt-site .tt-main .ll-top-right {
+  margin-left: auto;
+}
+.tt-site .mg-lobby .mg-status-bar > .tt-fullscreen,
+.tt-site .splendor-mobile-lobby .tt-fullscreen {
+  margin-left: auto;
+}
+.tt-site .tt-main:has(.splendor-mobile) > .tt-fullscreen {
+  top: calc(var(--table-top-gap, 0px) + 6px);
+}
+.tt-site .tt-main .splendor-mobile > .splendor-mobile-status {
+  padding-right: 42px;
+}
+@container gem-tools (orientation: portrait) and (max-width: 620px) {
+  .tt-site .tt-main:has(.splendor-mobile) > .tt-fullscreen {
+    right: 42px;
+  }
+  .tt-site .tt-main .splendor-mobile > .splendor-mobile-status {
+    padding-right: 74px;
+  }
+}
+@container gem-tools (orientation: landscape) and (max-height: 550px) {
+  .tt-site .tt-main:has(.splendor-mobile) > .tt-fullscreen {
+    top: var(--table-top-gap, 0px);
+    height: clamp(24px, 7cqh, 32px);
+    width: 34px;
+  }
+  .tt-site .tt-main .splendor-mobile > .splendor-mobile-players {
+    padding-right: 38px;
+  }
+  .tt-site .tt-main .splendor-mobile > .splendor-mobile-status {
+    padding-right: 0;
+  }
+  .tt-site .tt-main .splendor-mobile > .splendor-purchase-notice {
+    padding-right: 40px;
+  }
+}

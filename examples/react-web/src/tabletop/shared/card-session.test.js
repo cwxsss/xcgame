@@ -71,6 +71,9 @@ test.each(Object.keys(cardEngines))(
         move(m.playerID, m.name, ...(m.args || []));
       }
       expect(s.G.series.history).toHaveLength(round);
+      // A settled hand enters the between phase. Bot scheduling must stop
+      // until the host explicitly starts the next hand.
+      expect(engine.bot(s)).toBeNull();
       expect(Boolean(s.ctx.gameover)).toBe(round === 5);
       if (round < 5) {
         expect(s.ctx.phase).toBe('between');

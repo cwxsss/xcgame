@@ -68,16 +68,49 @@ export function CardArt({ theme, card, compact = false }) {
   }
   return (
     <span className={`ddz-theme-card${compact ? ' is-compact' : ''}`}>
-      {Object.entries(layers).map(([part, src]) => (
-        <img
-          key={part}
-          className={`ddz-layer-${part}`}
-          src={src}
-          alt=""
-          draggable={false}
-          onError={onError}
-        />
-      ))}
+      {['face', 'art', 'portrait'].map((part) =>
+        layers[part] ? (
+          <img
+            key={part}
+            className={`ddz-layer-${part}`}
+            src={layers[part]}
+            alt=""
+            draggable={false}
+            onError={onError}
+          />
+        ) : null,
+      )}
+      <svg
+        className="ddz-corner"
+        viewBox={compact && !layers.portrait ? '0 0 37 72' : '0 0 100 140'}
+        fill={card.red || card.rank === 17 ? '#bb100e' : '#191527'}
+        aria-hidden="true"
+      >
+        {layers.portrait ? (
+          <g>
+            <rect width="33" height="140" fill="#fff" opacity=".92" />
+            <text x="16 16 16 16 16" y="27 53 79 105 131" fontSize="31">
+              JOKER
+            </text>
+          </g>
+        ) : (
+          <>
+            <text
+              x="18"
+              y="37"
+              fontSize="44"
+              textLength={card.rank === 10 ? 32 : 28}
+              lengthAdjust="spacingAndGlyphs"
+            >
+              {card.label}
+            </text>
+            <path
+              transform="translate(5 45) scale(.26)"
+              d={suitPaths[card.suit]}
+            />
+          </>
+        )}
+      </svg>
     </span>
   );
 }

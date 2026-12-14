@@ -11,6 +11,7 @@
       >
     </div>
     <template v-else-if="roomState?.roomID === uuid">
+      <FullscreenButton v-if="roomState" class="room-fullscreen-control" />
       <div v-if="roomState" class="room-menu-dock">
         <button
           class="room-menu-toggle"
@@ -230,6 +231,7 @@ import BeginnerReview from '@/components/view/information/BeginnerReview.vue';
 import BotRematchButton from '@/components/view/board/modules/BotRematchButton.vue';
 import BeginnerTips from '@/components/view/information/BeginnerTips.vue';
 import { beginnerTipsSession as tipsSession, startBeginnerTips } from '@/helpers/beginner-tips-session';
+import FullscreenButton from '@/components/feedback/FullscreenButton.vue';
 
 type OrientationMode = 'auto' | 'landscape' | 'portrait';
 
@@ -249,6 +251,7 @@ export default defineComponent({
     StickerPicker,
     VoicePanel,
     PlaygroundLauncher,
+    FullscreenButton,
   },
   props: {
     uuid: {
@@ -556,6 +559,13 @@ export default defineComponent({
   display: grid;
   gap: 8px;
   justify-items: start;
+}
+
+.room-fullscreen-control {
+  position: fixed;
+  z-index: 31;
+  top: max(10px, env(safe-area-inset-top));
+  right: max(10px, env(safe-area-inset-right));
 }
 .room-menu-toggle,
 .room-menu-panel button {

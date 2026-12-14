@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { roundPoints } from './doudizhu';
+import { seriesRanking } from '../../shared/card-series';
 import './styles/settlement.css';
 
 const signed = (n) => (n > 0 ? '+' + n : String(n));
@@ -17,15 +18,23 @@ export default function Settlement({
   const [open, setOpen] = useState(true);
   const isPaodekuai = Boolean(G.isPaodekuai);
   const handResult = G.roundResults?.at(-1);
-  const isSeriesRound = isPaodekuai && G.handResult && !G.finalResult;
+  const isSeriesRound = G.handResult && !G.finalResult;
+  const multi = G.series && G.series.target !== 1;
+  const final = multi && Boolean(G.finalResult);
   const winnerIds = G.winners;
   const landlordWon = !isPaodekuai && winnerIds.includes(G.landlord);
   const won = winnerIds.includes(myId);
   const roundScore = (id) =>
     isPaodekuai ? (handResult?.delta?.[id] ?? 0) : roundPoints(G, id);
-  const rows = [...G.players].sort(
-    (a, b) => roundScore(b.id) - roundScore(a.id),
-  );
+  const ranking = seriesRanking(G.series);
+  const rows = final
+    ? ranking.map(({ id }) => G.players[id])
+    : [...G.players].sort((a, b) => roundScore(b.id) - roundScore(a.id));
+  const roundTitle = isPaodekuai
+    ? '跑得快结算'
+    : landlordWon
+      ? '地主获胜'
+      : '农民获胜';
   const robs = G.bids?.filter((bid) => bid.action === 'rob').length ?? 0;
   // 已经进入出牌阶段的旧对局保留当时的基础倍率。
   let base = G.bids ? 2 ** robs : G.highestBid || 1;
@@ -65,39 +74,40 @@ export default function Settlement({
     <div className="ddz-settlement">
       <section
         role="dialog"
-        aria-label="本局结算"
+        aria-label={final ? '总排名' : '本局结算'}
         onKeyDown={(e) => {
           if (e.key === 'Escape' && !busy) setOpen(false);
         }}
       >
         <header>
           <div>
-            <strong>
-              🏆{' '}
-              {isPaodekuai
-                ? '跑得快结算'
-                : landlordWon
-                  ? '地主获胜'
-                  : '农民获胜'}
-            </strong>
+            <strong>🏆 {final ? '总排名' : roundTitle}</strong>
             <small>
-              {isPaodekuai
-                ? isSeriesRound
-                  ? '本局结算 · 系列进行中'
-                  : G.series?.round > 1
-                    ? `总冠军 ${G.finalResult.winners.map(displayName).join('、')}`
-                    : '本局结算'
-                : `本局结算 · 总倍数 ×${G.multiplier}`}
+              {multi &&
+                `第 ${G.series.round}${G.series.target ? '/' + G.series.target : ''} 局 · `}
+              {final ? roundTitle : '本局结算'}
+              {!isPaodekuai && ` · 总倍数 ×${G.multiplier}`}
             </small>
           </div>
-          <b className={won ? 'is-win' : ''}>{signed(roundScore(myId))} 分</b>
+          <b
+            className={
+              (final ? G.finalResult.winners.includes(myId) : won)
+                ? 'is-win'
+                : ''
+            }
+          >
+            {final ? '累计 ' : ''}
+            {signed(final ? G.series.totals[myId] : roundScore(myId))} 分
+          </b>
         </header>
         <p>{factors.join(' · ')}</p>
-        <table>
+        <table className={multi ? 'is-series' : ''}>
           <thead>
             <tr>
-              <th>玩家</th>
-              <th>{isPaodekuai ? '累计积分' : '身份'}</th>
+              <th>{final ? '排名 · 玩家' : '玩家'}</th>
+              {!isPaodekuai && <th>身份</th>}
+              {(multi || isPaodekuai) && <th>累计积分</th>}
+              {multi && <th>胜局</th>}
               <th>余牌</th>
               <th>本局积分</th>
             </tr>
@@ -106,21 +116,36 @@ export default function Settlement({
             {rows.map((p) => (
               <tr
                 key={p.id}
-                className={winnerIds.includes(p.id) ? 'is-win' : ''}
+                className={
+                  (final ? G.finalResult.winners : winnerIds).includes(p.id)
+                    ? 'is-win'
+                    : ''
+                }
               >
                 <th scope="row">
                   <div>
+                    {final && (
+                      <b>
+                        {
+                          ranking.find(
+                            (r) =>
+                              r.score === G.series.totals[p.id] &&
+                              r.wins === G.series.wins[p.id],
+                          ).rank
+                        }
+                      </b>
+                    )}
                     {p.id === myId && <em>我</em>}
                     <span>{displayName(p.id)}</span>
                   </div>
                 </th>
-                <td>
-                  {isPaodekuai
-                    ? signed(G.series?.totals[p.id] ?? p.score)
-                    : p.id === G.landlord
-                      ? '地主'
-                      : '农民'}
-                </td>
+                {!isPaodekuai && (
+                  <td>{p.id === G.landlord ? '地主' : '农民'}</td>
+                )}
+                {(multi || isPaodekuai) && (
+                  <td>{signed(G.series?.totals[p.id] ?? p.score)}</td>
+                )}
+                {multi && <td>{G.series.wins[p.id]}</td>}
                 <td>
                   <div className="ddz-settlement-hand">
                     <span>
@@ -140,6 +165,7 @@ export default function Settlement({
           </tbody>
         </table>
         {error && <p role="alert">{error}</p>}
+        {isSeriesRound && !onRematch && <p>等待房主开始下一局或结束本场</p>}
         <footer className="ddz-decisions">
           <button
             type="button"
