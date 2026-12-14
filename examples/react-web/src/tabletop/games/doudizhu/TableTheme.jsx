@@ -1,9 +1,18 @@
 import React, { useState } from 'react';
 import { themeImage, themes } from './card-image';
+import { AnimalAvatar } from './AnimalAvatar';
 
 const settingKey = 'doudizhu.theme';
+const portraitKey = 'doudizhu.portrait';
 
 export function useTableTheme() {
+  const [avatars, setAvatars] = useState(() => {
+    try {
+      return localStorage.getItem(portraitKey) === 'animals';
+    } catch {
+      return false;
+    }
+  });
   const [theme, setTheme] = useState(() => {
     try {
       const saved = localStorage.getItem(settingKey);
@@ -15,20 +24,28 @@ export function useTableTheme() {
     }
     return themes[0].id;
   });
-  return [
+  function save(key, value) {
+    try {
+      localStorage.setItem(key, value);
+    } catch {
+      // 不影响当前牌局切换装扮。
+    }
+  }
+  return {
     theme,
-    (id) => {
+    avatars,
+    onChange(id) {
       setTheme(id);
-      try {
-        localStorage.setItem(settingKey, id);
-      } catch {
-        // 不影响当前牌局切换装扮。
-      }
+      save(settingKey, id);
     },
-  ];
+    onPortraitChange(enabled) {
+      setAvatars(enabled);
+      save(portraitKey, enabled ? 'animals' : 'people');
+    },
+  };
 }
 
-export function TableScenery({ theme, lobby = false, seats }) {
+export function TableScenery({ theme, lobby = false, seats, avatars }) {
   const original = theme === 'gilded';
   if (original && !seats) return null;
   return (
@@ -42,15 +59,24 @@ export function TableScenery({ theme, lobby = false, seats }) {
         Object.entries(seats).map(([side, id]) => (
           <span
             key={side}
-            className={`ddz-portrait is-${side}`}
+            className={`ddz-portrait is-${side}${avatars ? ' is-avatar' : ''}`}
             data-ddz-seat={id}
-          />
+          >
+            {avatars && <AnimalAvatar seat={String(id)} />}
+          </span>
         ))}
     </div>
   );
 }
 
-export function TableTheme({ theme, onChange, open, toggle }) {
+export function TableTheme({
+  theme,
+  onChange,
+  avatars,
+  onPortraitChange,
+  open,
+  toggle,
+}) {
   function choose(id) {
     onChange(id);
     toggle();
@@ -103,6 +129,31 @@ export function TableTheme({ theme, onChange, open, toggle }) {
               ×
             </button>
           </header>
+          <div
+            className="ddz-portrait-choices"
+            role="group"
+            aria-label="角色外观"
+          >
+            <button
+              type="button"
+              aria-pressed={!avatars}
+              onClick={() => onPortraitChange(false)}
+            >
+              人物立绘
+            </button>
+            <button
+              type="button"
+              aria-pressed={avatars}
+              onClick={() => onPortraitChange(true)}
+            >
+              <span>
+                {['0', '1', '2'].map((id) => (
+                  <AnimalAvatar key={id} seat={id} />
+                ))}
+              </span>
+              动物头像
+            </button>
+          </div>
           <div className="ddz-theme-choices">
             {themes.map(({ id, name }) => (
               <button

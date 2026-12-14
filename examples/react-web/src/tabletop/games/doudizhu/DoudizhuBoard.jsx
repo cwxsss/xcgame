@@ -224,7 +224,8 @@ export function DoudizhuBoard({
   );
   const arena = useRef(null);
   const [popup, togglePopup] = useTablePopup();
-  const [theme, setTheme] = useTableTheme();
+  const appearance = useTableTheme();
+  const { theme, avatars } = appearance;
   const canInteract = isConnected && !ctx.gameover && !G.winners && Boolean(sendChatMessage);
   const target = canInteract && G.players.some((p) => p.id === popup) ? popup : null;
 
@@ -354,8 +355,7 @@ export function DoudizhuBoard({
 
   const themePicker = (
     <TableTheme
-      theme={theme}
-      onChange={setTheme}
+      {...appearance}
       open={popup === 'theme'}
       toggle={() => togglePopup('theme')}
     />
@@ -629,6 +629,7 @@ export function DoudizhuBoard({
     <div ref={arena} data-theme={theme} className={`mg-board-wrap ddz-arena${isMyTurn ? ' is-my-turn' : ''}${G.winners ? ' is-finished' : ''}`}>
       <TableScenery
         theme={theme}
+        avatars={avatars}
         seats={{ left: leftPlayer.id, right: rightPlayer.id, self: myId }}
       />
       <CardArtFilters />
