@@ -63,7 +63,7 @@
             <div class="host-section-heading">
               <h3>{{ $t('startPanel.options') }}</h3>
             </div>
-            <p class="host-description">{{ $t('hostMenu.settingsHint') }}</p>
+            <p class="host-description">{{ $t(roomState.options.features.inPerson ? 'room.inPersonIntro' : 'hostMenu.settingsHint') }}</p>
             <div class="host-settings">
               <Options
                 v-for="section in ['roles', 'addons', 'features'] as const"
@@ -87,10 +87,10 @@
                 :buttonText="customRulesLabel"
                 @apply="applyOptions"
               />
-              <TimerButton :features="options.features" @update:features="updateFeatures" />
+              <TimerButton v-if="!roomState.options.features.inPerson" :features="options.features" @update:features="updateFeatures" />
             </div>
           </section>
-          <section v-if="!started" class="host-section host-bot-section">
+          <section v-if="!started && !roomState.options.features.inPerson" class="host-section host-bot-section">
             <RoomBotSettings :room-state="roomState" :options="options" />
           </section>
           <section class="host-section">

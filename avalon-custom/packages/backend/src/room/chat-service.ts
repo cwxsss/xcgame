@@ -82,6 +82,7 @@ export class ChatService {
       const room = this.getRoom(id);
       const archive = room ? undefined : await this.getArchive(id);
       if ((!room && !archive) || !allowed()) throw Error('notInRoom');
+      if ((room ?? archive)?.options?.features?.inPerson) throw Error('notInRoom');
       if (!this.repository) throw Error('failed');
       if (archive) await this.repository.importHistory(id, archive.chat || []);
       if (!allowed()) throw Error('notInRoom');

@@ -95,6 +95,7 @@
             </div>
             <Player
               v-else
+              :key="seat.player.id"
               :data-player-id="seat.player.id"
               :player-state="seat.player"
               :loyalty-badge="loyaltyBadges[seat.player.id]"
@@ -139,6 +140,12 @@
       </div>
     </div>
 
+    <InPersonTable
+      v-if="roomState.options?.features?.inPerson"
+      :game="roomState.stage === 'started' ? gameState : undefined"
+      :user-id="playerInGame?.id"
+      :revealing="!!visibleHistory || assassinationActive"
+    />
     <div class="room-toolbar">
       <div
         v-if="gameTimer && (gameTimer.active || gameTimer.isCustom) && stateManager.viewMode.value === 'live'"
@@ -180,6 +187,7 @@ import CustomTimerControls from '@/components/view/board/modules/CustomTimerCont
 import eventBus from '@/helpers/event-bus';
 import { THistoryResults, AiSpectatorDecision, TRoles, TVisibleRole, VisualGameState } from '@avalon/types';
 import RoleDeal from './animations/RoleDeal.vue';
+import InPersonTable from './InPersonTable.vue';
 import { hasActiveCard, useHaveActiveLoyaltyCard, isAdjacentPlayer, isPlayerOnMission } from '@/helpers/plot-cards';
 import { socket } from '@/api/socket';
 import { useStore } from '@/store';
@@ -221,6 +229,7 @@ export default defineComponent({
     OptionsPreview,
     CustomTimerControls,
     RoleDeal,
+    InPersonTable,
   },
   props: {
     roomSyncPending: Boolean,
@@ -260,6 +269,7 @@ export default defineComponent({
         roleDealFinished.value = false;
         if (
           revision !== previousRevision ||
+          roomState.value.options?.features?.inPerson ||
           store.state.hideSpoilers ||
           !shouldDealRoles(roomState.value, previousStage, store.state.profile?.id, stateManager.viewMode.value)
         )

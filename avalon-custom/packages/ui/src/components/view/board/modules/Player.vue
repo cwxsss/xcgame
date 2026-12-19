@@ -80,7 +80,9 @@
             class="role-container"
             :avatarID="userState.profile.avatar"
           />
-          <PlayerIcon v-if="'role' in player" class="role-container" :icon="player.role" />
+          <span v-if="'role' in player && player.role === 'unknown' && gameState.features?.inPerson"
+            class="role-container physical-seat">{{ player.index }}</span>
+          <PlayerIcon v-else-if="'role' in player" class="role-container" :icon="player.role" />
           <span
             v-if="loyaltyBadge && !badgeHidden"
             class="player-loyalty-badge"
@@ -509,7 +511,11 @@ export default defineComponent({
           }
         }
 
-        if (store.state.hideSpoilers && !isGameEnded) {
+        const inPerson = gameState.value.features?.inPerson;
+        if (inPerson && !isGameEnded && gameState.value.stage !== 'assassinate') {
+          delete clone.features.isAssassin;
+        }
+        if ((inPerson || store.state.hideSpoilers) && !isGameEnded) {
           if (clone.role !== 'excalibur') {
             clone.role = 'unknown';
           }
@@ -611,6 +617,7 @@ export default defineComponent({
       displayUserAvatar,
       player,
       playerClasses,
+      gameState,
       showAssassinEffect,
       chatMessage,
       roomChat,
@@ -849,6 +856,13 @@ export default defineComponent({
   height: 100px;
 }
 
+.role-container.physical-seat {
+  display: grid;
+  place-items: center;
+  color: #fff4ce;
+  font-size: 44px;
+  font-weight: 700;
+}
 .role-container {
   position: absolute;
   top: 13px;

@@ -94,15 +94,18 @@
           </span>
           <span class="action-status-text">{{ actionStatus.text }}</span>
           <span v-if="actionStatus.waiting > 1" class="action-status-count">
-            {{ t('game.actionWaitingCount', { count: actionStatus.waiting }) }}
+            {{ $t('game.actionWaitingCount', { count: actionStatus.waiting }) }}
           </span>
         </div>
       <PlotCardsPanel v-if="!visibleHistory" :data="gameState.addonsData.plotCards?.activeCards" :game="gameState" />
-      <InGamePanel
-        v-if="inGamePanel && !visibleHistory && stateManager.viewMode.value === 'live'"
-        :game="gameState"
-        :team-discussion-pending="roomState.ai?.discussionPending"
-      />
+      <template v-if="inGamePanel && !visibleHistory && stateManager.viewMode.value === 'live'">
+        <Teleport v-if="gameState.features.inPerson" to="body">
+          <div class="in-person-actions">
+            <InGamePanel :game="gameState" />
+          </div>
+        </Teleport>
+        <InGamePanel v-else :game="gameState" :team-discussion-pending="roomState.ai?.discussionPending" />
+      </template>
       <div
         class="d-flex flex-row align-center justify-center"
         v-if="visibleHistory?.type === 'mission' && !missionAnimationActive"
@@ -301,6 +304,34 @@ export default defineComponent({
 <style scoped lang="scss">
 
 
+.in-person-actions {
+  position: fixed;
+  z-index: 12;
+  bottom: calc(78px + env(safe-area-inset-bottom));
+  inset-inline: 0;
+  margin: auto;
+  width: fit-content;
+  max-width: calc(100vw - 20px);
+  max-height: 112px;
+  overflow: auto;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.in-person-actions :deep(.v-btn) {
+  min-width: 96px;
+  min-height: 44px;
+  margin: 0 !important;
+}
+@media (min-width: 1000px), (max-height: 580px) {
+  .in-person-actions {
+    left: auto;
+    right: 12px;
+    max-width: 220px;
+  }
+}
 .meta-info {
   margin: 0 12px;
   font-size: larger;

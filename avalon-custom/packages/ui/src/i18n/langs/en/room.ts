@@ -4,6 +4,21 @@
  */
 export default {
   room: {
+    inPersonCreate: 'Play in person',
+    inPerson: 'In person',
+    inPersonIntro: '5–10 people, one phone each. Talk in person, propose teams, vote and play missions on your phones.',
+    sitInOrder: 'Sit in table order. Use seat numbers after the game starts.',
+    discuss: 'Discuss in person, then the leader selects and confirms the team.',
+    voteOnPhone: 'Vote on your own phone.',
+    secretMission: 'Team members, shield your screen and play your mission card.',
+    talkInPerson: 'Talk in person and play on your phones.',
+    seatNumber: 'Seat {seat}',
+    showSeatRole: 'View my role',
+    revealMission: 'View mission cards',
+    privacyHint: 'Shield your screen. Closes in 15 seconds.',
+    hideCard: 'Hide',
+    teamSeats: 'Leader {leader} · Team of {size} · {team}',
+    noClues: 'No other visible roles',
     errorNotFound: 'This room could not be found.',
     connectionFailed: 'Could not reconnect to the room.',
     reconnect: 'Reconnect',

@@ -10,11 +10,17 @@
         <p class="lobby-intro">{{ $t('mainPage.intro') }}</p>
         <div class="lobby-actions">
           <v-btn class="create-room" color="primary" size="large" elevation="0" :loading="creatingRoom"
-            :disabled="creatingRoom" @click="createRoom">
+            :disabled="creatingRoom" @click="createRoom()">
             <span class="material-icons" aria-hidden="true">add</span>
             {{ $t('mainPage.createRoom') }}
           </v-btn>
+          <v-btn class="create-room in-person-create" color="primary" variant="outlined" size="large"
+            :disabled="creatingRoom" @click="createRoom(true)">
+            <span class="material-icons" aria-hidden="true">groups</span>
+            {{ $t('room.inPersonCreate') }}
+          </v-btn>
         </div>
+        <p class="in-person-intro">{{ $t('room.inPersonIntro') }}</p>
       </div>
       <div class="hero-art" aria-hidden="true">
         <div class="hero-orbit"></div>
@@ -343,17 +349,17 @@ export default defineComponent({
       }
     };
 
-    const createRoom = async () => {
+    const createRoom = async (inPerson = false) => {
       if (creatingRoom.value) return;
       const userID = store.state.profile?.id;
       if (!userID) {
-        eventBus.emit('openAuthModal', createRoom);
+        eventBus.emit('openAuthModal', () => createRoom(inPerson));
         return;
       }
 
       creatingRoom.value = true;
       try {
-        const key = `avalon-pending-room:${userID}`;
+        const key = `avalon-pending-room:${userID}${inPerson ? ':inPerson' : ''}`;
         let pending = pendingCreate?.key === key ? pendingCreate.request : undefined;
         if (!pending) {
           try {
@@ -371,7 +377,10 @@ export default defineComponent({
           pendingCreate = undefined;
           try { sessionStorage.removeItem(key); } catch { /* Optional storage. */ }
         };
-        const result = await socket.timeout(10000).emitWithAck('createRoomOnce', pending.id);
+        const result = await socket.timeout(10000).emitWithAck(
+          'createRoomOnce',
+          inPerson ? { requestID: pending.id, inPerson: true } : pending.id,
+        );
         if (typeof result !== 'string') {
           if (result.error === 'errorNotFound' || result.error === 'invalidRequest') clearPendingCreate();
           eventBus.emit('infoMessage', t(result.error === 'errorNotFound' ? 'room.errorNotFound' : 'errors.' + result.error));
@@ -687,6 +696,11 @@ h1 {
 }
 .lobby-actions {
   margin-top: 20px;
+}
+.in-person-intro {
+  margin-top: 12px;
+  font-size: 14px;
+  line-height: 1.55;
 }
 .create-room {
   text-transform: none;

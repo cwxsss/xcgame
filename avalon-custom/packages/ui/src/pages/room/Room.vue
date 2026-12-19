@@ -1,6 +1,10 @@
 <template>
-  <div class="room d-flex align-center justify-space-around" :data-orientation="orientationMode">
-    <span class="online">{{ $t('mainPage.online', { count: online }) }}</span>
+  <div
+    class="room d-flex align-center justify-space-around"
+    :data-orientation="orientationMode"
+    :class="{ 'in-person-room': inPerson }"
+  >
+    <span v-if="!inPerson" class="online">{{ $t('mainPage.online', { count: online }) }}</span>
     <div v-if="errorMessage" class="room-connection-actions">
       <h1>{{ $t(errorMessage.error === 'errorNotFound' ? 'room.errorNotFound' : 'room.connectionFailed') }}</h1>
       <v-btn v-if="errorMessage.error !== 'errorNotFound'" :loading="loadingRoom" color="primary" @click="refreshRoom">
@@ -166,7 +170,7 @@
           :data="game.addonsData.plotCards.cardsState"
         />
       </div>
-      <Chat v-model:open="chatOpen" :messages="roomState.chat" :roomUuid="roomState.roomID" :seats="chatSeats">
+      <Chat v-if="!inPerson" v-model:open="chatOpen" :messages="roomState.chat" :roomUuid="roomState.roomID" :seats="chatSeats">
         <template #guidance>
           <BeginnerTips
             v-if="
@@ -189,13 +193,13 @@
         </template>
       </Chat>
       <VoicePanel
-        v-if="userID && !roomState.archived && !roomState.ai?.beginner"
+        v-if="!inPerson && userID && !roomState.archived && !roomState.ai?.beginner"
         :roomUuid="uuid"
         :seatIds="roomState.players.map((player) => player.id).join(',')"
       >
         <template #tools><PlaygroundLauncher :turn-active="playgroundTurnActive" /></template>
       </VoicePanel>
-      <div v-else class="room-playground-dock"><PlaygroundLauncher :turn-active="playgroundTurnActive" /></div>
+      <div v-else-if="!inPerson" class="room-playground-dock"><PlaygroundLauncher :turn-active="playgroundTurnActive" /></div>
     </template>
     <p v-else role="status">{{ $t('mainPage.loading') }}</p>
   </div>
@@ -275,6 +279,7 @@ export default defineComponent({
     const userID = computed(() => store.state.profile?.id);
 
     const roomState = stateManager.state;
+    const inPerson = computed(() => roomState.value?.options?.features?.inPerson === true);
     watch(
       () =>
         [
@@ -457,6 +462,7 @@ export default defineComponent({
     const restartGame = () => socket.emit('restartGame', roomState.value.roomID);
 
     const visibleRoles = computed(() => {
+      if (inPerson.value && game.value?.stage !== 'end') return [];
       if (roomState.value.stage === 'started') {
         return game.value.players.reduce<TVisibleRole[]>((acc, el) => {
           const role = rolesShown.value ? spectatorRoles.value[el.id] || el.role : el.role;
@@ -483,6 +489,7 @@ export default defineComponent({
       compactViewport,
       reviewBesideChat,
       chatSeats,
+      inPerson,
       spectatorRoles,
       spectatorDecisions,
       canRevealRoles,
@@ -813,6 +820,40 @@ export default defineComponent({
   height: 88px;
   padding: 8px 0;
   border-radius: 0 6px 0 0;
+}
+.in-person-room .game-container {
+  height: 340px;
+}
+.in-person-room .action-status {
+  color: #f1f5ff;
+  background: #30495a;
+  font-size: 17px;
+}
+.in-person-room .action-status-mine {
+  color: #13283a;
+  background: #ffdc96;
+}
+@media (max-width: 600px) and (min-height: 581px) {
+  .in-person-room .info-container {
+    top: auto;
+    bottom: calc(16px + env(safe-area-inset-bottom));
+    transform: none;
+  }
+  .in-person-room .room-side-tools {
+    flex-direction: row;
+    margin: 0;
+    width: 100vw;
+    justify-content: space-between;
+    pointer-events: none;
+  }
+  .in-person-room .room-side-tools .v-btn {
+    pointer-events: auto;
+    border-radius: 8px;
+  }
+  .in-person-room .room-side-tools .roles {
+    height: 44px;
+    writing-mode: horizontal-tb;
+  }
 }
 .room-side-tools .host-trigger--game {
   border-radius: 0 0 6px 0;
