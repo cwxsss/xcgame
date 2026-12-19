@@ -84,9 +84,18 @@ function SignalPicker({ choices, chooseSignal, isConnected }) {
   );
 }
 
-function Dossier({ G, onCall, onClose, chooseSignal, isConnected }) {
+function Dossier({
+  G,
+  onCall,
+  onClose,
+  onCueKiller,
+  chooseSignal,
+  isConnected,
+}) {
   const { role, target, signal } = G.card;
   const hunting = !G.voters.length;
+  const aiPartner = Boolean(G.card.aiPartner);
+  const cueSent = Boolean(G.card.cueSent);
   if (!signal) {
     return (
       <>
@@ -124,17 +133,29 @@ function Dossier({ G, onCall, onClose, chooseSignal, isConnected }) {
         {role === '老板' && hunting && (
           <p>
             本次目标 <b className="sk-target">{seat(target)}</b>
-            ，用眼神或胸前的小手势暗示杀手。
+            {aiPartner
+              ? '。点击下方按钮让 AI 杀手按目标行动。'
+              : '，用眼神或胸前的小手势暗示杀手。'}
           </p>
         )}
         {role === '杀手' && hunting && (
           <p>
-            看懂老板的暗示后，坐着轻指目标方向，再在手机上确认座号。首次出手会公开你的身份。
+            {aiPartner
+              ? `AI 老板提示目标 ${seat(target)}。选中座号后确认，首次出手会公开你的身份。`
+              : '看懂老板的暗示后，坐着轻指目标方向，再在手机上确认座号。首次出手会公开你的身份。'}
           </p>
         )}
         {role !== '好人' && !hunting && <p>隐藏老板的身份，避开大家的指认。</p>}
       </div>
-      {role === '杀手' && hunting ? (
+      {role === '老板' && hunting && aiPartner ? (
+        <button
+          className="sk-primary"
+          disabled={cueSent || !isConnected}
+          onClick={onCueKiller}
+        >
+          {cueSent ? '已示意 AI 杀手' : '示意 AI 杀手'}
+        </button>
+      ) : role === '杀手' && hunting ? (
         <button className="sk-primary" onClick={onCall}>
           选择目标
         </button>
@@ -165,7 +186,10 @@ function SeatBoard({
   const eligible = voting && G.voters.includes(playerID);
   const picking = calling || (eligible && !G.hasVoted);
   const seated = G.seats.includes(playerID);
-  const name = (id) => playerNameFromMatch(matchData, id);
+  const name = (id) =>
+    G.bots?.includes(id)
+      ? `AI 玩家 ${Number(id) + 1}`
+      : playerNameFromMatch(matchData, id);
   const last = G.shots.at(-1);
   const winner = G.result?.goodWon ? '好人获胜' : '老板和杀手获胜';
   const phase = G.result
@@ -203,15 +227,21 @@ function SeatBoard({
   function hint() {
     if (!isConnected) return '连接中断，正在重连…';
     if (G.result) return G.result.reason;
-    if (calling) return '在胸前轻指目标方向，再选择对应座号并确认。';
+    if (calling)
+      return G.card?.aiPartner
+        ? '根据 AI 老板的提示，选择目标座号并确认。'
+        : '在胸前轻指目标方向，再选择对应座号并确认。';
     if (voting) {
       if (!eligible) return '你已进入旁观席，等待投票结果。';
       if (G.hasVoted) return '已匿名投票，等待其他人。';
       return G.tallies.length
         ? '首轮平票，请在并列者中重新选择老板。'
-        : '根据刚才的动作，选出你认为的老板。不能自投。';
+        : '选出你认为的老板。不能自投。';
     }
-    if (!last) return '先看身份卡。老板选好暗号后，用小动作接头。';
+    if (!last)
+      return G.bots?.length
+        ? '先查看身份卡。与 AI 搭档时，请按卡片提示行动。'
+        : '先看身份卡。老板选好暗号后，用小动作接头。';
     return last.hit
       ? `${seat(last.id)} 命中出局。目标更新，请大家重新看卡。`
       : `${seat(last.id)} 安全！目标不变，继续观察暗号。`;
@@ -358,7 +388,12 @@ function SeatBoard({
           >
             <div className="sk-sub">
               <strong>{panel}</strong>
-              <button onClick={() => setPanel('')}>收起</button>
+              <span className="sk-modal-tools">
+                {panel === '行动记录' && voting && seated && (
+                  <button onClick={() => setPanel('我的身份')}>我的身份</button>
+                )}
+                <button onClick={() => setPanel('')}>收起</button>
+              </span>
             </div>
             {panel === '玩法' && <Rules goal={G.goal} />}
             {panel === '行动记录' && <Record G={G} />}
@@ -366,6 +401,7 @@ function SeatBoard({
               <Dossier
                 G={G}
                 chooseSignal={moves.chooseSignal}
+                onCueKiller={() => moves.cueKiller(G.shots.length)}
                 isConnected={isConnected}
                 onClose={() => setPanel('')}
                 onCall={() => {
@@ -405,7 +441,7 @@ function SeatBoard({
 }
 
 function PartyLobby(props) {
-  const { G, playerID, moves, isConnected, isActive } = props;
+  const { G, playerID, moves, isConnected, isActive, onStartWithAI } = props;
   const [roles, setRoles] = useState(G.myApplications ?? []);
   const ready = G.ready[playerID];
   function toggle(role) {
@@ -420,9 +456,9 @@ function PartyLobby(props) {
       {...props}
       moves={{ ...moves, readyUp: () => moves.readyUp(roles) }}
       statusText={G.ready.every(Boolean) ? '全员已准备' : undefined}
-      onStartWithAI={undefined}
+      onStartWithAI={onStartWithAI ? () => onStartWithAI(roles) : undefined}
       title="笨蛋杀手"
-      subtitle="线下聚会 · 全程只用动作"
+      subtitle="线下聚会 · 可用 AI 补位"
       symbol="🕶️"
     >
       <section className="sk-apply" aria-label="身份申请">
@@ -436,7 +472,7 @@ function PartyLobby(props) {
           </p>
         ) : (
           <>
-            <p>可多选，再点取消。点「准备」提交。无人申请的身份随机分配。</p>
+            <p>可多选，再点取消。准备或补齐开局时提交，空缺身份随机分配。</p>
             {['boss', 'killer'].map((role) => (
               <button
                 key={role}
@@ -455,6 +491,10 @@ function PartyLobby(props) {
         <summary>怎么玩？本局命中 {G.goal} 人后投票</summary>
         <p>
           老板和杀手优先从对应的申请人中随机抽取，一人最多当选一种身份。空缺身份从其余玩家中随机抽取，其他人都是好人。
+        </p>
+        <p>
+          房主可以用 AI 补齐空座。真人全部准备后自动开局。与 AI
+          搭档时，打开身份卡示意杀手或查看老板提示。
         </p>
         <Rules goal={G.goal} />
       </details>

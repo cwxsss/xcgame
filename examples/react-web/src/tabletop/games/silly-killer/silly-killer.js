@@ -81,6 +81,23 @@ function chooseSignal({ G, playerID }, index) {
   delete G.secret.choices;
 }
 
+// A real boss cannot point at a bot in the room. Only acknowledge the
+// current shot, so a delayed tap cannot send the next target as well.
+function cueKiller({ G, playerID }, shot) {
+  const { boss, killer, signal, cueSent } = G.secret;
+  if (
+    playerID !== boss ||
+    !G.bots?.includes(killer) ||
+    !signal ||
+    cueSent ||
+    shot !== G.shots.length ||
+    G.voters.length ||
+    G.result
+  )
+    return INVALID_MOVE;
+  G.secret.cueSent = true;
+}
+
 function finish(G, goodWon, reason) {
   const { boss, killer } = G.secret;
   G.result = {
@@ -104,6 +121,7 @@ function callTarget({ G, playerID }, id) {
 
   // The killer points at a player and confirms the seat on their phone.
   const hit = id === targets[G.out.length];
+  delete G.secret.cueSent;
   G.shots.push({ id, hit });
   if (hit) G.out.push(id);
   if (G.shots.length - G.out.length >= MISS_LIMIT) {
@@ -156,9 +174,19 @@ function privateCard(G, id) {
       role: '老板',
       signal,
       target: G.voters.length ? null : targets[G.out.length],
+      ...(!G.voters.length && G.bots?.includes(killer)
+        ? { aiPartner: true, cueSent: Boolean(G.secret.cueSent) }
+        : {}),
     };
   }
-  if (id === killer) return { role: '杀手', signal };
+  if (id === killer) {
+    const card = { role: '杀手', signal };
+    if (signal && !G.voters.length && G.bots?.includes(boss)) {
+      card.aiPartner = true;
+      card.target = targets[G.out.length];
+    }
+    return card;
+  }
   return { role: '好人', signal: decoys[id] };
 }
 
@@ -214,6 +242,7 @@ export const SillyKiller = {
       moves: {
         // Keep the boss out of public per-seat move counters as well.
         chooseSignal: { client: false, noLimit: true, move: chooseSignal },
+        cueKiller: { client: false, noLimit: true, move: cueKiller },
         callTarget: { client: false, move: callTarget },
         vote: {
           client: false,
