@@ -1,5 +1,21 @@
 export default {
   room: {
+    inPersonCreate: 'Tạo bàn trực tiếp',
+    inPerson: 'Cùng bàn',
+    inPersonIntro:
+      '5–10 người, mỗi người một điện thoại. Thảo luận trực tiếp, chọn đội, bỏ phiếu và làm nhiệm vụ trên điện thoại.',
+    sitInOrder: 'Ngồi theo thứ tự và dùng số ghế khi bắt đầu.',
+    discuss: 'Sau khi thảo luận, đội trưởng chọn và xác nhận đội.',
+    voteOnPhone: 'Bỏ phiếu trên điện thoại của bạn.',
+    secretMission: 'Che màn hình và đánh lá nhiệm vụ.',
+    talkInPerson: 'Thảo luận trực tiếp và thao tác trên điện thoại.',
+    seatNumber: 'Ghế {seat}',
+    showSeatRole: 'Xem vai trò',
+    revealMission: 'Xem thẻ nhiệm vụ',
+    privacyHint: 'Che màn hình. Tự ẩn sau 15 giây.',
+    hideCard: 'Ẩn',
+    teamSeats: 'Đội trưởng {leader} · Đội {size} người · {team}',
+    noClues: 'Không thấy vai trò nào khác',
     errorNotFound: 'Mã UUID không đúng',
     backToLobby: 'Quay lại sảnh',
     restartGame: 'Chơi lại',

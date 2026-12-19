@@ -4,6 +4,21 @@
  */
 export default {
   room: {
+    inPersonCreate: '線下開房',
+    inPerson: '線下同桌',
+    inPersonIntro: '5–10 人，每人一部手機。現場發言，手機上帶隊、投票、出任務。',
+    sitInOrder: '按同桌順序入座，開局後按座號發言。',
+    discuss: '現場討論後，隊長點選隊員並確認。',
+    voteOnPhone: '請各自在手機上投票。',
+    secretMission: '請隊員遮住螢幕，秘密提交任務牌。',
+    talkInPerson: '現場發言 · 手機上操作',
+    seatNumber: '{seat} 號',
+    showSeatRole: '查看我的身份',
+    revealMission: '查看任務牌',
+    privacyHint: '請遮住螢幕，15 秒後自動收起。',
+    hideCard: '收起',
+    teamSeats: '隊長 {leader} 號 · {size} 人隊伍　{team}',
+    noClues: '暫無其他可見身份',
     errorNotFound: '找不到這個房間。',
     connectionFailed: '暫時無法連線至房間。',
     reconnect: '重新連線',

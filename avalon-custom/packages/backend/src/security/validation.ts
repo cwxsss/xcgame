@@ -187,7 +187,10 @@ export function validPacket(event: string, args: unknown[]): boolean {
   const values = ack !== undefined ? args.slice(0, ack) : args;
   if (values.length > 4) return false;
   if (event === 'createRoomOnce') {
-    return typeof values[0] === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(values[0]);
+    const request = values[0];
+    if (record(request) && (request.inPerson !== true || Object.keys(request).length !== 2)) return false;
+    const id = record(request) ? request.requestID : request;
+    return typeof id === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id);
   }
   if (event === 'setAiBotQuotaThresholds') return validBotQuotaThresholds(values[0]);
   if (event === 'unlockRoomAdmin') return typeof values[0] === 'string' && values[0].length <= 128;
@@ -226,7 +229,16 @@ export function validPacket(event: string, args: unknown[]): boolean {
       values.length === 0 ||
       (record(values[0]) &&
         Object.keys(values[0]).every((key) =>
-          ['beginner', 'role', 'withFriend', 'humanSeats', 'difficulty', 'language', 'playerCount', 'playMode'].includes(key),
+          [
+            'beginner',
+            'role',
+            'withFriend',
+            'humanSeats',
+            'difficulty',
+            'language',
+            'playerCount',
+            'playMode',
+          ].includes(key),
         ) &&
         typeof values[0].beginner === 'boolean' &&
         (values[0].role === undefined ||
@@ -306,14 +318,40 @@ export function validPacket(event: string, args: unknown[]): boolean {
   if (event === 'setRoomBots') {
     const bots = values[1];
     const roles = [
-      'servant', 'minion', 'merlin', 'percival', 'merlinPure', 'tristan', 'isolde', 'goodLancelot', 'guinevere',
-      'troublemaker', 'cleric', 'morgana', 'oberon', 'mordred', 'evilLancelot', 'trickster', 'lunatic', 'brute',
-      'witch', 'revealer', 'wraith', 'assassin',
+      'servant',
+      'minion',
+      'merlin',
+      'percival',
+      'merlinPure',
+      'tristan',
+      'isolde',
+      'goodLancelot',
+      'guinevere',
+      'troublemaker',
+      'cleric',
+      'morgana',
+      'oberon',
+      'mordred',
+      'evilLancelot',
+      'trickster',
+      'lunatic',
+      'brute',
+      'witch',
+      'revealer',
+      'wraith',
+      'assassin',
     ];
     return (
-      values.length === 2 && validID(values[0]) && Array.isArray(bots) && bots.length <= 9 &&
-      bots.every((bot) => record(bot) && Object.keys(bot).every((key) => key === 'role') &&
-        (bot.role === undefined || (typeof bot.role === 'string' && roles.includes(bot.role))))
+      values.length === 2 &&
+      validID(values[0]) &&
+      Array.isArray(bots) &&
+      bots.length <= 9 &&
+      bots.every(
+        (bot) =>
+          record(bot) &&
+          Object.keys(bot).every((key) => key === 'role') &&
+          (bot.role === undefined || (typeof bot.role === 'string' && roles.includes(bot.role))),
+      )
     );
   }
   if (event === 'seatGame') {

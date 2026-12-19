@@ -223,7 +223,10 @@ export interface ClientToServerEvents extends ClientToServerUserEvents, TrueSkil
   finishAiDiscussion: (roomID: string, callback: (result: { ok: true } | { error: string }) => void) => void;
   joinAiRoom: (roomID: string, callback: (result: { ok: true } | { error: string }) => void) => void;
   createRoom: (callback: (result: string | ISocketError) => void) => void;
-  createRoomOnce: (requestID: string, callback: (result: string | ISocketError) => void) => void;
+  createRoomOnce: (
+    request: string | { requestID: string; inPerson: true },
+    callback: (result: string | ISocketError) => void,
+  ) => void;
   updateOptions: (uuid: string, options: GameOptions) => void;
   setRoomBots: (
     uuid: string,

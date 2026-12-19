@@ -211,7 +211,7 @@ test('pending joins remain loading until the acknowledgement or disposal', async
   assert.equal(f.states.length, 1);
 });
 
-test('game state snapshot revision changes only for loaded room snapshots', () => {
+function createStateManager() {
   const fs = require('node:fs');
   const ts = require('typescript');
   const vue = require('vue');
@@ -222,7 +222,38 @@ test('game state snapshot revision changes only for loaded room snapshots', () =
   const exports = {};
   const load = (id) => (id === 'vue' ? { ...vue, provide() {} } : id.startsWith('@/') ? {} : require(id));
   new Function('require', 'exports', code)(load, exports);
-  const manager = new exports.GameStateManager();
+  return new exports.GameStateManager();
+}
+
+test('in-person players keep physical seat numbers across gaps, rotation and live updates', () => {
+  const manager = createStateManager();
+  const game = () => ({
+    stage: 'selectTeam',
+    history: [],
+    features: { inPerson: true },
+    players: ['a', 'b', 'c'].map((id, index) => ({ id, index: index + 1, features: {} })),
+  });
+  const room = {
+    stage: 'started',
+    seats: ['a', null, 'b', null, null, 'c'],
+    players: game().players,
+    game: game(),
+  };
+  const check = () => assert.deepEqual(manager.game.value.players.map((p) => [p.id, p.index]), [
+    ['b', 3], ['c', 6], ['a', 1],
+  ]);
+  manager.mutateRoomState({ newRoomState: room, userID: 'b' });
+  check();
+  manager.mutateRoomState({ newGameState: game(), userID: 'b' });
+  check();
+  const online = game();
+  online.features.inPerson = false;
+  manager.mutateRoomState({ newGameState: online, userID: 'b' });
+  assert.deepEqual(manager.game.value.players.map((p) => p.index), [2, 3, 1]);
+});
+
+test('game state snapshot revision changes only for loaded room snapshots', () => {
+  const manager = createStateManager();
   const game = { stage: 'selectTeam', history: [], players: [] };
   const room = { stage: 'started', game };
 

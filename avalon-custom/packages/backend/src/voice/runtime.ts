@@ -24,6 +24,7 @@ export function createRoomVoice(manager: Manager) {
       const user = await authenticatedUser(socket.handshake.auth.token);
       const profile = await manager.dbManager.getUserByID(userID);
       const room = manager.rooms[roomID];
+      if (room?.options.features.inPerson) throw Error('forbidden');
       return {
         present: Boolean(
           user.id === userID && socket.connected && socket.rooms.has(roomChannel(roomID)) && room && !room.nextRoomID,

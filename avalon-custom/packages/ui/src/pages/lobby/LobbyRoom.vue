@@ -6,7 +6,7 @@
     :aria-label="
       game.ai
         ? `${game.aiTitle || $t('aiArena.title')}. ${$t('aiArena.language', { language: aiLanguageLabel })}. ${aiStatusLabel}. ${aiAction}`
-        : `${$t(`mainPage.${action}`)} — ${userName}. ${$t(`mainPage.${status}`)}`
+        : `${game.options.features.inPerson ? $t('room.inPerson') : ''} ${$t(`mainPage.${action}`)} — ${userName}. ${$t(`mainPage.${status}`)}`
     "
   >
     <span v-if="game.ai" class="game-emblem ai-emblem" aria-hidden="true">
@@ -29,7 +29,7 @@
     <div class="game-info">
       <div class="game-heading" :title="game.ai ? aiTitle : userName">
         <span v-if="game.ai" class="ai-title">{{ aiTitle }}</span>
-        <span v-else class="host-name">{{ userName }}</span>
+        <span v-else class="host-name"><b v-if="game.options.features.inPerson">{{ $t('room.inPerson') }} · </b>{{ userName }}</span>
       </div>
       <div class="game-details">
         <div v-if="game.ai" class="ai-meta">

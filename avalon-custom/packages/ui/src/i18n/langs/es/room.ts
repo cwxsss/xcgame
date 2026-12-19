@@ -4,6 +4,22 @@
  */
 export default {
   room: {
+    inPersonCreate: 'Crear mesa presencial',
+    inPerson: 'En persona',
+    inPersonIntro:
+      'De 5 a 10 personas, un móvil por jugador. Hablad en persona y usad el móvil para elegir equipo, votar y jugar misiones.',
+    sitInOrder: 'Sentaos en orden y usad los números de asiento al empezar.',
+    discuss: 'Tras debatir, el líder elige y confirma el equipo.',
+    voteOnPhone: 'Vota en tu propio móvil.',
+    secretMission: 'Oculta la pantalla y juega tu carta de misión.',
+    talkInPerson: 'Hablad en persona y jugad en el móvil.',
+    seatNumber: 'Asiento {seat}',
+    showSeatRole: 'Ver mi rol',
+    revealMission: 'Ver cartas de misión',
+    privacyHint: 'Oculta la pantalla. Se cierra en 15 segundos.',
+    hideCard: 'Ocultar',
+    teamSeats: 'Líder {leader} · Equipo de {size} · {team}',
+    noClues: 'No ves otros roles',
     errorNotFound: 'Este UUID es incorrecto',
     backToLobby: 'Volver al lobby',
     restartGame: 'Reiniciar juego',
