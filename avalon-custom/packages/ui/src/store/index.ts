@@ -70,6 +70,15 @@ export const store = createStore<IState>({
     },
 
     updateConnectState(state: IState, value: boolean) {
+      // Guest sign-in replaces the socket while other seats' names are loading.
+      // Invalidate only pending lookups so mounted seats request them again.
+      if (value && state.connect === false) {
+        for (const [uuid, user] of Object.entries(state.users)) {
+          if (user.status !== 'loading') continue;
+          failedProfileLookups.add(uuid);
+          state.users[uuid] = { status: 'loading' };
+        }
+      }
       state.connect = value;
     },
 
@@ -195,11 +204,13 @@ export const store = createStore<IState>({
       if (!state.users[uuid] || failedProfileLookups.has(uuid)) {
         failedProfileLookups.delete(uuid);
         commit('updateUsersState', { uuid, user: { status: 'loading' } });
+        const pending = state.users[uuid];
 
         socket
           .timeout(10000)
           .emitWithAck('getUserProfile', uuid)
           .then((profile) => {
+            if (state.users[uuid] !== pending) return;
             if (isSocketError(profile)) {
               failedProfileLookups.add(uuid);
               eventBus.emit('infoMessage', i18n.global.t('errors.' + profile.error));
@@ -208,6 +219,7 @@ export const store = createStore<IState>({
             commit('updateUsersState', { uuid, user: { status: 'ready', profile } });
           })
           .catch(() => {
+            if (state.users[uuid] !== pending) return;
             failedProfileLookups.add(uuid);
             eventBus.emit('infoMessage', i18n.global.t('errors.requestFailed'));
           });
