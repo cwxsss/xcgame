@@ -94,7 +94,7 @@
           </span>
           <span class="action-status-text">{{ actionStatus.text }}</span>
           <span v-if="actionStatus.waiting > 1" class="action-status-count">
-            {{ t('game.actionWaitingCount', { count: actionStatus.waiting }) }}
+            {{ $t('game.actionWaitingCount', { count: actionStatus.waiting }) }}
           </span>
         </div>
       <PlotCardsPanel v-if="!visibleHistory" :data="gameState.addonsData.plotCards?.activeCards" :game="gameState" />
