@@ -2,6 +2,7 @@ import { InitializeGame, CreateGameReducer } from 'boardgame.io/internal';
 import { INVALID_MOVE } from 'boardgame.io/core';
 import { makeMove } from '../core/action-creators';
 import { SillyKiller } from '../../examples/react-web/src/tabletop/games/silly-killer/silly-killer';
+import { chooseSillyKillerMove } from '../../examples/react-web/src/tabletop/games/silly-killer/bot';
 import {
   drawSignals,
   SIGNAL_GROUPS,
@@ -49,6 +50,111 @@ function toVote(size = 7) {
 }
 const cast = (state, voter, target) =>
   play(state, voter, 'vote', target, state.G.tallies.length);
+
+function mixedTable(size, applications, humans) {
+  const lobby = readyLobby(size, applications);
+  const bots = lobby.G.seats.filter((id) => !humans.includes(id));
+  return play({ ...lobby, G: { ...lobby.G, bots } }, '0', 'startGame');
+}
+
+function stepAI(state, roll = 0.5) {
+  const move = chooseSillyKillerMove(state.G, () => roll);
+  expect(state.G.bots).toContain(move.playerID);
+  return play(state, move.playerID, move.name, ...move.args);
+}
+
+test('a human boss privately cues the AI once per target', () => {
+  let state = mixedTable(6, { 0: ['boss'] }, ['0']);
+  expect(chooseSillyKillerMove(state.G)).toBeNull();
+  const cue = game.phases.play.moves.cueKiller.move;
+  expect(cue({ G: state.G, playerID: '0' }, 0)).toBe(INVALID_MOVE);
+  state = play(state, '0', 'chooseSignal', 1);
+  const { killer, targets } = state.G.secret;
+  expect(view(state, '0').card).toMatchObject({
+    aiPartner: true,
+    cueSent: false,
+  });
+  expect(cue({ G: state.G, playerID: killer }, 0)).toBe(INVALID_MOVE);
+  for (const turn of [0, 1]) {
+    expect(chooseSillyKillerMove(state.G)).toBeNull();
+    expect(cue({ G: state.G, playerID: '0' }, turn - 1)).toBe(INVALID_MOVE);
+    const before = state;
+    state = play(state, '0', 'cueKiller', turn);
+    expect(view(state, '0').card.cueSent).toBe(true);
+    expect(view(state, null)).toEqual(view(before, null));
+    expect(view(state, targets[0])).toEqual(view(before, targets[0]));
+    expect(state.ctx).toEqual(before.ctx);
+    expect(state.deltalog).toEqual([]);
+    expect(cue({ G: state.G, playerID: '0' }, turn)).toBe(INVALID_MOVE);
+    state = stepAI(state);
+    expect(state.G.out).toEqual(targets.slice(0, turn + 1));
+  }
+  expect(cue({ G: state.G, playerID: '0' }, 2)).toBe(INVALID_MOVE);
+  expect(view(state, '0').card.aiPartner).toBeUndefined();
+});
+
+test('only the human killer receives the AI boss hint, even after a miss', () => {
+  let state = mixedTable(7, { 0: ['killer'] }, ['0']);
+  state = stepAI(state);
+  const { targets, boss } = state.G.secret;
+  expect(chooseSillyKillerMove(state.G)).toBeNull();
+  expect(view(state, '0').card).toMatchObject({
+    aiPartner: true,
+    target: targets[0],
+  });
+  expect(view(state, targets[2]).card.target).toBeUndefined();
+  expect(view(state, null).card).toBeUndefined();
+  state = call(state, boss);
+  expect(view(state, '0').card.target).toBe(targets[0]);
+  for (const target of targets.slice(0, 3)) {
+    expect(view(state, '0').card.target).toBe(target);
+    state = call(state, target);
+  }
+  expect(view(state, '0').card.target).toBeUndefined();
+  for (let i = 0; i < 6 && !state.ctx.gameover; i++) state = stepAI(state);
+  expect(state.ctx.gameover).toBeDefined();
+  expect(chooseSillyKillerMove(state.G)).toBeNull();
+});
+
+test('AI fillers leave two human partners to exchange their own signals', () => {
+  let state = mixedTable(5, { 0: ['boss'], 1: ['killer'] }, ['0', '1']);
+  state = play(state, '0', 'chooseSignal', 2);
+  expect(chooseSillyKillerMove(state.G)).toBeNull();
+  expect(view(state, '1').card.target).toBeUndefined();
+  expect(
+    game.phases.play.moves.cueKiller.move({ G: state.G, playerID: '0' }, 0),
+  ).toBe(INVALID_MOVE);
+  state = call(state, state.G.secret.targets[0]);
+  for (const round of [0, 1]) {
+    expect(state.G.tallies).toHaveLength(round);
+    const [, a, b] = state.G.voters;
+    const first = chooseSillyKillerMove(state.G, () => 0.99);
+    expect(first).toEqual({ playerID: a, name: 'vote', args: [b, round] });
+    state = stepAI(state, 0.99);
+    state = stepAI(state, 0);
+    expect(chooseSillyKillerMove(state.G)).toBeNull();
+    state = cast(state, '0', a);
+  }
+  expect(state.ctx.gameover.goodWon).toBe(false);
+});
+
+test.each([5, 6, 7, 8, 9, 10])(
+  'two AI partners can finish a %i-seat game',
+  (size) => {
+    let state = mixedTable(size, { 1: ['boss'], 2: ['killer'] }, ['0']);
+    for (let i = 0; i < 24 && !state.ctx.gameover; i++) {
+      state = chooseSillyKillerMove(state.G)
+        ? stepAI(state)
+        : cast(
+            state,
+            '0',
+            state.G.candidates.find((id) => id !== '0'),
+          );
+    }
+    expect(state.ctx.gameover).toBeDefined();
+    expect(state.G.out).toHaveLength(state.G.goal);
+  },
+);
 
 test('only a ready table can be dealt by its host', () => {
   const { startGame } = game.phases.lobby.moves;

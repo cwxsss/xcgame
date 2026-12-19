@@ -75,6 +75,13 @@
   .mg-lobby-card:has(.sk-apply) .mg-lobby-actions {
     grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
   }
+  .mg-lobby-card:has(.sk-apply) .mg-lobby-actions:has(> :nth-child(3)) {
+    grid-template-columns: 1fr 1fr 1.4fr;
+  }
+  .mg-lobby-card:has(.sk-apply) .mg-lobby-actions .mg-btn {
+    padding-inline: 4px;
+    min-height: 42px;
+  }
 }
 .sk-intro {
   color: #e9e7d7;
@@ -176,6 +183,14 @@
   height: 34px;
   font-size: 14px;
   border-radius: 18px;
+}
+.sk-modal-tools {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+.sk-modal-tools button {
+  margin-left: 0;
 }
 .sk-case {
   display: grid;
@@ -406,6 +421,9 @@
 }
 .sk-task p {
   line-height: 1.6;
+}
+.sk-modal .sk-primary:disabled {
+  opacity: 0.82;
 }
 .sk-target {
   color: var(--gold);

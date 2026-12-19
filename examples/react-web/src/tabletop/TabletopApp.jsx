@@ -73,7 +73,7 @@ const games = {
     category: 'strategy',
     symbol: '🕶️',
     counts: [5, 6, 7, 8, 9, 10],
-    description: '每人一部手机。全程只用动作接头、传目标，看谁能揪出老板。',
+    description: '靠动作接头、传目标，找出幕后老板。可用 AI 补空座，一个人也能开局。',
     game: SillyKiller,
     board: SillyKillerBoard,
     isWaiting: (G) => !G.started,
@@ -1206,14 +1206,16 @@ function Room({ room, roomCodeButton }) {
       setRematchBusy(false);
     }
   }
-  async function startWithAI() {
+  async function startWithAI(roles) {
     if (startingWithAI) return;
     setStartingWithAI(true);
     setError('');
     try {
-      await request(`${roomPath(room)}/start-ai`, {
-        credentials: seat.credentials,
-      });
+      const body = { credentials: seat.credentials };
+      if (room.game === SillyKiller.name && Array.isArray(roles)) {
+        body.roles = roles;
+      }
+      await request(`${roomPath(room)}/start-ai`, body);
     } catch (cause) {
       setError(cause.message);
     } finally {

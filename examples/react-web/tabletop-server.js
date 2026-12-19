@@ -25,6 +25,11 @@ import { Gomoku } from './src/tabletop/games/gomoku/gomoku';
 import { Xiangqi } from './src/tabletop/games/xiangqi/xiangqi';
 import { Codenames } from './src/tabletop/games/codenames/codenames';
 import { SillyKiller } from './src/tabletop/games/silly-killer/silly-killer';
+import {
+  chooseSillyKillerMove,
+  nextSillyKillerBot,
+  sillyKillerDelay,
+} from './src/tabletop/games/silly-killer/bot';
 import { LoveLetter } from './src/tabletop/games/love-letter/love-letter';
 import { Rummikub } from './src/tabletop/games/rummikub/rummikub';
 import { ImTheBoss } from './src/tabletop/games/im-the-boss/im-the-boss';
@@ -58,10 +63,10 @@ setProofSigner((payload) => {
 
 const isWaiting = (G) => Boolean(G && !G.started);
 
-function fillBots() {
+function fillBots(game) {
   return {
     client: false,
-    move({ G, playerID }, seats) {
+    move({ G, playerID }, seats, roles) {
       if (
         !isWaiting(G) ||
         playerID !== '0' ||
@@ -77,6 +82,13 @@ function fillBots() {
         )
       ) {
         return INVALID_MOVE;
+      }
+      // One click must submit the same private choices as the Ready button.
+      // If already ready, keep the request the host previously submitted.
+      if (game.name === SillyKiller.name && !G.ready[0]) {
+        const ready = game.phases.lobby.moves.readyUp;
+        if (ready.move({ G, playerID }, roles) === INVALID_MOVE)
+          return INVALID_MOVE;
       }
       G.bots = seats;
       G.ready[0] = true;
@@ -95,7 +107,7 @@ function withLobbyBots(game) {
         ...controlled.phases.lobby,
         moves: {
           ...game.phases.lobby.moves,
-          fillBots: fillBots(),
+          fillBots: fillBots(game),
         },
       },
     },
@@ -107,7 +119,7 @@ const games = [
   withLobbyBots(Gomoku),
   withLobbyBots(Xiangqi),
   withLobbyBots(Codenames),
-  SillyKiller,
+  withLobbyBots(SillyKiller),
   withLobbyBots(LoveLetter),
   withLobbyBots(Rummikub),
   withLobbyBots(ImTheBoss),
@@ -214,6 +226,10 @@ function botMove(gameName, state, checkOnly = false) {
     return null;
   if (isWaiting(activeG) && activeG.ready.every(Boolean))
     return { playerID: '0', name: 'startGame' };
+  if (gameName === SillyKiller.name)
+    return checkOnly
+      ? nextSillyKillerBot(activeG)
+      : chooseSillyKillerMove(activeG);
   if (gameName === 'doudizhu') {
     if (activeG.stage === 'double') {
       const id = botPlayers.find(
@@ -247,8 +263,19 @@ function scheduleRoom(gameName, matchID, delay = botDelay(gameName)) {
       await server.transport.getMatchQueue(matchID).add(async () => {
         let { state } = await server.db.fetch(matchID, { state: true });
         if (!state || state.ctx.gameover) return;
-        // AI 首叫会让客户端收齐整手牌。按本次发牌的时间等待，重连不重新计时。
         const { G, ctx } = state;
+        if (gameName === SillyKiller.name && nextSillyKillerBot(G)) {
+          const { metadata } = await server.db.fetch(matchID, {
+            metadata: true,
+          });
+          const wait =
+            (metadata?.updatedAt ?? 0) + sillyKillerDelay(G) - Date.now();
+          if (wait > 0) {
+            scheduleRoom(gameName, matchID, wait);
+            return;
+          }
+        }
+        // AI 首叫会让客户端收齐整手牌。按本次发牌的时间等待，重连不重新计时。
         if (
           gameName === 'doudizhu' &&
           G.started &&
@@ -1383,7 +1410,6 @@ server.app.use(async (ctx, next) => {
       );
     }
     if (ctx.method === 'POST' && action === 'start-ai') {
-      if (gameName === SillyKiller.name) ctx.throw(409, '现场暗号需要真人参与');
       return parseRoomRequest(ctx, () =>
         server.transport.getMatchQueue(matchID).add(async () => {
           const { metadata, state } = await server.db.fetch(matchID, {
@@ -1410,7 +1436,10 @@ server.app.use(async (ctx, next) => {
             await runGameMove(gameName, matchID, state, {
               playerID,
               name: 'fillBots',
-              args: [empty],
+              args:
+                gameName === SillyKiller.name
+                  ? [empty, ctx.request.body.roles ?? []]
+                  : [empty],
             });
             const { state: updated } = await server.db.fetch(matchID, {
               state: true,
@@ -1476,9 +1505,10 @@ server
       for (const matchID of matches) {
         const { state } = await server.db.fetch(matchID, { state: true });
         if (
-          state?.ctx.phase === 'play' &&
-          (state.G.autoPlayPlayers?.length ||
-            Number.isFinite(nextDeadline(gName, state.G)))
+          (gName === SillyKiller.name && state?.G.bots?.length) ||
+          (state?.ctx.phase === 'play' &&
+            (state.G.autoPlayPlayers?.length ||
+              Number.isFinite(nextDeadline(gName, state.G))))
         ) {
           scheduleRoom(gName, matchID);
         }

@@ -31,6 +31,118 @@ async function layout(page) {
   });
 }
 
+async function checkSolo({ page, post, base, pageErrors }, viewport) {
+  const { matchID } = await post('/games/silly-killer/create', {
+    numPlayers: 5,
+    unlisted: true,
+  });
+  const seat = await post(`/games/silly-killer/${matchID}/join`, {
+    playerID: '0',
+    playerName: '单人试玩',
+  });
+  const tab = await page.context().newPage();
+  tab.on('pageerror', (e) => pageErrors.push(e.message));
+  tab.setDefaultTimeout(12_000);
+  await tab.setViewportSize(viewport);
+  await tab.addInitScript(
+    ({ matchID, credentials }) => {
+      localStorage.setItem(
+        'tabletop-seat:silly-killer:' + matchID,
+        JSON.stringify({ playerID: '0', credentials }),
+      );
+    },
+    { matchID, credentials: seat.playerCredentials },
+  );
+  const result = tab.getByRole('dialog', { name: '结算' });
+  const capture = async (stage) => {
+    if (process.env.TABLETOP_SCREEN_DIR)
+      await tab.screenshot({
+        path: path.join(
+          process.env.TABLETOP_SCREEN_DIR,
+          `killer-ai-${stage}-${viewport.width}.png`,
+        ),
+      });
+  };
+  let baseline;
+  const check = async () => {
+    const metrics = await layout(tab);
+    assert.equal(metrics.length, baseline.length);
+    metrics.forEach((n, i) => assert.ok(Math.abs(n - baseline[i]) <= 1));
+  };
+  try {
+    await tab.goto(`${base}/#/room/silly-killer/${matchID}`);
+    await click(tab, '申请为老板');
+    if (viewport.width === 390) {
+      await click(tab, '准备');
+      await tab.getByRole('button', { name: '取消准备' }).waitFor();
+    }
+    await capture('lobby');
+    await tab.getByRole('button', { name: /AI补齐开局/ }).click();
+    await tab.locator('body.tt-in-game .sk-table').waitFor();
+    baseline = await layout(tab);
+    assert.equal(await tab.locator('.sk-seat').count(), 5);
+    assert.equal(
+      await tab
+        .locator('.sk-seat')
+        .filter({ hasText: /AI 玩家/ })
+        .count(),
+      4,
+    );
+    assert.equal(await tab.locator('.voice-panel').count(), 0);
+    await click(tab, '查看我的身份');
+    await tab.locator('.sk-options button').first().click();
+    await click(tab, '确认暗号');
+    await tab.getByRole('button', { name: '示意 AI 杀手' }).waitFor();
+    await capture('boss');
+    await click(tab, '示意 AI 杀手');
+    await tab.getByText('指认老板', { exact: true }).waitFor();
+    await capture('vote');
+    await click(tab, '记录');
+    await click(tab, '我的身份');
+    assert.equal(await tab.locator('.sk-role').textContent(), '老板');
+    await close(tab);
+    await check();
+    // A tie may lead to one additional ballot.
+    for (let round = 0; round < 2; round++) {
+      const candidate = tab.locator('.sk-seat:enabled').first();
+      await candidate.click();
+      await tab.getByRole('button', { name: /确认投给/ }).click();
+      await result.or(tab.getByText('平票加投', { exact: true })).waitFor();
+      if (await result.isVisible()) break;
+    }
+    await result.waitFor();
+    await check();
+    await click(tab, '再来一局');
+    await tab.locator('.sk-apply').waitFor();
+    assert.equal(
+      await tab.locator('.mg-seat-name').filter({ hasText: /AI/ }).count(),
+      4,
+    );
+    await click(tab, '申请为杀手');
+    await click(tab, '准备');
+    await tab.locator('body.tt-in-game .sk-table').waitFor();
+    await check();
+    await tab.reload();
+    await click(tab, '查看我的身份');
+    const clue = await tab.locator('.sk-task').textContent();
+    await capture('killer');
+    const target = Number(clue.match(/(\d+)\s*号/)?.[1]);
+    assert.ok(target >= 2 && target <= 5, clue);
+    await click(tab, '选择目标');
+    await choose(tab, target - 1);
+    await click(tab, `确认指向 ${target} 号`);
+    await result.waitFor();
+    await result.getByText(/命中出局/).waitFor();
+    await check();
+    console.log(
+      viewport.width,
+      '单人 AI 补齐、示意、投票、换身份再开、重连和结算通过',
+    );
+  } finally {
+    await tab.close();
+  }
+}
+
 // Exercise a full table through independent clients. No knowledge of the deal
 // is needed beyond what each player sees when they look at their own card.
 module.exports = async function checkParty({
@@ -46,7 +158,7 @@ module.exports = async function checkParty({
   const players = [page];
   page.setDefaultTimeout(8000);
   await page.setViewportSize(sizes[0]);
-  assert.equal(await page.getByText(/AI补齐开局/).count(), 0);
+  await page.getByRole('button', { name: /AI补齐开局/ }).waitFor();
   assert.equal(await page.locator('.voice-panel').count(), 0);
   const voice = io(base + '/tabletop-voice', {
     extraHeaders: { Cookie: cookie },
@@ -131,6 +243,10 @@ module.exports = async function checkParty({
   }
 
   try {
+    await page
+      .getByRole('button', { name: /AI补齐开局/ })
+      .waitFor({ state: 'hidden' });
+    assert.equal(await guests[0].getByText(/AI补齐开局/).count(), 0);
     const start = page.getByRole('button', { name: '开始游戏' });
     await click(page, '申请为老板');
     await click(page, '申请为杀手');
@@ -313,4 +429,6 @@ module.exports = async function checkParty({
   } finally {
     await Promise.all(guests.map((p) => p.context().close()));
   }
+  for (const viewport of sizes)
+    await checkSolo({ page, post, base, pageErrors }, viewport);
 };
