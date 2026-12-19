@@ -43,6 +43,7 @@ export function SharedGameLobby({
   onStartWithAI,
   startingWithAI,
   seatLabel,
+  statusText = '等待全员准备',
   children,
 }) {
   const numPlayers = ctx.numPlayers;
@@ -62,7 +63,7 @@ export function SharedGameLobby({
         <span className={`mg-pill ${isConnected ? 'is-live' : 'is-warn'}`}>
           {isConnected ? '在线' : '重连中'}
         </span>
-        <span className="mg-status-text">等待全员准备</span>
+        <span className="mg-status-text">{statusText}</span>
         <FullscreenButton />
       </div>
 

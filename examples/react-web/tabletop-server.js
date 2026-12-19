@@ -24,6 +24,7 @@ import { chooseSplendorBotMove } from './src/tabletop/games/splendor/splendor-bo
 import { Gomoku } from './src/tabletop/games/gomoku/gomoku';
 import { Xiangqi } from './src/tabletop/games/xiangqi/xiangqi';
 import { Codenames } from './src/tabletop/games/codenames/codenames';
+import { SillyKiller } from './src/tabletop/games/silly-killer/silly-killer';
 import { LoveLetter } from './src/tabletop/games/love-letter/love-letter';
 import { Rummikub } from './src/tabletop/games/rummikub/rummikub';
 import { ImTheBoss } from './src/tabletop/games/im-the-boss/im-the-boss';
@@ -106,6 +107,7 @@ const games = [
   withLobbyBots(Gomoku),
   withLobbyBots(Xiangqi),
   withLobbyBots(Codenames),
+  SillyKiller,
   withLobbyBots(LoveLetter),
   withLobbyBots(Rummikub),
   withLobbyBots(ImTheBoss),
@@ -1381,6 +1383,7 @@ server.app.use(async (ctx, next) => {
       );
     }
     if (ctx.method === 'POST' && action === 'start-ai') {
+      if (gameName === SillyKiller.name) ctx.throw(409, '现场暗号需要真人参与');
       return parseRoomRequest(ctx, () =>
         server.transport.getMatchQueue(matchID).add(async () => {
           const { metadata, state } = await server.db.fetch(matchID, {
