@@ -14,6 +14,8 @@ import { Xiangqi } from './games/xiangqi/xiangqi';
 import { XiangqiBoard } from './games/xiangqi/XiangqiBoard';
 import { Codenames } from './games/codenames/codenames';
 import { CodenamesBoard } from './games/codenames/CodenamesBoard';
+import { SillyKiller } from './games/silly-killer/silly-killer';
+import { SillyKillerBoard } from './games/silly-killer/SillyKillerBoard';
 import { LoveLetter } from './games/love-letter/love-letter';
 import { LoveLetterBoard } from './games/love-letter/LoveLetterBoard';
 import { Rummikub } from './games/rummikub/rummikub';
@@ -64,6 +66,17 @@ const games = {
     description: '秘密领取身份，组队执行任务，在投票与发言中识别敌友。',
     category: 'strategy',
     externalPath: '/avalon/',
+  },
+  'silly-killer': {
+    title: '笨蛋杀手',
+    kind: '线下聚会',
+    category: 'strategy',
+    symbol: '🕶️',
+    counts: [5, 6, 7, 8, 9, 10],
+    description: '每人一部手机。全程只用动作接头、传目标，看谁能揪出老板。',
+    game: SillyKiller,
+    board: SillyKillerBoard,
+    isWaiting: (G) => !G.started,
   },
   gomoku: {
     title: '五子棋',
@@ -1483,13 +1496,15 @@ function Room({ room, roomCodeButton }) {
                 ? { onStartWithAI: startWithAI, startingWithAI }
                 : {})}
             />
-            <VoicePanel
-              key={`voice:${seat.playerID}`}
-              gameName={room.game}
-              matchID={room.matchID}
-              onSeatReplaced={announceSeatLost}
-              {...seat}
-            />
+            {room.game !== SillyKiller.name && (
+              <VoicePanel
+                key={`voice:${seat.playerID}`}
+                gameName={room.game}
+                matchID={room.matchID}
+                onSeatReplaced={announceSeatLost}
+                {...seat}
+              />
+            )}
           </>
         ) : (
           <>

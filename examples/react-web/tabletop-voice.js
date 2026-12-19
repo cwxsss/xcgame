@@ -137,6 +137,9 @@ export function registerTabletopVoice(io, db) {
   namespace.use(async (socket, next) => {
     const auth = socket.handshake?.auth || {};
     const { gameName, matchID, playerID, credentials } = auth;
+    if (gameName === 'silly-killer') {
+      return next(new Error('Voice disabled for this game'));
+    }
     if (
       !validToken(gameName, 64) ||
       !validToken(matchID, 128) ||

@@ -13,6 +13,7 @@ const games = [
   ['gomoku', 2, '.mg-lobby'],
   ['xiangqi', 2, '.mg-lobby'],
   ['codenames', 4, '.mg-lobby'],
+  ['silly-killer', 10, '.mg-lobby'],
   ['love-letter', 2, '.mg-lobby'],
   ['rummikub', 2, '.mg-lobby'],
   ['im-the-boss', 3, '.mg-lobby'],
@@ -716,11 +717,11 @@ async function main() {
             assert.equal(columns, 2);
           }
           for (const [name, count] of [
-            ['策略桌游', 8],
+            ['策略桌游', 9],
             ['传统牌类', 2],
             ['休闲游戏', 2],
             ['扑克类', 6],
-            ['全部', 18],
+            ['全部', 19],
           ]) {
             await hall.getByRole('tab', { name: new RegExp(name) }).click();
             assert.equal(await hall.locator('.tt-game').count(), count, name);
@@ -981,6 +982,18 @@ async function main() {
         await page.locator('.mg-lobby').waitFor();
       }
       if (game === 'doudizhu') await checkDoudizhuLandscape(page);
+      if (game === 'silly-killer') {
+        await require('./test-silly-killer-browser.cjs')({
+          browser,
+          page,
+          post,
+          matchID,
+          base,
+          cookie,
+          seat,
+          pageErrors,
+        });
+      }
       assert.deepEqual(pageErrors, [], game);
       await context.close();
       await browser.close();

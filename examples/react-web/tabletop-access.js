@@ -26,6 +26,7 @@ const attemptsPerIP = 5;
 const GAME_CATALOG = [
   { id: 'splendor', title: '宝石商人' },
   { id: 'avalon', title: '阿瓦隆' },
+  { id: 'silly-killer', title: '笨蛋杀手' },
   { id: 'gomoku', title: '五子棋' },
   { id: 'xiangqi', title: '中国象棋' },
   { id: 'codenames', title: '行动代号' },

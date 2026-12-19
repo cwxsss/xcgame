@@ -60,7 +60,9 @@ export function RoomMenu({
           <>
             <h3>退出游戏？</h3>
             <p>
-              将断开牌桌和语音连接，保留本机座位。对局和倒计时会继续，不会替你认输。
+              {gameKey === 'silly-killer'
+                ? '退出后保留本机座位，重新进入房间即可继续。'
+                : '将断开牌桌和语音连接，保留本机座位。对局和倒计时会继续，不会替你认输。'}
             </p>
             <button type="button" className="tt-exit" onClick={exit}>
               确认退出
