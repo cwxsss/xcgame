@@ -1,10 +1,10 @@
 <template>
   <template v-if="targetIsRole(target)">
     <component
-      :is="linked ? 'LocaleLink' : 'span'"
+      :is="roleLinked ? 'LocaleLink' : 'span'"
       class="preview-link"
       :class="rolesShortInfo[target].loyalty + '-role'"
-      :to="linked ? { name: toSnakeCase(normalizeRoleRoute) } : undefined"
+      :to="roleLinked ? { name: toSnakeCase(normalizeRoleRoute) } : undefined"
     >
       <PlayerIcon thumbnail class="icon-in-link" :icon="target" />
       <template v-if="text !== ''">
@@ -62,7 +62,12 @@ export default defineComponent({
     },
   },
   computed: {
+    roleLinked(): boolean {
+      // The assassin has an in-game description but no standalone wiki route.
+      return this.linked && this.target !== 'assassin';
+    },
     normalizeRoleRoute(): string {
+      if (this.target === 'wraith') return 'oberon';
       if (this.target === 'tristan' || this.target === 'isolde') return 'lovers';
       if (this.target === 'goodLancelot' || this.target === 'evilLancelot') return 'lancelots';
       return this.target;
@@ -87,6 +92,8 @@ export default defineComponent({
   gap: 4px;
   align-items: baseline;
 }
+
+span.preview-link { cursor: default; }
 
 .icon-in-link {
   display: inline-block;

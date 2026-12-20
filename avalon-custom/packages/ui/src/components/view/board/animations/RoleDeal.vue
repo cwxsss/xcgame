@@ -22,7 +22,8 @@
           </div>
           <div class="role-deal-face" :data-loyalty="rolesShortInfo[deckRole].loyalty">
             <div class="role-deal-art" :style="calculateRolePortraitStyle(deckRole)">
-              <img :src="calculateRoleUrl(deckRole)" alt="" />
+              <PlayerIcon v-if="deckRole === 'assassin'" :icon="deckRole" />
+              <img v-else :src="calculateRoleUrl(deckRole)" alt="" />
             </div>
             <img
               class="role-deal-seal"
@@ -55,7 +56,8 @@
         </div>
         <div v-else class="role-deal-face" :data-loyalty="roleInfo.loyalty">
           <div class="role-deal-art" :style="calculateRolePortraitStyle(role)">
-            <img :src="calculateRoleUrl(role)" alt="" />
+            <PlayerIcon v-if="role === 'assassin'" :icon="role" />
+            <img v-else :src="calculateRoleUrl(role)" alt="" />
           </div>
           <img class="role-deal-seal" :src="teamImage(role)" :alt="t('game.' + roleInfo.loyalty)" />
           <h2>{{ t('roles.' + role) }}</h2>
@@ -75,6 +77,7 @@ import type { TVisibleRole } from '@avalon/types';
 import { getImagePathByID } from '@/helpers/images';
 import { calculateRoleUrl, calculateRolePortraitStyle } from '@/helpers/styles';
 import { rolesShortInfo } from '@/components/view/information/const';
+import PlayerIcon from '@/components/view/information/PlayerIcon.vue';
 
 const props = defineProps<{
   board: HTMLElement;
@@ -232,8 +235,8 @@ async function prepareDeck(token: number) {
 
 onMounted(async () => {
   const token = generation;
-  const preload = new Image();
-  preload.src = calculateRoleUrl(props.role);
+  // The independent assassin portrait lives in the shared tabletop sprite.
+  if (props.role !== 'assassin') new Image().src = calculateRoleUrl(props.role);
   await nextTick();
   if (token !== generation) return;
   await prepareDeck(token);
@@ -407,6 +410,11 @@ async function finish() {
   overflow: hidden;
   border: 1px solid #aa8d5a70;
   background: #191b1c;
+}
+.role-deal-art .player-icon-image {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
 }
 .role-deal-art img {
   width: 100%;
