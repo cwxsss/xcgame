@@ -103,12 +103,12 @@ export const trickster: { [key in TLanguage]: Dictionary<string> } = {
 		`,
   },
   'zh-CN': {
-    seoHeading: '阿瓦隆骗子：假阵营查验与梅林视野',
+    seoHeading: '阿瓦隆欺诈师：假阵营查验与梅林视野',
     seoTeam: '坏人。查验显示好人不会改变你的真实阵营。',
     seoAbility: '本站{trickster}在阵营查验中显示为好人，包括{ladyOfLake}、{cleric}及{witch}提供的查验。',
-    seoLimit: '骗子能躲过梅林吗？不能，{merlin}仍看到他是坏人。{troublemaker}正好相反：本身是好人，查验却显示坏人。',
+    seoLimit: '欺诈师能躲过梅林吗？不能，{merlin}仍看到他是坏人。{troublemaker}正好相反：本身是好人，查验却显示坏人。',
     seoScenario1: '好人查验结果可以支持你的伪装，但不证明失败任务中没有坏人。',
-    seoScenario2: '如果梅林的公开推理与好人查验结果冲突，不要用反应暴露私有信息：其他人不知道是否由骗子造成。',
+    seoScenario2: '如果梅林的公开推理与好人查验结果冲突，不要用反应暴露私有信息：其他人不知道是否由欺诈师造成。',
     generalTipsTitle: '一般提示:',
     generalTipsCultivateTrustTitle: '培养可信的人设:',
     generalTipsCultivateTrust: `
@@ -124,12 +124,12 @@ export const trickster: { [key in TLanguage]: Dictionary<string> } = {
 		`,
   },
   'zh-TW': {
-    seoHeading: '阿瓦隆騙子：假陣營查驗與梅林視野',
+    seoHeading: '阿瓦隆欺詐師：假陣營查驗與梅林視野',
     seoTeam: '壞人。查驗顯示好人不會改變你的真實陣營。',
     seoAbility: '本站{trickster}在陣營查驗中顯示為好人，包括{ladyOfLake}、{cleric}及{witch}提供的查驗。',
-    seoLimit: '騙子能躲過梅林嗎？不能，{merlin}仍看到他是壞人。{troublemaker}正好相反：本身是好人，查驗卻顯示壞人。',
+    seoLimit: '欺詐師能躲過梅林嗎？不能，{merlin}仍看到他是壞人。{troublemaker}正好相反：本身是好人，查驗卻顯示壞人。',
     seoScenario1: '好人查驗結果可以支持你的偽裝，但不證明失敗任務中沒有壞人。',
-    seoScenario2: '如果梅林的公開推理與好人查驗結果衝突，不要用反應暴露私有資訊：其他人不知道是否由騙子造成。',
+    seoScenario2: '如果梅林的公開推理與好人查驗結果衝突，不要用反應暴露私有資訊：其他人不知道是否由欺詐師造成。',
     generalTipsTitle: '一般提示:',
     generalTipsCultivateTrustTitle: '建立可信形象:',
     generalTipsCultivateTrust: `

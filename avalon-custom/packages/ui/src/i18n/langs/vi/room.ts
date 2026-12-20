@@ -1,4 +1,12 @@
 export default {
+  roleRoster: {
+    invalid: 'Một phe có quá nhiều vai trò.',
+    title: 'Vai trò',
+    count: '{count} người',
+    preview: 'Đã ngồi: {count} · Mẫu 5 người',
+    auto: 'Tự động',
+    excess: 'Thừa {count}',
+  },
   room: {
     inPersonCreate: 'Tạo bàn trực tiếp',
     inPerson: 'Cùng bàn',

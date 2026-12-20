@@ -64,6 +64,7 @@
               <h3>{{ $t('startPanel.options') }}</h3>
             </div>
             <p class="host-description">{{ $t(roomState.options.features.inPerson ? 'room.inPersonIntro' : 'hostMenu.settingsHint') }}</p>
+            <RoleRosterPreview :roles="options.roles" :wtf-mode="options.features?.wtfMode" :player-count="roomState.players.length" />
             <div class="host-settings">
               <Options
                 v-for="section in ['roles', 'addons', 'features'] as const"
@@ -181,11 +182,12 @@ import TimerButton from '@/components/view/options/TimerButton.vue';
 import RoomBotSettings from '@/components/view/options/RoomBotSettings.vue';
 import CustomTimerControls from '@/components/view/board/modules/CustomTimerControls.vue';
 import UserPreview from '@/components/user/UserPreview.vue';
+import RoleRosterPreview from '@/components/view/information/RoleRosterPreview.vue';
 import { useRoomOptions } from '@/components/view/options/room-options';
 import { defaultCustomRules } from '@/components/view/options/options-state';
 
 export default defineComponent({
-  components: { Options, TimerButton, RoomBotSettings, UserPreview, CustomTimerControls },
+  components: { Options, TimerButton, RoomBotSettings, UserPreview, CustomTimerControls, RoleRosterPreview },
   props: {
     roomState: { type: Object as PropType<TPageRoomState>, required: true },
     gameEnded: { type: Boolean, default: false },

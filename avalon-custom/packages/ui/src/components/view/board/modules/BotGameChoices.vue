@@ -1,5 +1,8 @@
 <template>
   <section class="bot-game-choices" :aria-label="$t('aiArena.playWithBots')">
+    <Teleport to="body">
+      <RoleRosterPreview floating :roles="aiRoles" :player-count="selectedPlayerCount" />
+    </Teleport>
     <div v-if="difficulty" class="prepared-bot-game">
       <h2 class="bot-table">{{ rosterText }}</h2>
       <p>{{ waitingForPlayers ? waitingText : $t('aiArena.ready') }}</p>
@@ -144,6 +147,7 @@
             </label>
           </div>
           <p class="bot-sheet-note">{{ rosterText }}</p>
+          <RoleRosterPreview :roles="aiRoles" :player-count="selectedPlayerCount" />
           <div class="bot-sheet-explanations">
             <p v-if="beginner">{{ $t('aiArena.botBeginnerHint') }}</p>
             <template v-else>
@@ -206,6 +210,8 @@ import { socket } from '@/api/socket';
 import type { AiBotDifficulty, AiLanguage, AiPlayerCount } from '@avalon/types';
 import type { PlayMode } from '@avalon/types/game/play-mode';
 import { aiPlayerCounts } from '@avalon/types/room/ai-player-counts';
+import RoleRosterPreview from '@/components/view/information/RoleRosterPreview.vue';
+import { aiHumanRoles } from '@avalon/types/room/ai-roles';
 import BotGameTimer from './BotGameTimer.vue';
 const props = defineProps<{
   roomID: string;
@@ -226,6 +232,9 @@ const { canPlay, botModes, botsBusy, botWaitHours, accessStatus, refresh } = use
 const formatHours = (hours: number) => new Intl.NumberFormat(locale.value.replace('_', '-')).format(hours);
 const botDifficulties = ['regular'] as const;
 const selectedPlayerCount = ref<AiPlayerCount>(props.playerCount ?? 5);
+const aiRoles = computed(() =>
+  Object.fromEntries(aiHumanRoles(selectedPlayerCount.value).filter((role) => role !== 'servant' && role !== 'minion').map((role) => [role, 1])),
+);
 const selectedPlayMode = ref<PlayMode>(props.playMode ?? 'classic');
 const expectedHumanCount = computed(() => (props.withFriend ? (props.humanSeats ?? 2) : 1));
 const openHumanSeats = computed(() => Math.max(0, expectedHumanCount.value - (props.humanCount ?? 1)));

@@ -24,7 +24,7 @@
               <div v-if="!roomState.ai?.publicBotGame" class="options-panel mb-4">
                 <div class="options-title">{{ $t('game.rolesAndAddons') }}</div>
                 <OptionsPreview
-                  :roles="roomState.options.roles"
+                  :roles="previewRoles"
                   :addons="roomState.options.addons"
                   :max-view="10"
                   class="options-preview"
@@ -68,6 +68,7 @@
             v-if="!seat.player"
             type="button"
             class="open-seat"
+            :style="{ transform: calculateRotate(i, true, boardSeats.length), translate: '0 -50%' }"
             :disabled="seatDisabled || (roomState.stage !== 'created' && !(roomState.stage === 'locked' && isUserInGame))"
             :aria-busy="seatAction === seat.index"
             :aria-label="seatLabel(seat.index)"
@@ -75,7 +76,7 @@
             @click="onSeatClick(seat.index)"
           >
             <span class="open-seat-avatar" aria-hidden="true"><span>+</span></span>
-            <span class="open-seat-label">{{ seatLabel(seat.index) }}</span>
+            <span class="open-seat-label">{{ $t('room.seatNumber', { seat: seat.index + 1 }) }}</span>
           </button>
           <template v-else>
             <div
@@ -140,9 +141,17 @@
       </div>
     </div>
 
+    <RoleRosterPreview
+      v-if="roomState.stage !== 'started' && !roomState.ai"
+      floating
+      :in-person="roomState.options.features.inPerson"
+      :roles="roomState.options.roles"
+      :wtf-mode="roomState.options.features.wtfMode"
+      :player-count="roomState.players.length"
+    />
     <InPersonTable
-      v-if="roomState.options?.features?.inPerson"
-      :game="roomState.stage === 'started' ? gameState : undefined"
+      v-if="roomState.stage === 'started' && roomState.options?.features?.inPerson"
+      :game="gameState"
       :user-id="playerInGame?.id"
       :revealing="!!visibleHistory || assassinationActive"
     />
@@ -182,6 +191,8 @@ import Game from '@/components/view/board/game/Game.vue';
 import TrapperReveal from './game/modules/TrapperReveal.vue';
 import StartPanel from '@/components/view/panels/StartPanel.vue';
 import OptionsPreview from '@/components/view/information/OptionsPreview.vue';
+import { calculateRoleRoster } from '@/helpers/role-roster';
+import RoleRosterPreview from '@/components/view/information/RoleRosterPreview.vue';
 import AnnounceLoyalty from '@/components/view/board/game/modules/AnnounceLoyalty.vue';
 import CustomTimerControls from '@/components/view/board/modules/CustomTimerControls.vue';
 import eventBus from '@/helpers/event-bus';
@@ -227,6 +238,7 @@ export default defineComponent({
     GameTimer,
     AnnounceLoyalty,
     OptionsPreview,
+    RoleRosterPreview,
     CustomTimerControls,
     RoleDeal,
     InPersonTable,
@@ -549,6 +561,12 @@ export default defineComponent({
     const playerInGame = computed(() => {
       if (roomState.value.stage !== 'started') return undefined;
       return gameState.value?.players.find((player) => player.id === store.state.profile?.id);
+    });
+
+    const previewRoles = computed(() => {
+      const { players, options } = roomState.value;
+      const roster = calculateRoleRoster(options.roles, players.length, options.features.wtfMode);
+      return Object.fromEntries(roster.groups.flatMap((group) => group.entries.map(({ role, count }) => [role, count])));
     });
 
     const players = computed(() => {
@@ -916,6 +934,7 @@ export default defineComponent({
       liveGame,
       players,
       boardSeats,
+      previewRoles,
       isUserInGame,
       seatLabel,
       seatAction,

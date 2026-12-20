@@ -78,12 +78,12 @@ export const troublemaker: { [key in TLanguage]: Dictionary<string> } = {
       'Если злой игрок заявляет, что он {troublemaker}, быстро оспаривайте его заявление и проясняйте ситуацию, чтобы предотвратить путаницу.',
   },
   'zh-CN': {
-    seoHeading: '阿瓦隆麻烦友：好人为何被查成坏人',
+    seoHeading: '阿瓦隆捣蛋鬼：好人为何被查成坏人',
     seoTeam: '好人。{troublemaker}虽然被查为坏人，仍随好人获胜。',
-    seoAbility: '本站{ladyOfLake}、{cleric}及{witch}能力提供的查验，会将麻烦友显示为坏人。',
+    seoAbility: '本站{ladyOfLake}、{cleric}及{witch}能力提供的查验，会将捣蛋鬼显示为坏人。',
     seoLimit:
       '玩家必须说谎或出失败吗？不用。错误的查验结果由能力自动产生；玩家可以说真话，任务必须出成功。这项能力不会让{merlin}把你看成坏人。',
-    seoScenario1: '被查为坏人时，如果本局启用麻烦友，可以解释这种可能。但单凭声称角色不能证明清白，坏人也能这样说。',
+    seoScenario1: '被查为坏人时，如果本局启用捣蛋鬼，可以解释这种可能。但单凭声称角色不能证明清白，坏人也能这样说。',
     seoScenario2: '用投票和组队记录支持自己的解释。可对比{trickster}：他是真坏人，查验却显示好人。',
     generalTips: '一般提示：',
     generalTipsRevealTitle: '战略性揭示',
@@ -93,12 +93,12 @@ export const troublemaker: { [key in TLanguage]: Dictionary<string> } = {
     generalTipsCounteractDesc: '如果一个邪恶玩家声称自己是{troublemaker}，请迅速挑战他们的声明并澄清情况，以防止混淆。',
   },
   'zh-TW': {
-    seoHeading: '阿瓦隆麻煩友：好人為何被查成壞人',
+    seoHeading: '阿瓦隆搗蛋鬼：好人為何被查成壞人',
     seoTeam: '好人。{troublemaker}雖然被查為壞人，仍隨好人獲勝。',
-    seoAbility: '本站{ladyOfLake}、{cleric}及{witch}能力提供的查驗，會將麻煩友顯示為壞人。',
+    seoAbility: '本站{ladyOfLake}、{cleric}及{witch}能力提供的查驗，會將搗蛋鬼顯示為壞人。',
     seoLimit:
       '玩家必須說謊或出失敗嗎？不用。錯誤的查驗結果由能力自動產生；玩家可以說真話，任務必須出成功。這項能力不會讓{merlin}把你看成壞人。',
-    seoScenario1: '被查為壞人時，如果本局啟用麻煩友，可以解釋這種可能。但單憑聲稱角色不能證明清白，壞人也能這樣說。',
+    seoScenario1: '被查為壞人時，如果本局啟用搗蛋鬼，可以解釋這種可能。但單憑聲稱角色不能證明清白，壞人也能這樣說。',
     seoScenario2: '用投票和組隊紀錄支持自己的解釋。可對比{trickster}：他是真壞人，查驗卻顯示好人。',
     generalTips: '一般提示：',
     generalTipsRevealTitle: '戰略性揭示',

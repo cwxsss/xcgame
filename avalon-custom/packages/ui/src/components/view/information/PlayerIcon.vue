@@ -3,8 +3,8 @@
     class="player-icon-image"
     :class="[{ 'has-portrait': portrait }, `icon-${icon}`]"
     :style="portrait"
-    :title="icon"
-    :aria-label="icon"
+    :title="label"
+    :aria-label="label"
     role="img"
     >{{ portrait ? '' : symbol }}</span
   >
@@ -34,6 +34,12 @@ export default defineComponent({
     icon: { required: true, type: String as PropType<TPlayerIcon> },
   },
   computed: {
+    label(): string {
+      const key = this.icon === 'good' || this.icon === 'evil' || this.icon === 'excalibur'
+        ? 'game.' + this.icon
+        : 'roles.' + (this.icon.startsWith('revealer_') ? 'revealer' : this.icon);
+      return this.$t(key);
+    },
     portrait() {
       const slot = portraitSlots[this.icon];
       return slot && {

@@ -3,6 +3,14 @@
  * This file contains translations for room and main page
  */
 export default {
+  roleRoster: {
+    invalid: '角色超出陣營人數，請調整設定。',
+    title: '本局陣容',
+    count: '{count} 人局',
+    preview: '已入座 {count} 人 · 5 人預覽',
+    auto: '自動補齊',
+    excess: '超出 {count} 人',
+  },
   room: {
     inPersonCreate: '線下開房',
     inPerson: '線下同桌',

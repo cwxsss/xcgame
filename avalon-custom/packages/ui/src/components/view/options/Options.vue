@@ -35,6 +35,13 @@
         <v-tab v-if="settings.features" value="features">{{ $t('options.features') }}</v-tab>
         <v-tab v-if="customRulesAvailable" value="custom">{{ customRulesTitle }}</v-tab>
       </v-tabs>
+      <RoleRosterPreview
+        v-if="type === 'roles' && playerCount !== undefined"
+        class="options-roster"
+        :roles="settings.roles"
+        :wtf-mode="settings.features?.wtfMode"
+        :player-count="playerCount"
+      />
       <div class="options-body">
         <div v-if="autoChanged.length" class="settings-notice" role="status">
           <p>
@@ -256,7 +263,7 @@
           role="status"
           :aria-label="`${$t('options.selectedRoles')}: ${selectedCount}`"
           :title="selectedRoles.map((role) => `${$t(`roles.${role.name}`)} ×${role.count}`).join(', ')"
-          >{{ $t('options.roles') }}: {{ selectedCount }}</span
+          >{{ $t('options.selectedRoles') }}: {{ selectedCount }}</span
         >
         <div class="footer-actions">
           <v-btn color="primary" @click="overlay = false">{{ $t('options.done') }}</v-btn>
@@ -269,6 +276,7 @@
 import { defineComponent, PropType } from 'vue';
 import AddonIcon from '@/components/view/information/AddonIcon.vue';
 import PlayerIcon from '@/components/view/information/PlayerIcon.vue';
+import RoleRosterPreview from '@/components/view/information/RoleRosterPreview.vue';
 import OptionHelp from './OptionHelp.vue';
 import { rolesShortInfo } from '@/components/view/information/const';
 import { copyOptions, setRoleCount, roleRequirement } from './options-state';
@@ -324,7 +332,7 @@ function customRulesOf(options: OptionsDraft): CustomRuleBag | undefined {
 }
 
 export default defineComponent({
-  components: { PlayerIcon, AddonIcon, OptionHelp },
+  components: { PlayerIcon, AddonIcon, OptionHelp, RoleRosterPreview },
   emits: { apply: (_options: OptionsDraft) => true },
   props: {
     roles: { required: true, type: Object as PropType<GameOptionsRoles> },
@@ -436,7 +444,7 @@ export default defineComponent({
           color: 'info',
         },
         { role: 'cleric', label: this.$t('roles.cleric'), color: 'info', route: 'cleric' },
-        { role: 'assassin', label: this.$t('roles.assassin'), color: 'error' },
+        { role: 'assassin', label: this.$t('roles.assassin'), color: 'error', route: undefined },
         {
           role: 'morgana',
           label: this.$t('roles.morgana'),
@@ -672,7 +680,15 @@ export default defineComponent({
   letter-spacing: 0;
   text-transform: none;
 }
+.options-roster {
+  flex: none;
+  margin: 4px 10px;
+  max-height: 26dvh;
+  overflow-y: auto;
+}
 .options-body {
+  min-height: 90px;
+  overflow-y: auto;
   padding: 8px 12px;
 }
 .role-filters {

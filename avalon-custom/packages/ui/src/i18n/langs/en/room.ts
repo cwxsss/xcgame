@@ -3,6 +3,14 @@
  * This file contains translations for room and main page
  */
 export default {
+  roleRoster: {
+    invalid: 'Too many roles for one team.',
+    title: 'Lineup',
+    count: '{count} players',
+    preview: '{count} seated · Preview for 5',
+    auto: 'Auto',
+    excess: '{count} too many',
+  },
   room: {
     inPersonCreate: 'Play in person',
     inPerson: 'In person',

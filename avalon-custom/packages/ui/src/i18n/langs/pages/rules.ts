@@ -481,7 +481,7 @@ export const rules: { [key in TLanguage]: Dictionary<string> } = {
       '通过战略讨论、仔细观察和聪明的战术，每一方都必须尽力实现他们的目标，而不暴露他们的真实效忠，使每一轮《阿瓦隆：反抗组织》的游戏过程独特而充满悬念。',
     assassinNote:
       '原版由独立角色<b>刺客</b>与坏人讨论后做最后指认。上方配置采用本站由邪恶阵营处理刺杀的玩法；若按原版桌游规则游玩，请在坏人名额中安排刺客。',
-    objectiveArthur: '{goodLoyaltyIcon} 亚瑟忠诚仆人的目标',
+    objectiveArthur: '{goodLoyaltyIcon} 亚瑟王的忠臣的目标',
     objectiveMordred: '{evilLoyaltyIcon} 莫德雷德爪牙的目标',
     missionObjective:
       '忠诚的{ servant }必须成功完成五个任务中的三个。他们必须共同合作，为每个任务提议小组，并对小组构成进行投票，始终努力将叛徒排除在团队之外，以防止任务失败。',
@@ -578,7 +578,7 @@ export const rules: { [key in TLanguage]: Dictionary<string> } = {
       '任務成功不代表隊員全是好人。把組隊名單、投票紀錄與任務結果一起比較，並留意誰的說法前後不一致。',
     assassinNote:
       '原版由獨立角色<b>刺客</b>與壞人討論後做最後指認。上方配置採用本站由邪惡陣營處理刺殺的玩法；若要依照原版桌遊遊玩，請在壞人名額中安排刺客。',
-    objectiveArthur: '{goodLoyaltyIcon} 亞瑟忠誠僕人的目標',
+    objectiveArthur: '{goodLoyaltyIcon} 亞瑟王的忠臣的目標',
     objectiveMordred: '{evilLoyaltyIcon} 莫德雷德爪牙的目標',
     missionObjective:
       '{ servant }要讓三次任務成功，並保護梅林免於刺殺。討論和投票時，盡量選出可信任的隊伍，避免讓壞人混入任務。',

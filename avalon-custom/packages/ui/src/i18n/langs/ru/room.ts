@@ -3,6 +3,14 @@
  * This file contains translations for room and main page
  */
 export default {
+  roleRoster: {
+    invalid: 'Слишком много ролей в одной команде.',
+    title: 'Состав',
+    count: 'Игроков: {count}',
+    preview: 'За столом: {count} · На пятерых',
+    auto: 'Авто',
+    excess: 'Лишних: {count}',
+  },
   room: {
     inPersonCreate: 'Создать очную игру',
     inPerson: 'За одним столом',

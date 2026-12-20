@@ -69,11 +69,11 @@ export const minion: { [key in TLanguage]: Dictionary<string> } = {
       'Следите за своими публичными действиями и речью. Старайтесь не вызывать подозрений, не будучи слишком оборонительным или агрессивным.',
   },
   'zh-CN': {
-    seoHeading: '阿瓦隆士兵：莫德雷德爪牙的规则与策略',
-    seoTeam: '坏人。普通{minion}是莫德雷德的爪牙，不是莫德雷德这个特殊角色。',
+    seoHeading: '阿瓦隆爪牙的规则与策略',
+    seoTeam: '坏人。{minion}是普通坏人，没有莫德雷德躲过梅林视野的能力。',
     seoAbility: '开局认识坏人队友，但不包括{oberon}和{wraith}。参加任务时可选择成功或失败。',
     seoLimit:
-      '梅林能看到莫德雷德的爪牙吗？能。这个称呼不会赋予{mordred}躲过{merlin}的能力。出成功也不会让士兵变成好人。',
+      '梅林能看到莫德雷德的爪牙吗？能。这个称呼不会赋予{mordred}躲过{merlin}的能力。出成功也不会让爪牙变成好人。',
     seoScenario1: '队伍里有另一名坏人时，两张失败牌可能暴露多名坏人。要考虑是否有强制出失败的角色。',
     seoScenario2: '出成功可以为后续任务争取信任。这是策略选择，不是好人身份的证明。',
     strategicTipsTitle: '策略提示:',
@@ -85,11 +85,11 @@ export const minion: { [key in TLanguage]: Dictionary<string> } = {
     tipPublicDemeanorText: '注意你的公开言行。尽量避免过分防备或过于激进,以免引起他人怀疑。',
   },
   'zh-TW': {
-    seoHeading: '阿瓦隆士兵：莫德雷德爪牙的規則與策略',
-    seoTeam: '壞人。普通{minion}是莫德雷德的爪牙，不是莫德雷德這個特殊角色。',
+    seoHeading: '阿瓦隆爪牙的規則與策略',
+    seoTeam: '壞人。{minion}是普通壞人，沒有莫德雷德躲過梅林視野的能力。',
     seoAbility: '開局認識壞人隊友，但不包括{oberon}和{wraith}。參加任務時可選擇成功或失敗。',
     seoLimit:
-      '梅林能看到莫德雷德的爪牙嗎？能。這個稱呼不會賦予{mordred}躲過{merlin}的能力。出成功也不會讓士兵變成好人。',
+      '梅林能看到莫德雷德的爪牙嗎？能。這個稱呼不會賦予{mordred}躲過{merlin}的能力。出成功也不會讓爪牙變成好人。',
     seoScenario1: '隊伍裡有另一名壞人時，兩張失敗牌可能暴露多名壞人。要考慮是否有強制出失敗的角色。',
     seoScenario2: '出成功可以為後續任務爭取信任。這是策略選擇，不是好人身分的證明。',
     strategicTipsTitle: '策略提示:',

@@ -3,6 +3,14 @@
  * This file contains translations for room and main page
  */
 export default {
+  roleRoster: {
+    invalid: 'Hay demasiados personajes en un bando.',
+    title: 'Personajes',
+    count: '{count} jugadores',
+    preview: '{count} en mesa · Vista para 5',
+    auto: 'Auto',
+    excess: 'Sobran {count}',
+  },
   room: {
     inPersonCreate: 'Crear mesa presencial',
     inPerson: 'En persona',
