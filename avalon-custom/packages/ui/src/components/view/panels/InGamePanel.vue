@@ -26,7 +26,12 @@
     </v-btn>
   </template>
   <template v-if="game.stage === 'onMission' && isPlayerOnMission">
-    <Spoiler :size="{ width: '200px', height: '80px' }">
+    <component
+      :is="game.features.inPerson ? 'PrivateCard' : 'Spoiler'"
+      v-if="!game.features.inPerson || isPlayerActive"
+      :size="{ width: '200px', height: '80px' }"
+      :label="$t('room.revealMission')"
+    >
       <v-btn
         color="success"
         :disabled="!isPlayerActive || !isPlayerCanSuccess"
@@ -38,7 +43,7 @@
       <v-btn color="error" :disabled="!isPlayerActive || !isPlayerCanFail" @click="() => onMissionClick('fail')">
         {{ $t('inGame.fail') }}
       </v-btn>
-    </Spoiler>
+    </component>
   </template>
   <template v-if="game.stage === 'assassinate' && isUserAssassin">
     <AssassinateControl :game="game" :disabled="teamDiscussionPending" />
@@ -86,6 +91,7 @@ import { defineComponent, computed, PropType, toRefs } from 'vue';
 import type { VisualGameState, TMissionResult, TVoteOption } from '@avalon/types';
 import { socket } from '@/api/socket';
 import Spoiler from '@/components/feedback/Spoiler.vue';
+import PrivateCard from '@/components/view/board/PrivateCard.vue';
 import AssassinateControl from '@/components/view/panels/controls/AssassinateControl.vue';
 import { useGamePlayerState } from '@/helpers/composables/useGamePlayerState';
 
@@ -96,6 +102,7 @@ export default defineComponent({
   name: 'InGamePanel',
   components: {
     Spoiler,
+    PrivateCard,
     AssassinateControl,
   },
   props: {

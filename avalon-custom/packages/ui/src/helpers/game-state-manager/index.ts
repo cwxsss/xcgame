@@ -60,6 +60,16 @@ export class GameStateManager {
     userID?: string;
     isLiveUpdate?: boolean;
   }): void {
+    // A sparse waiting table must keep its physical seat numbers on every update.
+    const table = newRoomState ?? this.state.value;
+    const live = newGameState ?? (newRoomState?.stage === 'started' ? newRoomState.game : undefined);
+    if (live?.features?.inPerson && table?.seats) {
+      const seats = table.seats;
+      for (const player of live.players) {
+        const seat = seats.indexOf(player.id);
+        if (seat !== -1) player.index = seat + 1;
+      }
+    }
     if (userID) {
       if (newRoomState) {
         this.mutateRoomGameForPosition(newRoomState, userID);

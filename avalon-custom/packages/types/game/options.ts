@@ -175,6 +175,10 @@ export class GameOptionsCustomRules {
 }
 
 export class GameOptionsFeatures {
+  /** One personal device per seat, with discussion at the physical table. */
+  @prop()
+  public inPerson?: boolean;
+
   @prop()
   public anonymousVoting?: boolean;
 

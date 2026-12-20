@@ -11,12 +11,41 @@ import { BuiltinBotRunner, validateBuiltinBotOptions, type RoomBotConfig } from 
 import { validateRoleOptions } from '@/core/game/helpers';
 
 export class RoomSeatError extends Error {
-  constructor(readonly code: string, message: string) {
+  constructor(
+    readonly code: string,
+    message: string,
+  ) {
     super(message);
   }
 }
 
 export class Room {
+  static inPersonOptions(): GameOptions {
+    return {
+      roles: { merlin: 1, percival: 1, assassin: 1, morgana: 1 },
+      addons: {},
+      features: { inPerson: true, displayIndex: true, customRules: playModeRules('classic') },
+    };
+  }
+
+  // Keep the room type immutable across host edits and custom rules at kickoff.
+  private tableOptions(options: GameOptions): GameOptions {
+    if (!this.options.features.inPerson) {
+      if (options.features.inPerson !== undefined) throw new Error('Cannot change the room type');
+      return options;
+    }
+    const { timerDurations, useCustomTimer, ...features } = options.features;
+    return {
+      ...options,
+      features: {
+        ...features,
+        inPerson: true,
+        displayIndex: true,
+        customRules: { ...features.customRules, hideQuestCards: true },
+      },
+    };
+  }
+
   onChatMessage?: (entry: import('@avalon/types').ChatMessage) => void;
   persistChatMessage?: (userID: string, text: string, requestID?: string) => Promise<unknown>;
   ai?: import('@avalon/types').AiRoomState;
@@ -68,7 +97,13 @@ export class Room {
     const known = new Set<string>();
     const source = assignments?.length === this.maxCapacity ? assignments : this.players.map((id) => id);
     for (const [index, id] of source.entries()) {
-      if (index >= this.maxCapacity || id === null || typeof id !== 'string' || !this.players.includes(id) || known.has(id))
+      if (
+        index >= this.maxCapacity ||
+        id === null ||
+        typeof id !== 'string' ||
+        !this.players.includes(id) ||
+        known.has(id)
+      )
         continue;
       seats[index] = id;
       known.add(id);
@@ -225,6 +260,7 @@ export class Room {
     options: GameOptions = this.options,
   ) {
     if (!this.ai) this.ensureSeats();
+    options = this.tableOptions(options);
     if (this.roomBots.length) validateBuiltinBotOptions(options);
     const selectedBots = this.roomBots
       .filter((bot): bot is RoomBotConfig & { role: TRoles } => Boolean(bot.role))
@@ -282,7 +318,10 @@ export class Room {
       players: this.players.map((id) => ({ id, isLeader: id === this.leaderID })),
       ...(!this.ai ? { seats: [...this.seats] } : {}),
       createAt: this.createAt,
-      roomBots: this.roomBots.map((bot): RoomBot => ({ id: bot.id, ...(userID === this.leaderID && this.data.stage !== 'started' && bot.role ? { role: bot.role } : {}) })),
+      roomBots: this.roomBots.map((bot): RoomBot => ({
+        id: bot.id,
+        ...(userID === this.leaderID && this.data.stage !== 'started' && bot.role ? { role: bot.role } : {}),
+      })),
     };
 
     if (this.data.stage === 'started') {
@@ -315,20 +354,25 @@ export class Room {
           throw new Error(`Bot role is not enabled: ${role}`);
       });
     }
-    this.options = options;
+    this.options = this.tableOptions(options);
     this.updateRoomState();
   }
 
   /** Atomically replace built-in AI seats while the room is waiting. */
   setRoomBots(bots: Array<{ role?: TRoles }>): void {
-    if (this.data.stage !== 'created' && this.data.stage !== 'locked') throw new Error('Bots can only be configured before start');
+    if (this.options.features.inPerson) throw new Error('In-person rooms require human players');
+    if (this.data.stage !== 'created' && this.data.stage !== 'locked')
+      throw new Error('Bots can only be configured before start');
     if (!Array.isArray(bots) || bots.length > this.maxCapacity - 1) throw new Error('Too many bot seats');
     validateBuiltinBotOptions(this.options);
     const roleCounts = new Map<TRoles, number>();
     for (const bot of bots) {
       if (bot.role !== undefined) {
         const configured = (this.options.roles as unknown as Record<string, number | undefined>)[bot.role];
-        if (!['servant', 'minion'].includes(bot.role) && (!configured || !Object.prototype.hasOwnProperty.call(this.options.roles, bot.role))) {
+        if (
+          !['servant', 'minion'].includes(bot.role) &&
+          (!configured || !Object.prototype.hasOwnProperty.call(this.options.roles, bot.role))
+        ) {
           throw new Error(`Bot role is not enabled: ${bot.role}`);
         }
         roleCounts.set(bot.role, (roleCounts.get(bot.role) || 0) + 1);

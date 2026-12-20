@@ -398,6 +398,30 @@ test('statistics retain the last successful result when a refresh is rejected', 
   assert.deepEqual(state.rolesTables.value.good, []);
 });
 
+test('guest sign-in reconnect retries pending seat names and ignores stale replies', async () => {
+  const requests = [];
+  const store = accountStore(() => new Promise((resolve) => requests.push(resolve)));
+  const state = Vue.reactive({ connect: true, users: { host: { status: 'ready', profile: { name: 'Host' } } } });
+  const commit = (mutation, payload) => store.mutations[mutation](state, payload);
+  const stop = Vue.watchEffect(() => {
+    void store.actions.getUserPublicProfile({ state, commit }, { uuid: 'guest' });
+  });
+  try {
+    commit('updateConnectState', false);
+    commit('updateConnectState', true);
+    await Vue.nextTick();
+    assert.equal(requests.length, 2);
+    requests[1]({ name: 'Guest' });
+    await new Promise((resolve) => setImmediate(resolve));
+    requests[0]({ name: 'Stale' });
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(state.users.guest.profile.name, 'Guest');
+    assert.equal(state.users.host.profile.name, 'Host');
+  } finally {
+    stop();
+  }
+});
+
 for (const failure of [{ error: 'rateLimited' }, new Error('timeout')]) {
   test(`failed public profile lookup can retry without reactive retry loops: ${failure.error || failure.message}`, async () => {
     let requests = 0;

@@ -169,6 +169,7 @@
               <span class="material-icons feature-icon" aria-hidden="true">{{ feature.icon }}</span>
             </OptionHelp>
             <v-checkbox
+              :disabled="settings.features.inPerson && feature.name === 'displayIndex'"
               :model-value="settings.features[feature.name]"
               @update:model-value="changeFeature(feature.name, Boolean($event))"
               :label="feature.label"
@@ -237,6 +238,7 @@
             />
             <v-checkbox
               v-else
+              :disabled="settings.features?.inPerson && rule.key === 'hideQuestCards'"
               :model-value="rule.enabled"
               @update:model-value="changeCustomRule(rule.key, Boolean($event))"
               :label="rule.label"

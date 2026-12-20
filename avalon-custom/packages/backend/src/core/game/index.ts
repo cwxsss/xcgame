@@ -240,7 +240,7 @@ export class Game extends GameHooks {
     this.leader.features.waitForAction = true;
 
     let index = 1;
-    let currentPlayer = this.leader;
+    let currentPlayer = this.features.inPerson ? this.players[0] : this.leader;
 
     while (!currentPlayer.index) {
       currentPlayer.index = index;

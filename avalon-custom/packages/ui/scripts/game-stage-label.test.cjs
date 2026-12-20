@@ -10,18 +10,15 @@ test('decision and board stages share translated game labels', () => {
   assert.equal(gameStageLabel('unrecognized'), 'stage');
 });
 
-test('private-decision cards distinguish discussion preferences from chosen actions in every locale', async () => {
+function compileTemplateForTest(filename) {
   const fs = require('node:fs');
   const ts = require('typescript');
-  const vue = require('vue');
   const { parse, compileTemplate } = require('@vue/compiler-sfc');
-  const { renderToString } = require('@vue/server-renderer');
-  const filename = require.resolve('../src/components/view/board/modules/AiPrivateDecision.vue');
   const { descriptor } = parse(fs.readFileSync(filename, 'utf8'));
   const compiled = compileTemplate({
     source: descriptor.template.content,
     filename,
-    id: 'decision-test',
+    id: 'stage-test',
     ssr: true,
     ssrCssVars: [],
     compilerOptions: { isCustomElement: () => true },
@@ -33,12 +30,53 @@ test('private-decision cards distinguish discussion preferences from chosen acti
     'exports',
     ts.transpileModule(compiled.code, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText,
   )(require, exports);
+  return exports.ssrRender;
+}
+
+test('team voting renders the waiting count through the global translation helper', async () => {
+  const vue = require('vue');
+  const { renderToString } = require('@vue/server-renderer');
+  const ssrRender = compileTemplateForTest(require.resolve('../src/components/view/board/game/Game.vue'));
+  for (const waiting of [5, 1]) {
+    const app = vue.createSSRApp({
+      ssrRender,
+      setup: () => ({
+        gameState: {
+          stage: 'votingForTeam',
+          features: {},
+          history: [],
+          settings: { players: { good: 3, evil: 2 } },
+          addonsData: {},
+          vote: 0,
+        },
+        stateManager: { viewMode: vue.ref('live') },
+        displayMissions: [],
+        actionStatus: { text: 'Vote now', isMine: true, waiting },
+        stageText: 'voting',
+        inGamePanel: true,
+        visibleHistory: undefined,
+        roomState: {},
+      }),
+    });
+    app.config.globalProperties.$t = (key, args) =>
+      key === 'game.actionWaitingCount' ? `Waiting for ${args.count}` : key;
+    const html = await renderToString(app);
+    assert.match(html, /Vote now/);
+    assert.equal(html.includes('Waiting for 5'), waiting === 5);
+    assert.match(html, /InGamePanel/);
+  }
+});
+
+test('private-decision cards distinguish discussion preferences from chosen actions in every locale', async () => {
+  const vue = require('vue');
+  const { renderToString } = require('@vue/server-renderer');
+  const ssrRender = compileTemplateForTest(require.resolve('../src/components/view/board/modules/AiPrivateDecision.vue'));
   for (const locale of ['en', 'ru', 'zh_TW', 'zh_CN', 'es', 'pt', 'vi']) {
     const messages = require(`../src/i18n/langs/${locale}/aiArena.ts`).default;
     assert.ok(messages.teamDiscussion && messages.preferredTeam, `missing discussion labels in ${locale}`);
     for (const stage of ['discussion', 'selectTeam']) {
       const app = vue.createSSRApp({
-        ssrRender: exports.ssrRender,
+        ssrRender,
         setup: () => ({
           name: 'Bot',
           preview: true,

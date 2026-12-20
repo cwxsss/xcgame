@@ -884,13 +884,15 @@ export class Manager {
       cb(uuid);
     });
 
-    socket.on('createRoomOnce', async (requestID, cb) => {
+    socket.on('createRoomOnce', async (request, cb) => {
       if (!this.startupComplete) await this.initialized;
-      const roomID = derivedRoomID('created', userID, requestID.toLowerCase());
+      const inPerson = typeof request !== 'string';
+      const requestID = inPerson ? request.requestID : request;
+      const roomID = derivedRoomID('created', userID, requestID.toLowerCase(), ...(inPerson ? ['inPerson'] : []));
       const exists = await this.existingRoom(roomID);
       if (!exists && !this.rooms[roomID]) {
         if (this.removedLobbyRooms.has(roomID)) return cb({ error: 'errorNotFound' });
-        this.createRoom(roomID, userID, [userID]);
+        this.createRoom(roomID, userID, [userID], inPerson ? Room.inPersonOptions() : undefined);
       }
       cb(roomID);
     });

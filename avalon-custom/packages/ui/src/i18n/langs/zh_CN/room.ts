@@ -4,6 +4,21 @@
  */
 export default {
   room: {
+    inPersonCreate: '线下开房',
+    inPerson: '线下同桌',
+    inPersonIntro: '5–10 人，每人一部手机。现场发言，手机上带队、投票、出任务。',
+    sitInOrder: '按同桌顺序入座，开局后按座号发言。',
+    discuss: '现场讨论后，队长点选队员并确认。',
+    voteOnPhone: '请各自在手机上投票。',
+    secretMission: '请队员遮住屏幕，秘密提交任务牌。',
+    talkInPerson: '现场发言 · 手机上操作',
+    seatNumber: '{seat} 号',
+    showSeatRole: '查看我的身份',
+    revealMission: '查看任务牌',
+    privacyHint: '请遮住屏幕，15 秒后自动收起。',
+    hideCard: '收起',
+    teamSeats: '队长 {leader} 号 · {size} 人队伍　{team}',
+    noClues: '暂无其他可见身份',
     errorNotFound: '找不到这个房间。',
     connectionFailed: '暂时无法连接到房间。',
     reconnect: '重新连接',
@@ -60,8 +75,7 @@ export default {
     viewGame: '查看',
 
     header: '阿瓦隆在线游戏',
-    intro:
-      '阿瓦隆是一款 5–10 人的隐藏身份推理桌游。创建房间后，可以邀请好友或用 AI 补位。',
+    intro: '阿瓦隆是一款 5–10 人的隐藏身份推理桌游。创建房间后，可以邀请好友或用 AI 补位。',
     createRoom: '创建房间',
     watch: '观战',
     join: '加入',
