@@ -45,6 +45,25 @@ test.each([5, 6, 7, 8, 9, 10])('preserves human seats and private actions for %i
   expect(observer.game.players.every((p) => p.role === 'unknown' && !p.features.isAssassin)).toBe(true);
 });
 
+test('Merlin sees both evil seats in a five-player room without learning which one is the assassin', () => {
+  const room = new Room('table', 'p0', ['p0', 'p1', 'p2', 'p3', 'p4'], io, Room.inPersonOptions());
+  room.startGame();
+  if (room.data.stage !== 'started') throw Error('Game did not start');
+  const { manager } = room.data;
+  const seats = manager.game.players;
+  const merlin = seats.find((player) => player.role.role === 'merlin')!;
+  const view = manager.prepareStateForUser(merlin.userID);
+  const evilIDs = seats
+    .filter((player) => player.role.role === 'assassin' || player.role.role === 'morgana')
+    .map((player) => player.userID);
+
+  expect(evilIDs).toHaveLength(2);
+  expect(view.players.filter((p) => p.role === 'evil').map((p) => p.id)).toEqual(evilIDs);
+  expect(view.players.find((p) => p.id === merlin.userID)?.role).toBe('merlin');
+  expect(view.players.filter((p) => p.role === 'unknown')).toHaveLength(2);
+  expect(view.players.some((p) => p.features.isAssassin)).toBe(false);
+});
+
 test('prevents chat and stickers in an in-person room, and keeps normal rooms separate', async () => {
   const room = new Room('table', 'host', ['host'], io, Room.inPersonOptions());
   const service = new ChatService(
