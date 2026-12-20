@@ -77,7 +77,7 @@ export const brute: { [key in TLanguage]: Dictionary<string> } = {
     generalTips: '一般提示：',
     earlyMissionFlexibility: '利用早期任务的灵活性：',
     earlyMissionFlexibilityDescription:
-      '由于 {brute} 可以在初始任务中投票选择两种方式，利用这一点来迷惑忠诚的仆人关于您的忠诚。',
+      '由于 {brute} 可以在初始任务中投票选择两种方式，利用这一点来迷惑忠臣关于您的忠诚。',
     maintainUnpredictability: '保持不可预测性：',
     maintainUnpredictabilityDescription: '在早期任务中不一致地行动可以帮助掩盖您的身份，使其他人难以推断您是 {brute}。',
     strategicSuccessLater: '在后期任务中争取战略成功：',
@@ -95,7 +95,7 @@ export const brute: { [key in TLanguage]: Dictionary<string> } = {
     generalTips: '一般提示：',
     earlyMissionFlexibility: '利用早期任務的靈活性：',
     earlyMissionFlexibilityDescription:
-      '由於 {brute} 可以在初始任務中投票選擇兩種方式，利用這一點來迷惑忠誠的僕人關於您的忠誠。',
+      '由於 {brute} 可以在初始任務中投票選擇兩種方式，利用這一點來迷惑忠臣關於您的忠誠。',
     maintainUnpredictability: '保持不可預測性：',
     maintainUnpredictabilityDescription: '在早期任務中不一致地行動可以幫助掩蓋您的身份，使其他人難以推斷您是 {brute}。',
     strategicSuccessLater: '在後期任務中爭取戰略成功：',

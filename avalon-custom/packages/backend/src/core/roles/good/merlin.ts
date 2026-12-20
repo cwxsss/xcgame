@@ -8,6 +8,7 @@ export class Merlin extends Character {
   loyalty: TLoyalty = 'good';
 
   visibility: TVisibility = {
+    assassin: 'evil',
     minion: 'evil',
     morgana: 'evil',
     oberon: 'evil',

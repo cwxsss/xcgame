@@ -20,9 +20,21 @@ test('an ordinary game resumes the same deal, selected expedition, and partially
   }
   expect(JSON.stringify(restored.prepareStateForUser('spectator'))).not.toContain(checkpoint.seed);
   expect(() => restored.callGameMethods('alice', { method: 'voteForMission', option: 'reject' })).toThrow();
-  for (const player of players.slice(1)) restored.callGameMethods(player, { method: 'voteForMission', option: 'approve' });
+  for (const player of players.slice(1))
+    restored.callGameMethods(player, { method: 'voteForMission', option: 'approve' });
   expect(restored.game.stage).toBe('onMission');
   expect(restored.recoverySnapshot()?.actions).toHaveLength(8);
+});
+
+test('a checkpoint from before Merlin could see the assassin resumes with both evil seats marked', () => {
+  const manager = new GameManager(players, { roles, addons: {}, features: {} }, io, 'match');
+  const merlin = manager.game.players.find((p) => p.role.role === 'merlin')!;
+  const assassin = manager.game.players.find((p) => p.role.role === 'assassin')!;
+  delete manager.game.visibleRolesState[merlin.userID][assassin.userID];
+  const checkpoint = manager.recoverySnapshot()!;
+  const restored = GameManager.restore(io, 'match', checkpoint);
+  expect(restored.prepareStateForUser(merlin.userID).players.filter((p) => p.role === 'evil')).toHaveLength(2);
+  expect(() => GameManager.restore(io, 'match', { ...checkpoint, fingerprint: 'invalid' })).toThrow(/checkpoint/);
 });
 
 test('randomized expansion setup reproduces on restart', () => {

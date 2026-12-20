@@ -3,6 +3,14 @@
  * This file contains translations for room and main page
  */
 export default {
+  roleRoster: {
+    invalid: '角色超出阵营人数，请调整配置。',
+    title: '本局阵容',
+    count: '{count} 人局',
+    preview: '已入座 {count} 人 · 5 人预览',
+    auto: '自动补齐',
+    excess: '超出 {count} 人',
+  },
   room: {
     inPersonCreate: '线下开房',
     inPerson: '线下同桌',

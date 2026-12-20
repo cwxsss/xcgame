@@ -31,6 +31,9 @@
       :player-count="roomState.ai.playerCount"
     />
     <template v-else>
+      <Teleport to="body">
+        <RoleRosterPreview floating :roles="roomState.options.roles" :player-count="roomState.ai.playerCount ?? roomState.players.length" />
+      </Teleport>
       <h2>{{ roomState.ai.title }}</h2>
       <p>{{ $t('aiArena.ready') }}</p>
       <v-btn
@@ -48,8 +51,8 @@
     </v-btn>
   </div>
   <template v-else-if="!roomState.ai">
-    <p v-if="roomState.stage === 'created'" class="seat-help" role="status">
-      {{ $t('startPanel.seatHelp') }}
+    <p class="seat-help" :class="{ invisible: roomState.stage !== 'created' }" role="status">
+      {{ $t(roomState.options.features.inPerson ? 'room.sitInOrder' : 'startPanel.seatHelp') }}
     </p>
     <v-btn
       v-if="isUserInGame"
@@ -103,12 +106,14 @@ import { TPageRoomState } from '@/helpers/game-state-manager';
 import { socket } from '@/api/socket';
 import eventBus from '@/helpers/event-bus';
 import HostPanel from './HostPanel.vue';
+import { calculateRoleRoster } from '@/helpers/role-roster';
+import RoleRosterPreview from '@/components/view/information/RoleRosterPreview.vue';
 import BotGameChoices from '@/components/view/board/modules/BotGameChoices.vue';
 
 export default defineComponent({
   name: 'StartPanel',
   emits: { 'change-seat': (action: 'join' | 'leave') => action === 'join' || action === 'leave' },
-  components: { HostPanel, BotGameChoices },
+  components: { HostPanel, BotGameChoices, RoleRosterPreview },
   props: {
     roomState: {
       type: Object as PropType<TPageRoomState>,
@@ -139,9 +144,14 @@ export default defineComponent({
         socket.emit('kickPlayer', roomState.value.roomID, friendID.value);
     };
 
+    const invalidRoster = computed(() => {
+      const { players, options } = roomState.value;
+      return players.length >= 5 && calculateRoleRoster(options.roles, players.length, options.features.wtfMode).invalid;
+    });
     const isStartGameDisabled = computed(() => {
       return (
         roomState.value.stage !== 'locked' ||
+        invalidRoster.value ||
         roomState.value.players.length < 5 ||
         roomState.value.players.length > 10 ||
         Boolean(
@@ -177,9 +187,11 @@ export default defineComponent({
         ? 'trapper.requirements'
         : roomState.value.players.length < 5 || roomState.value.players.length > 10
           ? 'hostMenu.needPlayers'
-          : roomState.value.stage !== 'locked'
-            ? 'hostMenu.lockBeforeStart'
-            : 'hostMenu.ready',
+          : invalidRoster.value
+            ? 'roleRoster.invalid'
+            : roomState.value.stage !== 'locked'
+              ? 'hostMenu.lockBeforeStart'
+              : 'hostMenu.ready',
     );
     const onLockClick = () => {
       if (isUserLeader.value && roomState.value.stage !== 'started') socket.emit('lockRoom', roomState.value.roomID);
@@ -231,12 +243,15 @@ export default defineComponent({
   margin-top: 12px;
 }
 .lobby-start-hint {
-  max-width: 240px;
+  width: 240px;
+  height: 34px;
+  overflow: auto;
   font-size: 12px;
   line-height: 1.4;
   text-align: center;
   margin: 0;
 }
+.seat-help.invisible { visibility: hidden; }
 .seat-help {
   max-width: 240px;
   margin: -4px 0 12px;

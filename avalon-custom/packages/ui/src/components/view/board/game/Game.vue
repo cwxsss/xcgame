@@ -77,6 +77,12 @@
       />
     </div>
     <div class="vote-stage mb-4">{{ $t('game.voteStage') }}: {{ gameState.vote + 1 }} / 5</div>
+    <Teleport v-if="actionStatus?.progress && !gameState.features.inPerson" to="body">
+      <div class="portrait-vote" :class="{ 'action-status-mine': actionStatus.isMine }" aria-hidden="true">
+        <strong>{{ actionStatus.progress }}</strong>
+        <span>{{ actionStatus.text }}</span>
+      </div>
+    </Teleport>
     <div
       class="button-panel actions-or-info mb-4 d-flex flex-column align-center"
       :class="{ 'trapper-action': gameState.stage === 'discardMissionCard' }"
@@ -86,14 +92,18 @@
           class="action-status"
           data-testid="action-status"
           :class="{ 'action-status-mine': actionStatus.isMine }"
+          :data-voting="Boolean(actionStatus.progress)"
           role="status"
           aria-live="polite"
         >
           <span class="material-icons action-status-icon" aria-hidden="true">
             {{ actionStatus.isMine ? 'touch_app' : 'hourglass_top' }}
           </span>
-          <span class="action-status-text">{{ actionStatus.text }}</span>
-          <span v-if="actionStatus.waiting > 1" class="action-status-count">
+          <span v-if="actionStatus.progress" class="action-status-count">
+            {{ actionStatus.progress }}
+          </span>
+          <span class="action-status-text" :title="actionStatus.text">{{ actionStatus.text }}</span>
+          <span v-if="!actionStatus.progress && actionStatus.waiting > 1" class="action-status-count">
             {{ $t('game.actionWaitingCount', { count: actionStatus.waiting }) }}
           </span>
         </div>
@@ -275,14 +285,34 @@ export default defineComponent({
 
       const ownPlayer = gameState.value.players.find((player) => player.id === store.state.profile?.id);
       const isMine = ownPlayer?.features.waitForAction === true;
-      const waiting = gameState.value.players.filter((player) => player.features.waitForAction === true).length;
+      const { players, features, stage } = gameState.value;
+      const pending = players.filter((player) => player.features.waitForAction === true);
+      const waiting = pending.length;
       const key = isMine ? `game.actionMine.${gameState.value.stage}` : `game.actionOther.${gameState.value.stage}`;
       const translated = t(key);
       const text = translated === key
         ? t(isMine ? 'game.actionMine.default' : 'game.actionOther.default')
         : translated;
 
-      return { isMine, text, waiting };
+      if (stage !== 'votingForTeam') return { isMine, text, waiting, progress: '' };
+
+      // Only count server-confirmed actions. Never read or display anyone's ballot.
+      const progress = t('game.votesCast', { cast: players.length - waiting, total: players.length });
+      if (features.anonymousVoting) return { isMine, text, waiting, progress };
+
+      const botIds = new Set(roomState.value.roomBots?.map((bot) => bot.id));
+      const bots = players.filter((player) => botIds.has(player.id));
+      const botVotes = bots.filter((player) => !player.features.waitForAction).length;
+      const names = pending.map((player) => {
+        const name = playerNames.value[player.id];
+        return features.inPerson || !name || name === '???' ? t('room.seatNumber', { seat: player.index }) : name;
+      });
+      return {
+        isMine,
+        waiting,
+        progress: bots.length ? `${progress} · AI ${botVotes}/${bots.length}` : progress,
+        text: !isMine && waiting ? t('game.awaitingVotes', { names: names.join(' · ') }) : text,
+      };
     });
 
     return {
@@ -371,11 +401,55 @@ export default defineComponent({
   text-align: center;
 }
 
+.action-status[data-voting='true'] {
+  background: #eff6fb;
+  color: #18334a;
+  font-size: 14px;
+  line-height: 16px;
+}
+
+.action-status.action-status-mine[data-voting='true'],
+.portrait-vote.action-status-mine {
+  background: #ffe3a3;
+  color: #402b0a;
+  border-color: #f3c364;
+}
+
 .action-status-mine {
   border-color: rgba(var(--v-theme-primary), 0.65);
   color: rgb(var(--v-theme-primary));
   background: rgba(var(--v-theme-primary), 0.12);
   font-weight: 700;
+}
+
+.portrait-vote {
+  display: none;
+}
+
+// The board scales down on tall phones. Keep a readable copy outside its transform.
+@media (max-width: 600px) and (max-aspect-ratio: 2/3) and (min-height: 600px) {
+  .portrait-vote {
+    position: fixed;
+    z-index: 10;
+    top: max(92px, calc(50dvh - 55vw - 74px));
+    inset-inline: 12px;
+    margin: auto;
+    width: fit-content;
+    max-width: calc(100vw - 24px);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 9px 14px;
+    border-radius: 12px;
+    background: #19354b;
+    color: white;
+    font-size: 14px;
+    line-height: 20px;
+    pointer-events: none;
+    box-shadow: 0 3px 12px #122b401f;
+    strong { white-space: nowrap; }
+    span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  }
 }
 
 .action-status-icon {
@@ -392,7 +466,8 @@ export default defineComponent({
 
 .action-status-count {
   flex: 0 0 auto;
-  opacity: 0.78;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 @media (max-width: 600px) {

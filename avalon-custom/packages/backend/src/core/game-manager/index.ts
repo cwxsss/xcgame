@@ -220,8 +220,7 @@ export class GameManager {
     for (const action of snapshot.actions) manager.recordRecoveryAction(action);
     // Version 1 checkpoints written before takeover did not hash the two new fields.
     const matches =
-      snapshot.fingerprint === manager.recoveryFingerprint() ||
-      snapshot.fingerprint === manager.recoveryFingerprint(false);
+      manager.matchesCheckpoint(snapshot.fingerprint) || manager.matchesLegacyMerlinCheckpoint(snapshot.fingerprint);
     if (!matches || manager.game.stage === 'end') {
       throw Error('Game checkpoint did not reproduce an active game');
     }
@@ -231,8 +230,30 @@ export class GameManager {
     return manager;
   }
 
-  private recoveryFingerprint(includeTakeover = true): string {
-    const { stage, turn, round, players, visibleRolesState, result, addonsData, vote, missions, timer } = this.game;
+  private matchesCheckpoint(fingerprint: string, visibility = this.game.visibleRolesState): boolean {
+    return (
+      fingerprint === this.recoveryFingerprint(true, visibility) ||
+      fingerprint === this.recoveryFingerprint(false, visibility)
+    );
+  }
+
+  // Older games omitted the dedicated assassin from Merlin's initial clues.
+  // Compare the old checkpoint representation without changing the restored view.
+  private matchesLegacyMerlinCheckpoint(fingerprint: string): boolean {
+    const { players, visibleRolesState } = this.game;
+    const assassin = players.find((p) => p.role.role === 'assassin');
+    if (!assassin) return false;
+    const previous = structuredClone(visibleRolesState);
+    for (const player of players) {
+      if (player.role.role === 'merlin' && previous[player.userID]?.[assassin.userID] === 'evil') {
+        delete previous[player.userID][assassin.userID];
+      }
+    }
+    return this.matchesCheckpoint(fingerprint, previous);
+  }
+
+  private recoveryFingerprint(includeTakeover = true, visibleRolesState = this.game.visibleRolesState): string {
+    const { stage, turn, round, players, result, addonsData, vote, missions, timer } = this.game;
     return createHash('sha256')
       .update(
         JSON.stringify({

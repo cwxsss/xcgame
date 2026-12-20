@@ -37,7 +37,8 @@ test('team voting renders the waiting count through the global translation helpe
   const vue = require('vue');
   const { renderToString } = require('@vue/server-renderer');
   const ssrRender = compileTemplateForTest(require.resolve('../src/components/view/board/game/Game.vue'));
-  for (const waiting of [5, 1]) {
+  for (const waiting of [5, 1, 2]) {
+    const progress = waiting === 2 ? 'Voted 3/5 · AI 1/1' : '';
     const app = vue.createSSRApp({
       ssrRender,
       setup: () => ({
@@ -51,7 +52,7 @@ test('team voting renders the waiting count through the global translation helpe
         },
         stateManager: { viewMode: vue.ref('live') },
         displayMissions: [],
-        actionStatus: { text: 'Vote now', isMine: true, waiting },
+        actionStatus: { text: 'Vote now', isMine: true, waiting, progress },
         stageText: 'voting',
         inGamePanel: true,
         visibleHistory: undefined,
@@ -63,6 +64,10 @@ test('team voting renders the waiting count through the global translation helpe
     const html = await renderToString(app);
     assert.match(html, /Vote now/);
     assert.equal(html.includes('Waiting for 5'), waiting === 5);
+    if (progress) {
+      assert.ok(html.includes(progress));
+      assert.ok(!html.includes('Waiting for 2'));
+    }
     assert.match(html, /InGamePanel/);
   }
 });

@@ -150,6 +150,12 @@ async function fixture(
         fs.readFileSync(path.join(__dirname, '../src/components/view/information/const.ts'), 'utf8'),
         (dependency) => (dependency === '@/plugins/i18n' ? { i18n } : require(dependency)),
       );
+    if (id === '@/helpers/role-roster') {
+      const constants = evaluate(fs.readFileSync(path.join(__dirname, '../../types/consts/index.ts'), 'utf8'));
+      return evaluate(fs.readFileSync(path.join(__dirname, '../src/helpers/role-roster.ts'), 'utf8'), (dependency) =>
+        dependency === '@avalon/types/consts' ? constants : require(dependency),
+      );
+    }
     if (id === '@avalon/types/room/ai-roles')
       return evaluate(fs.readFileSync(path.join(__dirname, '../../types/room/ai-roles.ts'), 'utf8'));
     if (id === '@avalon/types/room/ai-player-counts')
@@ -341,6 +347,7 @@ test('only ready public bot room owners choose bots on the table; ordinary rooms
           roomID: 'table',
           title: 'Host vs4Bots',
           leaderID: owner,
+          options: { roles: {}, features: {} },
           stage: 'created',
           players: Array.from({ length: count }, (_, i) => ({ id: i ? `other-${i}` : 'owner' })),
           ai,
@@ -1446,6 +1453,7 @@ test('only the owner gets a remove-player action for the occupied friend seat', 
     roomID: 'friend-room',
     leaderID: 'owner',
     stage: 'locked',
+    options: { roles: {}, features: {} },
     players: [{ id: 'owner' }, { id: 'friend' }],
     ai: { publicBotGame: true, withFriend: true, status: 'ready', humanPlayerIDs: ['owner', 'friend'] },
   };

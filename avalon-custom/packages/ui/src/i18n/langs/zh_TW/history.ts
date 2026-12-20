@@ -53,7 +53,7 @@ export default {
     fails: '失敗',
     indexMission: '{index} 任務',
     failsCount: '失敗卡：{count}',
-    hidden: '由巫婆隱藏',
+    hidden: '由女巫隱藏',
     team: '團隊：',
   },
   vote: {
