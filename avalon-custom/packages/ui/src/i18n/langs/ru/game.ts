@@ -9,6 +9,8 @@ export default {
     good: 'свет',
     stage: 'этап',
     voteStage: 'Этап голосования',
+    votesCast: 'Голоса {cast}/{total}',
+    awaitingVotes: 'Ждём {names}',
     voting: 'голосование',
     excalibur: 'экскалибур',
     'team building': 'сбор команды',

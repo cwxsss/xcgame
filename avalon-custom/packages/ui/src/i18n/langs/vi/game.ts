@@ -5,6 +5,8 @@ export default {
     good: 'Thiện',
     stage: 'giai đoạn',
     voteStage: 'Giai đoạn bỏ phiếu',
+    votesCast: 'Đã bỏ phiếu {cast}/{total}',
+    awaitingVotes: 'Đang chờ {names}',
     voting: 'bỏ phiếu',
     excalibur: 'Excalibur',
     'team building': 'lập đội',

@@ -9,6 +9,8 @@ export default {
     good: '好人方',
     stage: '阶段',
     voteStage: '投票阶段',
+    votesCast: '已投 {cast}/{total}',
+    awaitingVotes: '等待 {names} 投票',
     voting: '投票',
     excalibur: '神剑',
     'team building': '团队建立',

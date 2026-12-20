@@ -9,6 +9,8 @@ export default {
     good: 'good',
     stage: 'stage',
     voteStage: 'Vote stage',
+    votesCast: 'Voted {cast}/{total}',
+    awaitingVotes: 'Waiting for {names}',
     voting: 'voting',
     excalibur: 'excalibur',
     'team building': 'team building',
