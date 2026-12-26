@@ -1,4 +1,4 @@
-import { evaluateMeld } from './rummikub';
+import { smartArrangePlay } from './rummikub';
 
 function findRummikubStarterMelds(hand) {
   const melds = [];
@@ -55,8 +55,19 @@ function findRummikubStarterMelds(hand) {
 export function chooseRummikubMove(G, pid) {
   const me = G.players[Number(pid)];
   if (!me || !me.hand.length) return null;
+  const arranged = smartArrangePlay(me.hand, G.table, me.brokenIce);
+  if (arranged.playedCount > 0) {
+    return {
+      playerID: pid,
+      name: 'commitPlay',
+      args: [arranged.nextTable, arranged.remainingHand.map((tile) => tile.id)],
+    };
+  }
   const { melds, used } = findRummikubStarterMelds(me.hand);
-  const totalScore = melds.reduce((s, g) => s + (evaluateMeld(g) ?? 0), 0);
+  const totalScore = melds.reduce(
+    (s, g) => s + g.reduce((sum, tile) => sum + tile.num, 0),
+    0,
+  );
   if (melds.length > 0 && (me.brokenIce || totalScore >= 30)) {
     const nextTable = [...G.table, ...melds];
     const nextHandIds = me.hand.filter((t) => !used.has(t.id)).map((t) => t.id);

@@ -4,6 +4,25 @@ import { actionClockView, updateClocks } from '../../shared/action-clock';
 
 export const TILE_COLORS = ['red', 'blue', 'black', 'orange'];
 
+export function remainingScore(hand) {
+  return (Array.isArray(hand) ? hand : []).reduce(
+    (total, tile) => total + (tile?.joker ? 30 : Number(tile?.num) || 0),
+    0,
+  );
+}
+
+function finishOnEmptyPool(G) {
+  const scores = Object.fromEntries(
+    G.players.map((player) => [player.id, remainingScore(player.hand)]),
+  );
+  const lowest = Math.min(...Object.values(scores));
+  G.scores = scores;
+  G.winners = Object.keys(scores).filter((id) => scores[id] === lowest);
+  G.finished = true;
+  G.endReason = '牌库耗尽后全员连续跳过，按剩余点数最低结算';
+  G.lastAction = `牌库已空，连续跳过后结算。最低剩余 ${lowest} 分的玩家获胜`;
+}
+
 function createTiles(random) {
   const tiles = [];
   let id = 1;
@@ -131,15 +150,29 @@ function timeoutTurn({ G, ctx, events, playerID }) {
   if (String(ctx.currentPlayer) !== pid) return INVALID_MOVE;
   if (!markRummikubTimeout(G, pid)) return INVALID_MOVE;
 
+  const reason = G.autoPlayPlayers?.includes(pid)
+    ? '累计超时 4 次，已进入托管'
+    : '操作超时';
+  drawOrPass(G, pid, events, reason);
+}
+
+function drawOrPass(G, pid, events, reason = '') {
   const player = G.players[Number(pid)];
-  if (player && G.pool.length > 0) {
+  const seat = `座位${Number(pid) + 1} ${reason ? reason + '，' : ''}`;
+  if (G.pool.length > 0) {
     const drawn = G.pool.pop();
     player.hand = sortHand([...player.hand, drawn], 'color');
+    G.emptyPoolPasses = 0;
+    G.lastAction = seat + (reason ? '自动摸 1 张牌' : '摸了 1 张牌');
+  } else {
+    G.emptyPoolPasses = (G.emptyPoolPasses ?? 0) + 1;
+    G.lastAction = `${seat}牌库已空，${reason ? '自动' : ''}跳过（${G.emptyPoolPasses}/${G.players.length}）`;
   }
-  G.lastAction = G.autoPlayPlayers?.includes(pid)
-    ? `座位${Number(pid) + 1} 累计超时 4 次，已进入托管`
-    : `座位${Number(pid) + 1} 操作超时，自动摸 1 张牌`;
   G.actionSeq = (G.actionSeq ?? 0) + 1;
+  if (G.pool.length === 0 && G.emptyPoolPasses >= G.players.length) {
+    finishOnEmptyPool(G);
+    return;
+  }
   events.endTurn();
 }
 
@@ -150,6 +183,15 @@ const playMoves = {
     const player = G.players[Number(pid)];
     if (!player || !Array.isArray(nextTable) || !Array.isArray(nextHandIds))
       return INVALID_MOVE;
+
+    if (
+      nextTable.some(
+        (group) => !Array.isArray(group) || group.some((tile) => !tile),
+      )
+    )
+      return INVALID_MOVE;
+    const originalHandIds = new Set(player.hand.map((tile) => tile.id));
+    if (nextHandIds.some((id) => !originalHandIds.has(id))) return INVALID_MOVE;
 
     const oldAll = [...G.table.flat(), ...player.hand];
     const oldMap = new Map(oldAll.map((t) => [t.id, t]));
@@ -189,6 +231,7 @@ const playMoves = {
     }
 
     G.timeoutCounts = { ...(G.timeoutCounts ?? {}), [pid]: 0 };
+    G.emptyPoolPasses = 0;
     G.table = analyzedGroups.map((r) => r.sorted);
     const playedCount = player.hand.length - nextHandIds.length;
     player.hand = sortHand(
@@ -210,17 +253,8 @@ const playMoves = {
   drawTile({ G, playerID, events }) {
     if (G.winners || G.finished) return INVALID_MOVE;
     const pid = String(playerID);
-    const player = G.players[Number(pid)];
     G.timeoutCounts = { ...(G.timeoutCounts ?? {}), [pid]: 0 };
-    if (G.pool.length > 0) {
-      const drawn = G.pool.pop();
-      player.hand = sortHand([...player.hand, drawn], 'color');
-      G.lastAction = `座位${Number(pid) + 1} 摸了 1 张牌`;
-    } else {
-      G.lastAction = `座位${Number(pid) + 1} 跳过（牌堆已空）`;
-    }
-    G.actionSeq = (G.actionSeq ?? 0) + 1;
-    events.endTurn();
+    drawOrPass(G, pid, events);
   },
 };
 
@@ -240,7 +274,9 @@ export const Rummikub = {
       totalTimeouts: {},
       afkPlayers: [],
       finished: false,
+      endReason: '',
       pool: [],
+      emptyPoolPasses: 0,
       table: [],
       players: Array.from({ length: ctx.numPlayers }, (_, i) => ({
         id: String(i),
@@ -297,6 +333,9 @@ export const Rummikub = {
             G.timeoutCounts = {};
             G.totalTimeouts = {};
             G.afkPlayers = [];
+            G.emptyPoolPasses = 0;
+            G.scores = null;
+            G.endReason = '';
             G.smartArrangeUsed = {};
             G.lastAction = '游戏开始，每人已摸 14 张牌（破冰需 ≥30 分）';
             G.actionSeq = (G.actionSeq ?? 0) + 1;
@@ -365,6 +404,9 @@ export const Rummikub = {
             G.timeoutCounts = {};
             G.totalTimeouts = {};
             G.afkPlayers = [];
+            G.emptyPoolPasses = 0;
+            G.scores = null;
+            G.endReason = '';
             G.smartArrangeUsed = {};
             G.lastAction = '新一局开始，每人已摸 14 张牌';
             G.actionSeq = (G.actionSeq ?? 0) + 1;
@@ -380,7 +422,7 @@ export const Rummikub = {
       winners: G.winners ?? [],
       reason: G.afkPlayers?.length
         ? '其他玩家超时移出或率先出完手牌'
-        : '率先清空手牌',
+        : G.endReason || '率先清空手牌',
     };
   },
   playerView({ G, playerID }) {
