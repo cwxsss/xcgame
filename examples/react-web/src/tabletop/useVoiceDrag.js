@@ -48,13 +48,15 @@ export function useVoiceDrag(enabled) {
       if (point && !drag.current) geometry(node).place(point);
     };
     restore();
-    const observer = new ResizeObserver(restore);
-    observer.observe(node);
-    observer.observe(node.closest('.tt-main'));
+    const observer =
+      typeof ResizeObserver === 'function' ? new ResizeObserver(restore) : null;
+    observer?.observe(node);
+    const table = node.closest('.tt-main');
+    if (table) observer?.observe(table);
     window.addEventListener('resize', restore);
     return () => {
       drag.current = null;
-      observer.disconnect();
+      observer?.disconnect();
       window.removeEventListener('resize', restore);
       node.style.transform = '';
     };
