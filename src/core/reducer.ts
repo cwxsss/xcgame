@@ -155,11 +155,6 @@ function initializeDeltalog(
     phase: state.ctx.phase,
   };
 
-  const pluginLogMetadata = state.plugins.log.data.metadata;
-  if (pluginLogMetadata !== undefined) {
-    logEntry.metadata = pluginLogMetadata;
-  }
-
   if (typeof move === 'object' && move.redact === true) {
     logEntry.redact = true;
   } else if (typeof move === 'object' && move.redact instanceof Function) {
@@ -209,16 +204,15 @@ const EVENTS_WITHOUT_LOG_ENTRY = new Set(['endGame', 'setPhase']);
  * event, whether or not metadata was set, so the log shape doesn’t depend on
  * what a hook happened to do.
  */
-function addLogMetadata(
+function addEventLogMetadata(
   state: State,
   action: ActionShape.GameEvent,
   actionState: State,
-  game: Game,
+  metadata: LogEntry['metadata'],
 ): State {
-  const metadata = state.plugins.log?.data.metadata;
   const eventType = getLogEventType(action.payload.type);
 
-  if (game.disableLog || eventType === undefined) {
+  if (eventType === undefined) {
     return state;
   }
 
@@ -256,25 +250,6 @@ function addLogMetadata(
 }
 
 /**
- * Remove metadata set during an action that was rejected.
- */
-function clearLogMetadata(state: State): State {
-  const logPlugin = state.plugins.log;
-  if (logPlugin?.data.metadata === undefined) return state;
-
-  const data = { ...logPlugin.data };
-  delete data.metadata;
-
-  return {
-    ...state,
-    plugins: {
-      ...state.plugins,
-      log: { ...logPlugin, data },
-    },
-  };
-}
-
-/**
  * Update plugin state after move/event & check if plugins consider the action to be valid.
  * @param state Current version of state in the reducer.
  * @param oldState State to revert to in case of error.
@@ -286,17 +261,29 @@ function flushAndValidatePlugins(
   state: State,
   oldState: State,
   pluginOpts: { game: Game; isClient?: boolean },
+  event?: ActionShape.GameEvent,
 ): [State, TransientState?] {
+  // Queued events run their hooks during Flush. Retain the action's API
+  // until then, as the flushed state only contains persistent plugin data.
+  const log = state.plugins.log.api;
   const [newState, isInvalid] = plugins.FlushAndValidate(state, pluginOpts);
-  if (!isInvalid) return [newState];
-  return [
-    newState,
-    WithError(
-      clearLogMetadata(oldState),
-      ActionErrorType.PluginActionInvalid,
-      isInvalid,
-    ),
-  ];
+  if (isInvalid) {
+    return [
+      newState,
+      WithError(oldState, ActionErrorType.PluginActionInvalid, isInvalid),
+    ];
+  }
+  if (pluginOpts.isClient || pluginOpts.game.disableLog) return [newState];
+  const metadata = log._private.getMetadata();
+  if (event) {
+    return [addEventLogMetadata(newState, event, oldState, metadata)];
+  }
+  // For moves and player departures the first entry belongs to the
+  // initiating action. Never copy its metadata onto automatic events.
+  if (metadata === undefined || newState.deltalog.length === 0)
+    return [newState];
+  const [first, ...rest] = newState.deltalog;
+  return [{ ...newState, deltalog: [{ ...first, metadata }, ...rest] }];
 }
 
 /**
@@ -441,7 +428,6 @@ export function CreateGameReducer({
 
         // Process event.
         let newState = game.flow.processEvent(state, action);
-        newState = addLogMetadata(newState, action, oldState, game);
 
         // Execute plugins.
         let stateWithError: TransientState | undefined;
@@ -452,6 +438,7 @@ export function CreateGameReducer({
             game,
             isClient: false,
           },
+          action,
         );
         if (stateWithError) return stateWithError;
 
@@ -511,7 +498,7 @@ export function CreateGameReducer({
             `invalid move: ${action.payload.type} args: ${action.payload.args}`,
           );
           // TODO(#723): Marshal a nice error payload with the processed move.
-          return WithError(state, ActionErrorType.InvalidMove);
+          return WithError(oldState, ActionErrorType.InvalidMove);
         }
 
         const newState = { ...state, G };

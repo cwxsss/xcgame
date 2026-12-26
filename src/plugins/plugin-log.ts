@@ -8,29 +8,31 @@
 
 import type { Plugin } from '../types';
 
-interface LogData {
-  metadata?: any;
-}
-
 export interface LogAPI {
   setMetadata(metadata: any): void;
 }
 
+interface PrivateLogAPI {
+  _private: { getMetadata(): any };
+}
+
 /**
  * Plugin that makes it possible to add metadata to log entries.
- * Metadata set during a move, or during hooks triggered by a directly
- * dispatched game event, is attached to that action's log entry.
+ * Each action and its hooks share a buffer. Keep it out of the previous
+ * state's plugin data so rejected actions cannot affect later entries.
  */
-const LogPlugin: Plugin<LogAPI, LogData> = {
+const LogPlugin: Plugin<LogAPI & PrivateLogAPI> = {
   name: 'log',
 
   flush: () => ({}),
 
-  api: ({ data }) => {
+  api: () => {
+    let metadata: any;
     return {
-      setMetadata: (metadata) => {
-        data.metadata = metadata;
+      setMetadata: (value) => {
+        metadata = value;
       },
+      _private: { getMetadata: () => metadata },
     };
   },
 

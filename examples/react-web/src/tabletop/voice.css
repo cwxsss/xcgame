@@ -276,6 +276,26 @@
   padding: 4px 6px;
 }
 
+.voice-panel.is-collapsed:has(.voice-quick-controls) {
+  pointer-events: none;
+}
+
+.voice-panel.is-collapsed > * {
+  pointer-events: auto;
+}
+
+.voice-quick-talk[title] {
+  cursor: grab;
+}
+
+.voice-quick-talk[title]:active {
+  cursor: grabbing;
+}
+
+body.tt-in-game .tt-site .tt-main:has(.ddz-settlement) .voice-panel {
+  z-index: 85;
+}
+
 .voice-quick-controls.is-floating-talk .voice-quick-talk {
   border-radius: 999px;
   min-height: 36px;

@@ -4,6 +4,30 @@ import { seriesRanking } from './card-series';
 import { countPlayed, estimateEquity } from './card-strategy';
 import { DealProof } from './DealProof';
 
+function CounterUses({ label, value, disabled, onChange }) {
+  // 房主输入两位数时，不用第一位的服务器回包覆盖仍在编辑的第二位。
+  const [draft, setDraft] = useState(null);
+  return (
+    <input
+      aria-label={label}
+      disabled={disabled}
+      type="number"
+      min="0"
+      max="99"
+      step="1"
+      inputMode="numeric"
+      value={draft ?? value}
+      onBlur={() => setDraft(null)}
+      onChange={(event) => {
+        const raw = event.target.value;
+        const next = Math.max(0, Math.min(99, Math.trunc(Number(raw) || 0)));
+        setDraft(raw === '' ? '' : next);
+        onChange('counterUses', next);
+      }}
+    />
+  );
+}
+
 export function MatchOptions({
   options = seriesSettings,
   settings,
@@ -15,18 +39,27 @@ export function MatchOptions({
       {options.map(([label, key, values, text]) => (
         <label key={key}>
           {label}
-          <select
-            aria-label={label}
-            disabled={disabled}
-            value={settings?.[key] ?? values[0]}
-            onChange={(e) => onChange(key, values[e.target.selectedIndex])}
-          >
-            {values.map((v, i) => (
-              <option key={v} value={v}>
-                {text?.[i] ?? v}
-              </option>
-            ))}
-          </select>
+          {key === 'counterUses' ? (
+            <CounterUses
+              label={label}
+              disabled={disabled}
+              value={settings?.[key] ?? values[0]}
+              onChange={onChange}
+            />
+          ) : (
+            <select
+              aria-label={label}
+              disabled={disabled}
+              value={settings?.[key] ?? values[0]}
+              onChange={(e) => onChange(key, values[e.target.selectedIndex])}
+            >
+              {values.map((v, i) => (
+                <option key={v} value={v}>
+                  {text?.[i] ?? v}
+                </option>
+              ))}
+            </select>
+          )}
         </label>
       ))}
     </>
@@ -43,6 +76,8 @@ export function CardSettings({ game, G, isConnected, playerID, moves }) {
         onChange={moves.configureTable}
       />
       <small>
+        {game === 'doudizhu' &&
+          '记牌器每展开一次扣一次，0 表示不限。压不住时等待 10 秒。'}
         单局累计超时 4 次后由 AI
         托管，可随时取消。不限局数时，房主可在局间结算。
       </small>

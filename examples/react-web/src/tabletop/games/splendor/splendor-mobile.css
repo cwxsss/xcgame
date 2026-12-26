@@ -3431,6 +3431,26 @@
   white-space: nowrap;
 }
 
+/* 窄屏下先保留完整房号、昵称和换座操作。 */
+@media (max-width: 480px) {
+  .splendor-mobile-lobby .splendor-mobile-lobby-players {
+    grid-template-columns: 1fr;
+  }
+  .splendor-mobile-lobby-players .splendor-seat-copy {
+    white-space: normal;
+  }
+  .splendor-mobile-lobby-players .splendor-seat-copy b {
+    display: block;
+  }
+  .splendor-mobile-lobby .tt-waiting-tools > button {
+    padding-inline: 6px;
+    white-space: nowrap;
+  }
+  .splendor-mobile-lobby .tt-waiting-tools .tt-header-room-code {
+    flex: 1 0 max-content;
+  }
+}
+
 .splendor-seat-swap-btn {
   flex: 0 0 auto;
   margin-left: 6px;

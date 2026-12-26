@@ -6,7 +6,6 @@ import { games } from './shared/game-catalog';
 import { recentRooms } from './shared/journal';
 import {
   readRoom,
-  seatKey,
   openRoom,
   createSeat,
   joinByCode,
@@ -174,7 +173,7 @@ export function TabletopApp() {
         </div>
       </header>
       <main className="tt-main">
-        <LoadBoundary key={room ? seatKey(room) : 'hall'}>
+        <LoadBoundary key={room?.game ?? 'hall'}>
           <React.Suspense
             fallback={
               <p className="tt-notice" role="status">

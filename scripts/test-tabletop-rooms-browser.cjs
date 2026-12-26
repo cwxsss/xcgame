@@ -529,6 +529,318 @@ async function checkDoudizhuLandscape(page) {
     .waitFor();
 }
 
+async function joinSilentVoice(page) {
+  await page.bringToFront();
+  await page.evaluate(() => {
+    const source = new AudioContext().createMediaStreamDestination();
+    globalThis.testTracks = [];
+    navigator.mediaDevices.getUserMedia = async () => {
+      globalThis.testTracks.push(source.stream.getAudioTracks()[0]);
+      return source.stream;
+    };
+  });
+  const click = (name) =>
+    page.getByRole('button', { name, exact: true }).click();
+  await click('打开房间语音控制');
+  await page.locator('#voice-mode').selectOption('toggle');
+  await click('加入开麦');
+  const mic = page.locator('.voice-mic-button');
+  await mic.waitFor();
+  if ((await mic.getAttribute('aria-pressed')) === 'false') await mic.click();
+  await page.locator('.voice-mic-button.is-live').waitFor();
+  await click('收起语音面板');
+  await page.locator('.voice-quick-talk.is-live').waitFor();
+}
+
+async function checkVoiceDrag(page) {
+  const quick = page.locator('.voice-quick-talk');
+  const layout = () =>
+    page.locator('.ddz-arena').evaluate((node) => {
+      const { top, height } = node.getBoundingClientRect();
+      return [top, height, scrollY];
+    });
+  for (const [width, height] of [
+    [1280, 844],
+    [390, 844],
+    [320, 680],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.evaluate(
+      () =>
+        new Promise((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(resolve)),
+        ),
+    );
+    const before = await layout();
+    const box = await quick.boundingBox();
+    const x = Math.floor(width * (width === 390 ? 0.7 : 0.32));
+    const y = Math.floor(height * (width === 390 ? 0.36 : 0.19));
+    const start = [
+      Math.round(box.x + box.width / 2),
+      Math.round(box.y + box.height / 2),
+    ];
+    if (width === 1280) {
+      await page.mouse.move(...start);
+      await page.mouse.down();
+      await page.mouse.move(x, y, { steps: 8 });
+      await page.mouse.up();
+    } else {
+      const cdp = await page.context().newCDPSession(page);
+      for (const [type, points] of [
+        ['touchStart', [{ x: start[0], y: start[1] }]],
+        ['touchMove', [{ x, y }]],
+        ['touchEnd', []],
+      ]) {
+        await cdp.send('Input.dispatchTouchEvent', {
+          type,
+          touchPoints: points,
+        });
+      }
+      await cdp.detach();
+    }
+    const moved = await quick.boundingBox();
+    assert.ok(
+      Math.abs(moved.x + moved.width / 2 - x) < 3 &&
+        Math.abs(moved.y + moved.height / 2 - y) < 3,
+      JSON.stringify({ width, box, moved, x, y }),
+    );
+    assert.equal(await page.locator('.voice-quick-talk.is-live').count(), 1);
+    assert.deepEqual(await layout(), before);
+    await quick.click();
+    await page.locator('.voice-quick-talk:not(.is-live)').waitFor();
+    await quick.click();
+    await page.locator('.voice-quick-talk.is-live').waitFor();
+  }
+  console.log('桌面、竖屏旋转语音拖动与轻点开关通过');
+}
+
+// Real seats receive deadlines. AI-only tests cannot exercise opponent clocks.
+async function checkDoudizhuSeats(browser, base, post, cookie) {
+  const { matchID } = await post('/games/doudizhu/create', {
+    numPlayers: 3,
+    setupData: { seriesTarget: 5, counterUses: 1 },
+    unlisted: true,
+  });
+  const contexts = [];
+  const pages = [];
+  const button = (i, name) =>
+    pages[i].getByRole('button', { name, exact: true });
+  try {
+    for (const [i, width] of [1280, 390, 320].entries()) {
+      const playerID = String(i);
+      const seat = await post('/games/doudizhu/' + matchID + '/join', {
+        playerID,
+        playerName: ['小司', '春风吹过漫长的河岸', '晓雾水手'][i],
+      });
+      const context = await browser.newContext({
+        viewport: { width, height: width === 320 ? 680 : 844 },
+      });
+      contexts.push(context);
+      await context.addCookies([
+        {
+          name: cookie.split('=')[0],
+          value: cookie.slice(cookie.indexOf('=') + 1),
+          url: base,
+        },
+      ]);
+      const page = await context.newPage();
+      page.setDefaultTimeout(12_000);
+      pages.push(page);
+      await page.addInitScript(
+        ({ matchID, playerID, credentials }) => {
+          localStorage.setItem(
+            'tabletop-seat:doudizhu:' + matchID,
+            JSON.stringify({ playerID, credentials }),
+          );
+        },
+        { matchID, playerID, credentials: seat.playerCredentials },
+      );
+      await page.goto(base + '/#/room/doudizhu/' + matchID);
+      await button(i, '准备').click();
+      await button(i, '取消准备').waitFor();
+    }
+    await button(0, '开始游戏').click();
+    await pages[0].locator('.ddz-hand-fan').waitFor();
+    await pages[0].getByText('正在发牌…').waitFor({ state: 'hidden' });
+    await button(0, '叫地主').click();
+    await button(1, '不抢').click();
+    await button(2, '不抢').click();
+    for (const i of [0, 1, 2]) {
+      await button(i, '不加倍').click();
+      await button(i, '不加倍').waitFor({ state: 'hidden' });
+    }
+    const check = async (turn) => {
+      for (const [i, page] of pages.entries()) {
+        const side = ['self', 'right', 'left'][(turn - i + 3) % 3];
+        const parent =
+          side === 'self'
+            ? '.ddz-play-actions'
+            : '.ddz-side-seat.is-' + side + '.is-turn .ddz-side-desk';
+        const clock = page.locator(parent + ' .ddz-turn-clock');
+        await clock.waitFor();
+        assert.equal(await page.locator('.ddz-turn-clock').count(), 1);
+        assert.equal(await page.locator('.ddz-clock-mini').count(), 0);
+        assert.match(await clock.textContent(), /^\d+$/);
+        const aligned = await page.evaluate(() => {
+          const row = document.querySelector('.ddz-my-identity');
+          const centers = [...row.children].map(
+            (el) => el.offsetTop + el.offsetHeight / 2,
+          );
+          const timer = document.querySelector('.ddz-turn-clock');
+          const box = timer.getBoundingClientRect();
+          return (
+            Math.max(...centers) - Math.min(...centers) <= 1 &&
+            box.width >= 24 &&
+            box.height >= 24 &&
+            box.left >= 0 &&
+            box.top >= 0 &&
+            box.bottom <= innerHeight &&
+            box.right <= innerWidth
+          );
+        });
+        assert.ok(aligned, '底栏文字与闹钟 ' + i + ' ' + side);
+        if (process.env.TABLETOP_SCREEN_DIR)
+          await page.screenshot({
+            path: path.join(
+              process.env.TABLETOP_SCREEN_DIR,
+              'ddz-' + i + '-' + side + '.png',
+            ),
+          });
+      }
+    };
+    await check(0);
+    const limited = button(1, '记牌器');
+    await limited.click();
+    await pages[1].locator('.ddz-counter-bar').waitFor();
+    await limited.click();
+    await pages[1].locator('.ddz-counter-bar').waitFor({ state: 'hidden' });
+    assert.ok(await limited.isDisabled());
+    assert.equal(await button(0, '记牌器').locator('b').textContent(), '1');
+    await pages[1].reload();
+    await pages[1]
+      .locator('.ddz-counter-toggle:disabled b')
+      .filter({ hasText: '0' })
+      .waitFor();
+    await button(0, '提示').click();
+    await button(0, '出牌').click();
+    await check(1);
+    await button(1, '不出').click();
+    await check(2);
+    await button(2, '不出').click();
+    await check(0);
+    const host = pages[0];
+    await joinSilentVoice(host);
+    await button(0, '提示').click();
+    for (const [width, height] of [
+      [1444, 1274],
+      [1280, 844],
+      [844, 390],
+      [680, 320],
+      [568, 320],
+    ]) {
+      await host.setViewportSize({ width, height });
+      await host.locator('.ddz-my-bar').waitFor();
+      const overlap = await host.evaluate(() => {
+        const boxes = [
+          '.tt-floating-menu-btn',
+          '.ddz-my-identity',
+          '.ddz-sel-preview',
+          '.ddz-hand-count',
+          '.voice-panel',
+        ].map((s) => document.querySelector(s).getBoundingClientRect());
+        return boxes.map(({ left, right }) => [left, right]);
+      });
+      if (process.env.TABLETOP_SCREEN_DIR)
+        await host.screenshot({
+          path: path.join(
+            process.env.TABLETOP_SCREEN_DIR,
+            'ddz-voice-' + width + '.png',
+          ),
+        });
+      assert.ok(
+        !overlap.slice(1).some(([left], i) => left < overlap[i][1] - 1),
+        '开麦时底栏不能互相遮挡 ' + width + JSON.stringify(overlap),
+      );
+    }
+    await checkVoiceDrag(host);
+    await host.setViewportSize({ width: 1280, height: 844 });
+    async function finishHand(lead, selected = false) {
+      const second = (lead + 1) % 3;
+      for (let i = 0; i < 20; i++) {
+        if (i || !selected) await button(lead, '提示').click();
+        await button(lead, '出牌').click();
+        await pages[second]
+          .locator('.ddz-settlement, .ddz-play-actions')
+          .first()
+          .waitFor();
+        if (await pages[second].locator('.ddz-settlement').count()) break;
+        await button(second, '不出').click();
+        await button((lead + 2) % 3, '不出').click();
+      }
+      await host.locator('.ddz-settlement').waitFor();
+      await host.locator('.voice-quick-talk.is-live').waitFor();
+    }
+    await finishHand(0, true);
+    await button(0, '下一局').click();
+    const checkDeal = () =>
+      host.waitForFunction(
+        () => {
+          const hand = document.querySelectorAll('.ddz-hand-fan .ddz-card');
+          return (
+            hand.length === 17 &&
+            getComputedStyle(hand[0]).opacity === '1' &&
+            getComputedStyle(hand[16]).opacity === '0'
+          );
+        },
+        null,
+        { timeout: 4500 },
+      );
+    await checkDeal();
+    await host.getByText('正在发牌…').waitFor({ state: 'hidden' });
+    assert.equal(await limited.locator('b').textContent(), '1');
+    assert.ok(await limited.isEnabled());
+    assert.equal(await host.locator('.voice-quick-talk.is-live').count(), 1);
+    console.log('记牌器按人扣次、重载保留、局间重置与续局逐张发牌通过');
+    const first = await Promise.any(
+      pages.map(async (_, i) => {
+        await button(i, '叫地主').waitFor();
+        return i;
+      }),
+    );
+    await button(first, '叫地主').click();
+    await button((first + 1) % 3, '不抢').click();
+    await button((first + 2) % 3, '不抢').click();
+    for (const i of [0, 1, 2]) await button(i, '不加倍').click();
+    await finishHand(first);
+    host.once('dialog', (dialog) => dialog.accept());
+    await button(0, '结束系列').click();
+    for (const i of [0, 1, 2]) {
+      await button(i, '再来一局').click();
+      await pages[i].locator('.mg-lobby').waitFor();
+    }
+    await host.locator('.voice-quick-talk.is-live').waitFor();
+    const config = host.locator('.cr-config');
+    assert.equal(await config.getByLabel('每人每局记牌次数').inputValue(), '1');
+    await config.getByLabel('记牌器', { exact: true }).selectOption('false');
+    await pages[1].waitForFunction(
+      () =>
+        document.querySelector('.cr-config select[aria-label="记牌器"]')
+          .value === 'false',
+    );
+    for (const i of [0, 1, 2]) {
+      await button(i, '准备').click();
+      await button(i, '取消准备').waitFor();
+    }
+    await button(0, '开始游戏').click();
+    await checkDeal();
+    assert.equal(await button(0, '记牌器').count(), 0);
+    console.log('总排名后再来一局、保留语音、房主关闭记牌器和逐张起牌通过');
+    console.log('斗地主三端出牌闹钟、过牌轮转与本人积分对齐通过');
+  } finally {
+    await Promise.all(contexts.map((context) => context.close()));
+  }
+}
+
 async function main() {
   const listener = net.createServer();
   await new Promise((resolve) => listener.listen(0, '127.0.0.1', resolve));
@@ -945,6 +1257,7 @@ async function main() {
         await page.locator('.mg-lobby').waitFor();
       }
       if (game === 'paodekuai' && process.env.TABLETOP_TEST_CARDS) {
+        await joinSilentVoice(page);
         await page.getByRole('button', { name: /AI补齐开局/ }).click();
         const table = page.locator('.ddz-arena');
         await table.waitFor();
@@ -981,10 +1294,32 @@ async function main() {
           await page.locator('.ddz-settlement').textContent(),
         );
         assert.deepEqual(await layout(), before);
+        const live = page.locator('.voice-quick-talk.is-live');
+        await live.click();
+        await page.locator('.voice-quick-talk:not(.is-live)').click();
+        await live.waitFor();
         await page.getByText('再来一局', { exact: true }).click();
         await page.locator('.mg-lobby').waitFor();
+        await live.waitFor();
+        assert.deepEqual(
+          await page.evaluate(() =>
+            globalThis.testTracks.map((t) => [t.readyState, t.enabled]),
+          ),
+          [['live', true]],
+        );
+        await page.evaluate(() => {
+          location.hash = '#/';
+        });
+        await page.waitForFunction(
+          () => globalThis.testTracks[0].readyState === 'ended',
+        );
+        console.log('结算可开闭麦、续局音轨保留和离房释放通过');
       }
-      if (game === 'doudizhu') await checkDoudizhuLandscape(page);
+      if (game === 'doudizhu') {
+        await checkDoudizhuLandscape(page);
+        if (!process.env.TABLETOP_TEST_LAIZI)
+          await checkDoudizhuSeats(browser, base, post, cookie);
+      }
       if (game === 'silly-killer') {
         await require('./test-silly-killer-browser.cjs')({
           browser,

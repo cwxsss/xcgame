@@ -508,7 +508,7 @@ export function RummikubBoard({
     return (
       <SharedGameLobby
         title="拉密（以色列麻将）"
-        subtitle="2–4 人数字组合 · 破冰需≥30分，先出完手牌获胜"
+        subtitle="2–4 人 · 破冰需 30 分，先出完手牌获胜。牌库空后全员连续跳过，余分最低者胜，同分并列，鬼牌每张 30 分。"
         symbol="🀄"
         G={G}
         ctx={ctx}
@@ -1250,6 +1250,7 @@ export function RummikubBoard({
         </div>
         <div className="rk-seat-count">
           <span>余牌 {p.handCount} 张</span>
+              {G.scores?.[p.id] != null && <span>剩余 {G.scores[p.id]} 分</span>}
           <span className={`rk-ice-tag ${isAfk ? 'is-afk' : p.brokenIce ? 'is-done' : ''}`}>
             {isAfk ? '已跳过' : p.brokenIce ? '已破冰' : '未破冰'}
           </span>
@@ -1623,11 +1624,17 @@ export function RummikubBoard({
         rematchBusy={rematchBusy}
         rematchError={rematchError}
         resultRows={[...G.players]
-          .sort((a, b) => (a.handCount ?? a.hand.length) - (b.handCount ?? b.hand.length))
+          .sort((a, b) =>
+            G.scores
+              ? G.scores[a.id] - G.scores[b.id]
+              : (a.handCount ?? a.hand.length) - (b.handCount ?? b.hand.length),
+          )
           .map((p) => ({
             id: p.id,
             name: playerNameFromMatch(matchData, p.id),
-            detail: `剩余 ${p.handCount ?? p.hand.length} 张`,
+            detail: G.scores?.[p.id] != null
+              ? `剩余 ${G.scores[p.id]} 分（${p.handCount ?? p.hand.length} 张）`
+              : `剩余 ${p.handCount ?? p.hand.length} 张`,
           }))}
       />
 
@@ -1721,7 +1728,7 @@ export function RummikubBoard({
                 className="mg-btn is-primary"
                 onClick={() => moves.drawTile()}
               >
-                摸 1 张跳过
+                {G.poolCount > 0 ? '摸 1 张并跳过' : '牌库已空，跳过'}
               </button>
               <button
                 type="button"
