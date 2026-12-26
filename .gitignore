@@ -8,6 +8,7 @@ node_modules
 coverage
 .coveralls.yml
 .npm
+.pnpm-store/
 npm
 .idea/
 .vscode/*

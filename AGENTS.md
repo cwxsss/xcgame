@@ -1,5 +1,9 @@
 # AGENTS.md
 
+## 小褚游戏厅工作入口
+
+开始任务先查 [项目经验索引](PROJECT_MEMORY.md)，只读相关小节。发布、部署或回滚时再查 [发布核对表](scripts/xcgame-release.md)。遇到可复现的新问题，验证修复后更新对应条目，保留症状、原因、处理和验证方法，省略日志、密钥和机器私有路径。
+
 This file provides guidance to coding agents (e.g. Claude Code) working in this repository.
 
 ## Project identity
