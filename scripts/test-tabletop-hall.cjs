@@ -3,6 +3,7 @@ const path = require('node:path');
 
 module.exports = async function checkHall({ context, base, matchID }) {
   await measureColdLobby(context, base);
+  await checkCatalogCreation(context, base);
   const page = await context.newPage();
   page.setDefaultTimeout(8000);
   const errors = [];
@@ -158,6 +159,122 @@ module.exports = async function checkHall({ context, base, matchID }) {
     await page.close();
   }
 };
+
+// Exercise the same create-seat path used by players. The room tests also
+// cover direct links, but create those rooms through a different API.
+async function checkCatalogCreation(context, base) {
+  const browser = context.browser();
+  const isolated = await browser.newContext();
+  try {
+    await isolated.addCookies(await context.cookies(base));
+    const page = await isolated.newPage();
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    page.setDefaultTimeout(10000);
+    await page.goto(base);
+    await page.locator('.tt-game--splendor').waitFor();
+    const games = await page
+      .locator('.tt-game')
+      .evaluateAll((cards) =>
+        cards.map((card) => card.className.match(/tt-game--([\w-]+)/)[1]),
+      );
+    assert.equal(new Set(games).size, 18);
+    for (const [index, game] of games.entries()) {
+      const width = [320, 390, 1280][index % 3];
+      await page.setViewportSize({ width, height: width === 320 ? 680 : 844 });
+      await page.goto(base + '/?create=' + game);
+      await page.locator('.tt-game--' + game).click();
+      const form = page.locator('#create-room');
+      await form.locator('input[autocomplete=nickname]').fill('开房检查');
+      for (const select of await form.locator('select').all()) {
+        await select.selectOption({
+          index: (await select.locator('option').count()) - 1,
+        });
+      }
+      if (game === 'doudizhu') await form.getByLabel('癞子').check();
+      const created = page.waitForResponse(
+        (res) =>
+          res.url() === base + '/games/' + game + '/create-seat' &&
+          res.request().method() === 'POST',
+      );
+      await form.locator('button[type=submit]').first().click();
+      const response = await created;
+      assert.equal(response.status(), 200, game);
+      const { matchID } = await response.json();
+      await page.waitForURL(
+        (url) => url.hash === '#/room/' + game + '/' + matchID,
+      );
+      await page.locator('.mg-lobby, .splendor-mobile-lobby').first().waitFor();
+      const menu = page.getByRole('button', { name: '打开房间功能菜单' });
+      for (const width of [320, 390, 1280]) {
+        await page.setViewportSize({
+          width,
+          height: width === 320 ? 680 : 844,
+        });
+        await menu.click({ trial: true });
+        const overflow = await page.evaluate(
+          () => document.documentElement.scrollWidth - window.innerWidth,
+        );
+        assert.ok(overflow <= 1, game + ' ' + width + ' overflow: ' + overflow);
+        const clipped = await page.evaluate(() => {
+          const code = document.querySelector('.tt-waiting-tools code');
+          // 横屏房间在竖屏设备上旋转，使用变换前的高度判断是否折行。
+          const lines =
+            code.offsetHeight / parseFloat(getComputedStyle(code).fontSize);
+          if (lines > 1.9 || code.scrollWidth > code.clientWidth + 1)
+            return '房号折行或截断';
+          const tools = [
+            ...document.querySelectorAll(
+              '.tt-floating-menu-btn, .voice-launcher',
+            ),
+          ];
+          const fields = document.querySelectorAll(
+            '.mg-seat-item, .mg-lobby-card select, .mg-lobby-actions button',
+          );
+          for (const tool of tools) {
+            const a = tool.getBoundingClientRect();
+            for (const field of fields) {
+              const b = field.getBoundingClientRect();
+              const clip = field
+                .closest('.bgio-client')
+                .getBoundingClientRect();
+              if (
+                Math.min(a.right, b.right, clip.right) >
+                  Math.max(a.left, b.left, clip.left) + 1 &&
+                Math.min(a.bottom, b.bottom, clip.bottom) >
+                  Math.max(a.top, b.top, clip.top) + 1
+              )
+                return (
+                  tool.className +
+                  ' 遮挡 ' +
+                  field.tagName +
+                  ' ' +
+                  field.className
+                );
+            }
+          }
+        });
+        assert.ok(!clipped, game + ' ' + width + ' ' + clipped);
+        if (process.env.TABLETOP_SCREEN_DIR) {
+          await page.screenshot({
+            path: path.join(
+              process.env.TABLETOP_SCREEN_DIR,
+              game + '-waiting-' + width + '.png',
+            ),
+          });
+        }
+        await page
+          .getByRole('button', { name: /AI补齐开局/ })
+          .first()
+          .click({ trial: true });
+      }
+      assert.deepEqual(errors, [], game);
+    }
+    console.log('大厅逐款建房、最大人数和非默认选项通过', games.length);
+  } finally {
+    await isolated.close();
+  }
+}
 
 async function checkTransfer(context, base, errors, snap, host) {
   const other = await context

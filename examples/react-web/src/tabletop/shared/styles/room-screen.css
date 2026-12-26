@@ -270,6 +270,78 @@ body.tt-in-game
 .tt-site:has(.mg-lobby) .tt-main {
   grid-row: 2;
 }
+
+/* 准备室的座位与规则可以滚动，菜单和语音独占底行。斗地主和跑得快
+   使用自己的横屏工具栏，开局后的固定牌桌也不参与这里的布局。 */
+.tt-site[data-game]:not([data-game='doudizhu'], [data-game='paodekuai'])
+  .tt-main:has(.tt-floating-menu-btn):has(.mg-lobby, .splendor-mobile-lobby) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) 50px;
+  height: 100dvh;
+  min-height: 0;
+  padding-block: max(6px, env(safe-area-inset-top))
+    max(6px, env(safe-area-inset-bottom));
+  row-gap: 4px;
+
+  & > .bgio-client {
+    grid-area: 1 / 1 / 2 / -1;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+  & > .tt-floating-menu-btn,
+  & > .voice-panel.is-collapsed {
+    position: static;
+    grid-row: 2;
+    align-self: center;
+    margin: 0;
+  }
+  & > .tt-floating-menu-btn {
+    grid-column: 1;
+    margin-inline: 5px;
+  }
+  & > .voice-panel.is-collapsed {
+    grid-column: 2;
+    justify-self: end;
+    margin-inline-end: 5px;
+  }
+  & > .tt-notice {
+    grid-column: 1 / -1;
+  }
+}
+@media (orientation: portrait) {
+  body.tt-force-landscape
+    .tt-site[data-game][data-table-tools='top']
+    .tt-main:has(.tt-floating-menu-btn):has(.mg-lobby) {
+    height: 100dvw;
+    padding-block: max(4px, env(safe-area-inset-right))
+      max(4px, env(safe-area-inset-left));
+  }
+}
+.tt-site[data-table-tools='top'] .mg-lobby .mg-seat-list {
+  grid-template-columns: repeat(auto-fit, minmax(min(186px, 100%), 1fr));
+}
+.tt-site[data-table-tools='top'] .mg-lobby .mg-seat-item {
+  min-width: 0;
+  gap: 5px;
+  padding: 6px;
+}
+.tt-site[data-table-tools='top'] .mg-lobby .mg-lobby-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr));
+}
+.tt-site[data-table-tools='top'] .mg-lobby .mg-lobby-header {
+  flex-direction: row;
+  align-items: center;
+}
+@media (max-width: 480px) {
+  .tt-site:is([data-game='zjh'], [data-game='colorcards'])
+    .mg-lobby
+    .cr-config {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 .tt-site:has(.tt-floating-menu-btn) .tt-main .mg-btn {
   touch-action: manipulation;
 }
