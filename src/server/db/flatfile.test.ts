@@ -135,6 +135,24 @@ describe.each([true, false])('FlatFile writeQueue=%s', (writeQueue) => {
       });
     });
 
+    test('扫描期间文件被移除时仍返回其他有效房间', async () => {
+      const storage = require('node-persist');
+      const keys = jest
+        .spyOn(storage, 'keys')
+        .mockResolvedValueOnce([
+          'matchID:metadata',
+          undefined,
+          'matchID2:metadata',
+          'matchID3:metadata',
+        ]);
+      try {
+        const ids = await db.listMatches({ gameName: 'game1' });
+        expect(ids.sort()).toEqual(['matchID', 'matchID2']);
+      } finally {
+        keys.mockRestore();
+      }
+    });
+
     test('filter by gameName', async () => {
       let keys = await db.listMatches();
       expect(keys).toEqual(
