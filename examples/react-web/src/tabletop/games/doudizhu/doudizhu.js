@@ -57,7 +57,7 @@ export const DDZ_COUNTER_RANKS = [
   { rank: 3, label: '3', total: 4 },
 ];
 
-function createDeck(random, noShuffle) {
+function orderedDeck() {
   const deck = [];
   let id = 1;
   for (const r of RANKS) {
@@ -75,6 +75,11 @@ function createDeck(random, noShuffle) {
     { id: id++, rank: 16, label: '小王', suit: '🃏', red: false },
     { id, rank: 17, label: '大王', suit: '👑', red: true },
   );
+  return deck;
+}
+
+function createDeck(random, noShuffle) {
+  const deck = orderedDeck();
   if (!noShuffle) return random.Shuffle(deck);
 
   // 模拟收牌后整叠切牌。每个点数随机留一叠，其余拆成散牌，最后随机切一次。
@@ -444,6 +449,20 @@ export const Doudizhu = {
             if (!pattern) return INVALID_MOVE;
             const sortedSel = sortPokerHand(selected);
 
+            // 早期存档只有剩余手牌。仅在服务端确认有效出牌后，用完整牌组
+            // 减去三家手牌补齐已出牌；无历史次数时避免误判反春天。
+            if (!Array.isArray(G.playedCards)) {
+              const held = new Set(
+                G.players.flatMap((p) => p.hand.map((c) => c.id)),
+              );
+              G.playedCards = orderedDeck().filter((c) => !held.has(c.id));
+            }
+            for (const p of G.players) {
+              if (p.playCount == null) {
+                const missing = (p.id === G.landlord ? 20 : 17) - p.hand.length;
+                p.playCount = Math.max(0, Math.min(2, missing));
+              }
+            }
             player.hand = player.hand.filter((c) => !idSet.has(c.id));
             player.playCount += 1;
             for (const p of G.players) {
@@ -577,6 +596,7 @@ export const Doudizhu = {
     } = G;
     return {
       ...publicState,
+      playedCards: G.playedCards ?? [],
       kitty: G.stage !== 'bid' || G.winners ? G.kitty : [],
       players: G.players.map((p) => ({
         ...p,

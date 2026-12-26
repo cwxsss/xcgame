@@ -26,7 +26,7 @@ export class FlatFile extends StorageAPI.Async {
     getItem: (id: string) => Promise<State | Server.MatchData | LogEntry[]>;
     removeItem: (id: string) => Promise<void>;
     clear: () => void;
-    keys: () => Promise<string[]>;
+    keys: () => Promise<Array<string | undefined>>;
   };
   private dir: string;
   private logging?: boolean;
@@ -169,7 +169,9 @@ export class FlatFile extends StorageAPI.Async {
 
     const arr = await Promise.all(
       keys.map(async (k) => {
-        if (!k.endsWith(suffix)) {
+        // node-persist returns an empty record if a file disappears
+        // between readdir and readFile, so its key can be missing.
+        if (typeof k !== 'string' || !k.endsWith(suffix)) {
           return false;
         }
 
