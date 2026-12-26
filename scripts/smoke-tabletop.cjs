@@ -333,7 +333,11 @@ async function roomFor(game, seats) {
   await play(replay.matchID, replayHost, 'setActionSeconds', 1);
   await play(replay.matchID, replayHost, 'startGame');
   // 超时托管后双方会打完一整局。保留每次更新的超时，只扩大结算的步数上限。
-  await waitForState(replayHost, (_, state) => Boolean(state.ctx.gameover), 300);
+  await waitForState(
+    replayHost,
+    (_, state) => Boolean(state.ctx.gameover),
+    300,
+  );
   const [nextHost, nextGuest] = await Promise.all(
     replay.players.map((player) => request(replayPath, replaySeat(player))),
   );
