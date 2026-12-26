@@ -1,3 +1,4 @@
+import { WaitingTools } from './WaitingTools';
 import { FullscreenButton } from './FullscreenButton';
 import React, { useState } from 'react';
 
@@ -78,6 +79,7 @@ export function SharedGameLobby({
           <span className="mg-lobby-sub">{subtitle}</span>
         </div>
 
+        <WaitingTools />
         <div className="mg-seat-list">
           {Array.from({ length: numPlayers }, (_, idx) => {
             const seatInfo = matchData?.find(

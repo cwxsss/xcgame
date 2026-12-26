@@ -291,7 +291,13 @@ export const Doudizhu = {
       started: false,
       ready: Array.from({ length: ctx.numPlayers }, () => false),
       actionSeconds: seconds,
-      settings: { seriesTarget, seconds },
+      settings: {
+        seriesTarget,
+        seconds,
+        ...(['easy', 'hard'].includes(options?.difficulty)
+          ? { difficulty: options.difficulty }
+          : {}),
+      },
       series: createSeriesState(ctx.numPlayers, seriesTarget),
       stage: 'bid',
       kitty: [],

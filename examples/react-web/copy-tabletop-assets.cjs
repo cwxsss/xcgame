@@ -1,5 +1,18 @@
-const { cpSync, mkdirSync } = require('node:fs');
+const { copyFileSync, mkdirSync, readdirSync, statSync } = require('node:fs');
 const path = require('node:path');
+
+// Windows can reject recursive cpSync when source and output are on different volumes.
+function copyAsset(source, output) {
+  if (!statSync(source).isDirectory()) {
+    copyFileSync(source, output);
+    return;
+  }
+  mkdirSync(output, { recursive: true });
+  for (const entry of readdirSync(source, { withFileTypes: true })) {
+    if (entry.isSymbolicLink()) continue;
+    copyAsset(path.join(source, entry.name), path.join(output, entry.name));
+  }
+}
 
 // These files are selected dynamically in the browser, so Parcel cannot
 // discover them from imports. Keep their existing public URLs in the build.
@@ -23,7 +36,7 @@ function copyTabletopAssets(outputDirectory) {
   for (const [source, destination] of assets) {
     const output = path.join(outputDirectory, destination);
     mkdirSync(path.dirname(output), { recursive: true });
-    cpSync(path.join(tabletop, source), output, { recursive: true });
+    copyAsset(path.join(tabletop, source), output);
   }
 }
 

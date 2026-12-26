@@ -11,7 +11,7 @@ import {
 import { NiuNiuBoard } from '../games/niuniu/NiuNiuBoard';
 import { TurnClock } from '../games/doudizhu/TableActions';
 import { cardEngines } from './card-engines';
-import { cardCatalog } from './card-games';
+import { games as cardCatalog } from './game-catalog';
 
 import { evaluateHoldem } from '../games/holdem/holdem';
 import { useCardEffects } from './useCardEffects';
@@ -662,7 +662,11 @@ function CardTable({
           )}
           {!over && (
             <div
-              className={game === 'colorcards' ? 'cr-actions' : 'cr-actions ddz-action-row ddz-decisions'}
+              className={
+                game === 'colorcards'
+                  ? 'cr-actions'
+                  : 'cr-actions ddz-action-row ddz-decisions'
+              }
               aria-busy={!!waiting}
             >
               {waiting && (
@@ -690,8 +694,9 @@ function CardTable({
                       className={[
                         game !== 'colorcards' && 'ddz-choice',
                         a.primary && 'cr-primary',
-                        ['passTurn', 'fold', 'decline', 'hint'].includes(a.name) &&
-                          'is-decline',
+                        ['passTurn', 'fold', 'decline', 'hint'].includes(
+                          a.name,
+                        ) && 'is-decline',
                       ]
                         .filter(Boolean)
                         .join(' ')}
@@ -797,17 +802,6 @@ export const cardRooms = Object.fromEntries(
       key,
       {
         ...cardCatalog[key],
-        category: key === 'colorcards' ? 'strategy' : key === 'paigow' ? 'tiles' : 'poker',
-        kind:
-          key === 'colorcards'
-            ? '休闲接龙'
-            : key === 'paigow'
-              ? '骨牌竞技'
-              : '扑克竞技',
-        counts: Array.from(
-          { length: game.maxPlayers - game.minPlayers + 1 },
-          (_, i) => i + game.minPlayers,
-        ),
         game,
         board: key === 'paodekuai' ? PaodekuaiBoard : room(key, engine),
         isWaiting: (G) => !G.started,

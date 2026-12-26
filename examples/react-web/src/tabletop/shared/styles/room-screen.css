@@ -19,10 +19,59 @@
   font-size: 20px;
   box-shadow: 0 2px 8px #0004;
 }
-.tt-main .tt-invite-under {
-  display: block;
-  margin: 12px auto 55px;
-  grid-column: 1/-1;
+.tt-waiting-tools {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.tt-waiting-tools > button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 34px;
+  padding: 5px 9px;
+  border-radius: 9px;
+  border: 1px solid #9bbfba75;
+  background: #0d3136;
+  color: #eefbf7;
+  font:
+    600 13px/1.3 system-ui,
+    sans-serif;
+  cursor: pointer;
+}
+.tt-waiting-tools .tt-header-room-code {
+  display: flex;
+  flex: 1;
+  max-width: none;
+}
+.tt-waiting-tools .tt-header-room-code code {
+  color: #ffe6a5;
+  font: 700 14px monospace;
+  overflow-wrap: anywhere;
+}
+.tt-waiting-tools .tt-header-room-code span {
+  display: none;
+}
+.tt-waiting-tools .tt-header-copy-tip {
+  display: inline;
+  font-size: 11px;
+}
+.tt-waiting-tools .tt-wait-invite {
+  color: #29200c;
+  background: #ffd376;
+}
+.tt-roster p {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 10px;
+  padding: 9px 0;
+  border-bottom: 1px solid #dadfdc;
+  text-align: left;
+  overflow-wrap: anywhere;
+  color: #183830;
 }
 .tt-main .tt-standby {
   max-width: 430px;

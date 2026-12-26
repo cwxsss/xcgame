@@ -11,3 +11,15 @@ export function replayMatchID(matchID) {
   }
   return code;
 }
+
+export function rematchOptions(gameName, G, isCardGame) {
+  if (gameName === 'doudizhu' || isCardGame)
+    return {
+      ...G.options,
+      ...G.settings,
+      ...(G.actionSeconds != null ? { seconds: G.actionSeconds } : {}),
+    };
+  if (gameName === 'gomoku' || gameName === 'xiangqi')
+    return { difficulty: G.difficulty };
+  return undefined;
+}

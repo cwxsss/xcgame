@@ -1,3 +1,4 @@
+import { WaitingTools } from '../../shared/WaitingTools';
 import { FullscreenButton } from '../../shared/FullscreenButton';
 import { VoiceSpeakerBadge } from '../../shared/VoiceSpeakerBadge';
 import React, { useContext, useEffect, useRef, useState } from 'react';
@@ -1433,6 +1434,7 @@ function MobileLobby({
           </strong>
           <span>{G.bots?.length ? 'AI 已补齐' : '准备后开局'}</span>
         </div>
+        <WaitingTools />
         <div className="splendor-mobile-lobby-players">
           {players.map((player, index) => {
             const isOccupied = occupied(player.id);
@@ -1701,7 +1703,7 @@ function MobileLobby({
         )}
       </section>
       <p className="splendor-lobby-ttl-hint">
-        提示：房间创建后若超过 5 分钟未开局将自动清理
+        等待室无人在线 5 分钟后将自动清理
       </p>
     </div>
   );

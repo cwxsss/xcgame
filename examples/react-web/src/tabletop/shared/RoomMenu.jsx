@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 
 export function RoomMenu({
   gameKey,
+  candidates,
+  managePlayer,
   title,
   roomCode,
   waiting,
@@ -13,6 +15,9 @@ export function RoomMenu({
   exit,
   close,
 }) {
+  const [chosen, choose] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [message, feedback] = useState('');
   const [confirmExit, setConfirmExit] = useState(false);
   const [vibration, setVibration] = useState(() => {
     try {
@@ -39,7 +44,11 @@ export function RoomMenu({
         onKeyDown={(event) => {
           if (event.key === 'Escape') close();
           if (event.key !== 'Tab') return;
-          const items = panel.current.querySelectorAll('button, a[href]');
+          const items = [
+            ...panel.current.querySelectorAll(
+              'button:not(:disabled), summary, a[href]',
+            ),
+          ].filter((item) => item.getClientRects().length);
           const last = items[items.length - 1];
           if (event.shiftKey && event.target === items[0]) {
             event.preventDefault();
@@ -84,7 +93,10 @@ export function RoomMenu({
                 onClick={() => {
                   const enabled = !vibration;
                   try {
-                    localStorage.setItem('splendor.vibration', enabled ? 'on' : 'off');
+                    localStorage.setItem(
+                      'splendor.vibration',
+                      enabled ? 'on' : 'off',
+                    );
                   } catch {
                     return;
                   }
@@ -120,6 +132,55 @@ export function RoomMenu({
                   </button>
                 ))}
               </div>
+            )}
+            {managePlayer && candidates?.length > 0 && (
+              <details className="tt-manage-seat">
+                <summary>{waiting ? '转让房主' : '为掉线玩家开启托管'}</summary>
+                <p>
+                  {waiting
+                    ? '开局前所有人取消准备后，可与在线玩家交换房主位。'
+                    : '仅限离线真人。本人回来后可以取消托管。'}
+                </p>
+                {candidates.map((p) => (
+                  <button
+                    key={p.id}
+                    disabled={busy}
+                    onClick={async () => {
+                      if (chosen !== p.id) {
+                        choose(p.id);
+                        feedback('');
+                        return;
+                      }
+                      setBusy(true);
+                      try {
+                        await managePlayer(
+                          waiting ? 'transfer-host' : 'takeover',
+                          String(p.id),
+                        );
+                        feedback('已为 ' + p.name + ' 开启托管');
+                      } catch (e) {
+                        feedback(e.message);
+                      } finally {
+                        setBusy(false);
+                        choose(null);
+                      }
+                    }}
+                  >
+                    {chosen === p.id
+                      ? waiting
+                        ? '确认转让给 '
+                        : '确认托管 '
+                      : +p.id + 1 + ' 号 · '}
+                    {p.name}
+                  </button>
+                ))}
+                {chosen != null && (
+                  <button onClick={() => choose(null)} disabled={busy}>
+                    取消
+                  </button>
+                )}
+                {message && <p role="status">{message}</p>}
+              </details>
             )}
             <button type="button" onClick={refresh}>
               同步房间信息<small>重新获取玩家列表并核对我的座位</small>

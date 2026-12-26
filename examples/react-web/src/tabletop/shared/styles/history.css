@@ -1,0 +1,169 @@
+.jr {
+  width: min(490px, calc(100vw - 20px));
+}
+.jr p,
+.jr small {
+  color: #516b62;
+  font-size: 13px;
+}
+.jr .jr-summary,
+.jr .jr-score,
+.jr .jr-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.jr .jr-summary {
+  margin: 14px 0;
+}
+.jr .jr-row {
+  width: 100%;
+  text-align: left;
+  margin: 6px 0;
+  padding: 14px;
+}
+.jr .jr-score {
+  padding: 6px 0;
+  border-bottom: 1px solid #e2e8e1;
+  overflow-wrap: anywhere;
+}
+.jr .jr-score strong {
+  flex: none;
+}
+.jr .jr-row small {
+  display: block;
+  font-weight: 400;
+}
+.jr select {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #b8ccc2;
+  border-radius: 10px;
+  color: inherit;
+  background: white;
+}
+.jr .jr-empty {
+  padding: 32px 0;
+  text-align: center;
+}
+.jr summary {
+  cursor: pointer;
+  margin-top: 12px;
+}
+.jr-replay {
+  margin: 12px 0;
+  padding: 14px;
+  background: #133d39;
+  border-radius: 14px;
+  text-align: center;
+  color: white;
+}
+.jr-replay h3 {
+  margin: 12px 0 4px;
+}
+.jr-replay small,
+.jr-replay p {
+  color: #dae9df;
+}
+.jr-replay input {
+  width: 100%;
+  margin: 10px 0 16px;
+  accent-color: #e3bb70;
+}
+.jr-replay .room-tool-actions button {
+  padding: 10px 2px;
+  font-size: 14px;
+}
+.jr-grid {
+  width: min(100%, 260px);
+  display: grid;
+  grid-template-columns: repeat(var(--cols), 1fr);
+  background: #e0bf87;
+  padding: 6px;
+  border-radius: 8px;
+  margin: 10px auto;
+}
+.jr-grid i {
+  aspect-ratio: 1;
+  position: relative;
+  display: grid;
+  place-items: center;
+  background:
+    linear-gradient(
+      90deg,
+      transparent calc(50% - 0.6px),
+      #966e3e calc(50% - 0.6px) calc(50% + 0.6px),
+      transparent calc(50% + 0.6px)
+    ),
+    linear-gradient(
+      transparent calc(50% - 0.6px),
+      #966e3e calc(50% - 0.6px) calc(50% + 0.6px),
+      transparent calc(50% + 0.6px)
+    );
+}
+.jr-grid i[data-stone='B']::before,
+.jr-grid i[data-stone='W']::before {
+  content: '';
+  border-radius: 50%;
+  position: absolute;
+  inset: 6%;
+  background: #222;
+}
+.jr-grid i[data-stone='W']::before {
+  background: white;
+}
+.jr-chess i:not(:empty) {
+  color: #181818;
+  border-radius: 50%;
+  background: #ffe5b0;
+  font: bold 15px/1 serif;
+}
+.jr-chess i.red:not(:empty) {
+  color: #ac1820;
+}
+.jr .jr-delete {
+  background: transparent;
+  color: #924039;
+  font-size: 13px;
+}
+.jr-cards {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.jr-cards b {
+  color: #163232;
+  background: #fff;
+  border-radius: 4px;
+  padding: 3px 5px;
+}
+.jr .jr-mark,
+.jr .jr-moments button {
+  margin-top: 10px;
+  background: transparent;
+  color: #ffe3a0;
+  padding: 8px;
+  font-size: 14px;
+}
+.jr .jr-moments {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+}
+.jr .jr-moments button {
+  border: 1px solid #ffffff50;
+}
+.jr header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 8px 0;
+  background: #fffdf7;
+}
+.jr button,
+.jr input {
+  scroll-margin-top: 64px;
+}

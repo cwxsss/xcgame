@@ -1,4 +1,4 @@
-import { cardCatalog } from './src/tabletop/shared/card-games';
+import { games } from './src/tabletop/shared/game-catalog';
 import {
   createHash,
   createHmac,
@@ -23,22 +23,10 @@ const adminLifetime = 7 * 24 * 60 * 60;
 const retryWindow = 10 * 60 * 1000;
 const attemptsPerIP = 5;
 
-const GAME_CATALOG = [
-  { id: 'splendor', title: '宝石商人' },
-  { id: 'avalon', title: '阿瓦隆' },
-  { id: 'silly-killer', title: '笨蛋杀手' },
-  { id: 'gomoku', title: '五子棋' },
-  { id: 'xiangqi', title: '中国象棋' },
-  { id: 'codenames', title: '行动代号' },
-  { id: 'love-letter', title: '情书' },
-  { id: 'rummikub', title: '拉密（以色列麻将）' },
-  { id: 'im-the-boss', title: '我是大老板' },
-  { id: 'lifeboat', title: '海浪求生' },
-  { id: 'doudizhu', title: '斗地主' },
-  { id: 'guandan', title: '掼蛋' },
-  ...Object.entries(cardCatalog).map(([id, { title }]) => ({ id, title })),
-  { id: 'mahjong', title: '经典麻将' },
-];
+const GAME_CATALOG = Object.entries(games).map(([id, game]) => ({
+  id,
+  title: game.title,
+}));
 const VALID_GAME_IDS = new Set(GAME_CATALOG.map((g) => g.id));
 
 function sanitizeAllowedGames(value) {
@@ -729,7 +717,13 @@ export function registerTabletopAccess(server) {
         return;
       }
       const allowedGames = resolveAllowedGames(entry.username);
-      if (Array.isArray(allowedGames) && !allowedGames.includes(gameMatch[1])) {
+      ctx.state.allowedGames = allowedGames;
+      const lookup = ctx.method === 'GET' && gameMatch[1] === 'lookup';
+      if (
+        !lookup &&
+        Array.isArray(allowedGames) &&
+        !allowedGames.includes(gameMatch[1])
+      ) {
         ctx.status = 403;
         ctx.set('Cache-Control', 'no-store');
         ctx.body = { error: '暂无该游戏的访问权限，请联系管理员' };

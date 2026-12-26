@@ -600,6 +600,10 @@ export class Master {
     }
 
     metadata.players[playerID].isConnected = connected;
+    // Consumers use updatedAt for waiting-room TTLs. Connection changes are
+    // activity even when no game move is made, so an empty room gets the full
+    // grace period after the last player disconnects.
+    metadata.updatedAt = Date.now();
 
     const filteredMetadata = filterMatchData(metadata);
 
