@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { resolve } from 'path';
 import { AiService } from './service';
 import { BotRoom } from './room';
 import { codexEnvironment } from './codex-instances';
@@ -18,7 +19,7 @@ beforeEach(() => {
     { id: 'three', home: '/pool/three' },
   ]);
   jest.spyOn(limits, 'getCodexWeeklyLimit').mockImplementation(async () => {
-    if (codexEnvironment().AI_CODEX_HOME === '/pool/three') throw Error('offline');
+    if (codexEnvironment().AI_CODEX_HOME === resolve('/pool/three')) throw Error('offline');
     return { remainingPercent: 80, resetsAt: null, checkedAt: 123, shortTerm: null };
   });
   jest.spyOn(catalog, 'getCodexModels').mockResolvedValue([
@@ -91,7 +92,7 @@ test('dashboard requires current database admin authority, including after revoc
 
 test('only a current admin can consume an account reset and fresh quotas update its statistics', async () => {
   const consume = jest.spyOn(limits, 'consumeCodexReset').mockImplementation(async () => {
-    expect(codexEnvironment().AI_CODEX_HOME).toBe('/pool/two');
+    expect(codexEnvironment().AI_CODEX_HOME).toBe(resolve('/pool/two'));
     return 'reset';
   });
   const f = fixture();
@@ -139,7 +140,7 @@ test('dashboard includes occupied cross-process instances and preserves healthy 
     expect.objectContaining({ id: 'two', status: 'free', modes: { smart: true, regular: true, beginner: true } }),
     expect.objectContaining({ id: 'three', status: 'unavailable', quota: null }),
   ]);
-  expect(JSON.stringify(result)).not.toMatch(/\/pool\/|environment|AI_CODEX_HOME/);
+  expect(JSON.stringify(result)).not.toMatch(/[\\/]+pool[\\/]+|environment|AI_CODEX_HOME/);
 });
 
 test('exhausted quota makes an unoccupied instance unavailable', async () => {

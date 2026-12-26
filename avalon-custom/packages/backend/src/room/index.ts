@@ -20,6 +20,7 @@ export class RoomSeatError extends Error {
 }
 
 export class Room {
+  static readonly roomVoteTimeoutMs = 60_000;
   static inPersonOptions(): GameOptions {
     return {
       roles: { merlin: 1, percival: 1, assassin: 1, morgana: 1 },
@@ -30,7 +31,12 @@ export class Room {
 
   // Keep the room type immutable across host edits and custom rules at kickoff.
   private tableOptions(options: GameOptions): GameOptions {
-    if (!this.options.features.inPerson) {
+    return Room.optionsForMode(options, Boolean(this.options.features.inPerson));
+  }
+
+  static optionsForMode(options: GameOptions, inPerson: boolean): GameOptions {
+    validateRoleOptions(options);
+    if (!inPerson) {
       if (options.features.inPerson !== undefined) throw new Error('Cannot change the room type');
       return options;
     }
@@ -51,6 +57,7 @@ export class Room {
   ai?: import('@avalon/types').AiRoomState;
   roomID: string;
   nextRoomID?: string;
+  readonly rematchRequests = new Set<string>();
   players: string[];
   /** Physical seats in clockwise table order. Null means the seat is vacant. */
   seats: Array<string | null>;
@@ -63,6 +70,7 @@ export class Room {
   /** Built-in, local AI seats configured in the waiting room. */
   roomBots: RoomBotConfig[] = [];
   private botRunner?: BuiltinBotRunner;
+  private roomVoteTimer?: NodeJS.Timeout;
   createAt: string;
   startAt?: string;
   io: Server;
@@ -310,6 +318,7 @@ export class Room {
       ai: this.ai,
       archived: Boolean(this.nextRoomID),
       nextRoomID: this.nextRoomID,
+      ...(this.rematchRequests.size && !this.nextRoomID ? { rematchRequests: [...this.rematchRequests] } : {}),
       roomID: this.roomID,
       leaderID: this.leaderID,
       vote: this.vote,
@@ -340,7 +349,6 @@ export class Room {
   }
 
   updateOptions(options: GameOptions) {
-    validateRoleOptions(options);
     if (options.addons.trapper && options.addons.plotCards) {
       throw new Error('Trapper cannot be combined with plot cards');
     }
@@ -409,20 +417,30 @@ export class Room {
         throw new Error(`Cant start vote: ${target} in room with vote: ${this.vote.target}`);
       }
 
+      const voters = this.players.filter((id) => !this.roomBots.some((bot) => bot.id === id));
       this.vote = {
         target,
-        votes: this.players.map((id) => ({
+        votes: voters.map((id) => ({
           id,
           isLeader: id === this.leaderID,
           voteResult: undefined,
         })),
         result: {
-          total: this.players.length,
+          total: voters.length,
           yes: 0,
           no: 0,
-          required: Math.floor(this.players.length / 2) + 1,
+          required: Math.floor(voters.length / 2) + 1,
         },
+        expiresAt: Date.now() + Room.roomVoteTimeoutMs,
       };
+      clearTimeout(this.roomVoteTimer);
+      this.roomVoteTimer = setTimeout(() => {
+        this.roomVoteTimer = undefined;
+        if (!this.vote) return;
+        this.vote = undefined;
+        this.updateRoomState(true);
+      }, Room.roomVoteTimeoutMs);
+      this.roomVoteTimer.unref?.();
     }
 
     this.updateRoomState(true);
@@ -452,7 +470,18 @@ export class Room {
     this.updateRoomState(true);
   }
 
+  cancelVote(userID: string) {
+    if (userID !== this.leaderID) throw new Error('Only the host can cancel a room vote');
+    if (!this.vote) throw new Error('There are no active votes');
+    clearTimeout(this.roomVoteTimer);
+    this.roomVoteTimer = undefined;
+    this.vote = undefined;
+    this.updateRoomState(true);
+  }
+
   endVoteFor(target: TVoteTarget) {
+    clearTimeout(this.roomVoteTimer);
+    this.roomVoteTimer = undefined;
     this.vote = undefined;
 
     if (target === 'endAndRestartGame' || target === 'endGame') {
@@ -485,6 +514,7 @@ export class Room {
   }
 
   protected destroyRoom() {
+    clearTimeout(this.roomVoteTimer);
     eventBus.emit('destroyRoom', this);
   }
 }

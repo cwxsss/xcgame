@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { mkdtemp, readFile, writeFile, rm } from 'fs/promises';
-import { join } from 'path';
+import { mkdtemp, readFile, rm } from 'fs/promises';
+import { join, resolve } from 'path';
 import { tmpdir } from 'os';
 import { MongoClient, type Db } from 'mongodb';
 import type { MongoMemoryServer } from 'mongodb-memory-server-core';
@@ -14,6 +14,7 @@ import { codexEnvironment } from './codex-instances';
 import * as limits from './codex-limits';
 import * as catalog from './codex-models';
 import * as support from '@/support/repository';
+import { writeSshFixture } from '@/test-utils/ssh-fixture';
 
 const environment = { ...process.env };
 let mongo: MongoMemoryServer;
@@ -41,7 +42,10 @@ beforeEach(() => {
     remainingPercent: 80,
     resetsAt: null,
     checkedAt: Date.now(),
-    shortTerm: { remainingPercent: codexEnvironment().AI_CODEX_HOME === '/pool/one' ? 90 : 70, resetsAt: null },
+    shortTerm: {
+      remainingPercent: codexEnvironment().AI_CODEX_HOME === resolve('/pool/one') ? 90 : 70,
+      resetsAt: null,
+    },
   }));
   jest.spyOn(catalog, 'getCodexModels').mockResolvedValue([
     { id: 'gpt-6.1-sol', label: 'Sol', efforts: ['low', 'medium'] },
@@ -180,7 +184,7 @@ test.each([
 ])('smart account selection: $label', async ({ firstReset, secondReset, secondPercent, expected }) => {
   const now = Math.floor(Date.now() / 1000);
   jest.spyOn(limits, 'getCodexWeeklyLimit').mockImplementation(async () => {
-    const first = codexEnvironment().AI_CODEX_HOME === '/pool/one';
+    const first = codexEnvironment().AI_CODEX_HOME === resolve('/pool/one');
     const reset = first ? firstReset : secondReset;
     return {
       remainingPercent: 80,
@@ -265,23 +269,20 @@ test('a completed match frees capacity after cleanup without releasing another r
 test.each(['usage_limit', 'timeout'])('games only switch accounts for quota exhaustion (%s)', async (failure) => {
   const directory = await mkdtemp(join(tmpdir(), 'avalon-pool-pipeline-'));
   const calls = join(directory, 'calls');
-  process.env.AI_CODEX_SSH_BIN = join(directory, 'ssh');
   process.env.AI_CODEX_INSTANCES = JSON.stringify(
     ['one', 'two'].map((id) => ({
       id,
       ssh: { host: `${id}.pool.example`, user: 'worker', key: '/keys/key', knownHosts: '/keys/hosts' },
     })),
   );
-  await writeFile(
-    process.env.AI_CODEX_SSH_BIN,
-    `#!${process.execPath}
-const fs=require('node:fs');const host=process.argv.at(-2);let input='';
+  await writeSshFixture(
+    directory,
+    `const fs=require('node:fs');const host=process.argv.at(-2);let input='';
 process.stdin.on('data',d=>input+=d);process.stdin.on('end',()=>{
 const r=JSON.parse(input);fs.appendFileSync(${JSON.stringify(calls)},JSON.stringify({host,request:r})+'\\n');
 console.log(JSON.stringify(r.operation==='decide'?{ok:false,error:${JSON.stringify(failure)}}:
 {ok:true,result:{rateLimits:{primary:{windowDurationMins:300,usedPercent:10},secondary:{windowDurationMins:10080,usedPercent:20}}}}));
 });`,
-    { mode: 0o700 },
   );
   const db = client.db(`pool-${database++}`);
   const a = fixture(db);
@@ -394,7 +395,6 @@ test.each(['busy', 'free', 'least-loaded', 'collision'])(
     jest.spyOn(limits, 'getCodexWeeklyLimit').mockImplementation(async () => quota());
     const directory = await mkdtemp(join(tmpdir(), 'avalon-failover-'));
     const calls = join(directory, 'calls');
-    process.env.AI_CODEX_SSH_BIN = join(directory, 'ssh');
     process.env.AI_CODEX_INSTANCES = JSON.stringify(
       (collision
         ? ['one', 'two', 'three', 'four']
@@ -407,10 +407,9 @@ test.each(['busy', 'free', 'least-loaded', 'collision'])(
         ssh: { host: `${id}.pool.example`, user: 'worker', key: '/keys/key', knownHosts: '/keys/hosts' },
       })),
     );
-    await writeFile(
-      process.env.AI_CODEX_SSH_BIN,
-      `#!${process.execPath}
-const fs=require('node:fs');const host=process.argv.at(-2);let input='';
+    await writeSshFixture(
+      directory,
+      `const fs=require('node:fs');const host=process.argv.at(-2);let input='';
 process.stdin.on('data',d=>input+=d);process.stdin.on('end',()=>{
 const r=JSON.parse(input);fs.appendFileSync(${JSON.stringify(calls)},JSON.stringify({host,request:r})+'\\n');
 console.log(JSON.stringify(host==='worker@one.pool.example'&&r.operation==='decide'
@@ -418,7 +417,6 @@ console.log(JSON.stringify(host==='worker@one.pool.example'&&r.operation==='deci
 ?{text:JSON.stringify({choice:r.schema.properties.choice.enum[0],speech:'',publicReason:'',evidence:[],claimMorgana:null,claimStances:[]}),usage:{input_tokens:42,output_tokens:5}}
 :{rateLimits:{primary:{windowDurationMins:300,usedPercent:10},secondary:{windowDurationMins:10080,usedPercent:20}}}}));
 });`,
-      { mode: 0o700 },
     );
     const db = client.db(`failover-${database++}`);
     const a = fixture(db);

@@ -8,6 +8,7 @@ export class Brute extends Character {
   loyalty: TLoyalty = 'evil';
 
   visibility: TVisibility = {
+    assassin: 'evil',
     brute: 'evil',
     minion: 'evil',
     morgana: 'evil',

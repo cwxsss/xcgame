@@ -224,7 +224,10 @@ export interface ClientToServerEvents extends ClientToServerUserEvents, TrueSkil
   joinAiRoom: (roomID: string, callback: (result: { ok: true } | { error: string }) => void) => void;
   createRoom: (callback: (result: string | ISocketError) => void) => void;
   createRoomOnce: (
-    request: string | { requestID: string; inPerson: true },
+    request:
+      | string
+      | { requestID: string; inPerson: true; options?: GameOptions }
+      | { requestID: string; inPerson: false; options: GameOptions },
     callback: (result: string | ISocketError) => void,
   ) => void;
   updateOptions: (uuid: string, options: GameOptions) => void;
@@ -242,6 +245,7 @@ export interface ClientToServerEvents extends ClientToServerUserEvents, TrueSkil
 
   endGame: (uuid: string) => void;
   endAndRestartGame: (uuid: string) => void;
+  cancelRoomVote: (uuid: string) => void;
   shuffle: (uuid: string) => void;
   voteInRoom: (uuid: string, result: boolean) => void;
 
@@ -251,6 +255,7 @@ export interface ClientToServerEvents extends ClientToServerUserEvents, TrueSkil
   startGame: (uuid: string, customRules?: GameOptionsCustomRules) => void;
   leaveGame: (uuid: string, callback?: (result: true | ISocketError) => void) => void;
   restartGame: (uuid: string) => void;
+  requestRematch: (uuid: string, callback: (result: true | { error: string }) => void) => void;
 
   selectPlayer: (uuid: string, userID: string) => void;
   sentSelectedPlayers: (uuid: string) => void;

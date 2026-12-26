@@ -8,6 +8,7 @@ export class Minion extends Character {
   loyalty: TLoyalty = 'evil';
 
   visibility: TVisibility = {
+    assassin: 'evil',
     minion: 'evil',
     morgana: 'evil',
     mordred: 'evil',

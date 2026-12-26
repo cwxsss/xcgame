@@ -36,16 +36,23 @@ test('starts MongoDB on another port when the selected port is occupied before m
   }
 });
 
-test('does not retry unrelated MongoDB startup errors', async () => {
-  const error = new Error('Unsupported MongoDB version');
+test.each([
+  'Unsupported MongoDB version',
+  'Instance closed unexpectedly with code "481" and signal "null"',
+  'Unexpected configuration code 48',
+])('does not retry unrelated MongoDB startup errors: %s', async (message) => {
+  const error = new Error(message);
   const create = jest.spyOn(MongoMemoryServer, 'create').mockRejectedValue(error);
   await expect(createTestMongo()).rejects.toBe(error);
   expect(create).toHaveBeenCalledTimes(1);
 });
 
-test('gives up after three port collisions', async () => {
-  const error = new Error('Port "54366" already in use');
-  const create = jest.spyOn(MongoMemoryServer, 'create').mockRejectedValue(error);
-  await expect(createTestMongo()).rejects.toBe(error);
-  expect(create).toHaveBeenCalledTimes(3);
-});
+test.each(['Port "54366" already in use', 'Instance closed unexpectedly with code "48" and signal "null"'])(
+  'gives up after three port collisions: %s',
+  async (message) => {
+    const error = new Error(message);
+    const create = jest.spyOn(MongoMemoryServer, 'create').mockRejectedValue(error);
+    await expect(createTestMongo()).rejects.toBe(error);
+    expect(create).toHaveBeenCalledTimes(3);
+  },
+);

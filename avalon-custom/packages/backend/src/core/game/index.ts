@@ -195,19 +195,18 @@ export class Game extends GameHooks {
     // Assign before building role visibility and initializing private knowledge.
     if (selectedRole) {
       const requestedRoles = Array.isArray(selectedRole) ? selectedRole : [selectedRole];
-      const usedPlayers = new Set<string>();
-      const usedRoleIndexes = new Set<number>();
+      const assignedSeats = new Set<number>();
       for (const request of requestedRoles) {
         const playerIndex = userIDs.indexOf(request.userID);
         const roleIndex = this.runtime.sample(
           rolesInfo.characters.flatMap((character, index) =>
-            character.role === request.role && !usedRoleIndexes.has(index) ? [index] : [],
+            character.role === request.role && !assignedSeats.has(index) ? [index] : [],
           ),
         );
-        if (playerIndex < 0 || roleIndex === undefined || usedPlayers.has(request.userID))
+        if (playerIndex < 0 || roleIndex === undefined || assignedSeats.has(playerIndex))
           throw new Error(`Selected role or player is unavailable: ${request.userID}/${request.role}`);
-        usedPlayers.add(request.userID);
-        usedRoleIndexes.add(roleIndex);
+        // After the swap only the recipient is fixed. The displaced card is still available.
+        assignedSeats.add(playerIndex);
         [rolesInfo.characters[playerIndex], rolesInfo.characters[roleIndex]] = [
           rolesInfo.characters[roleIndex],
           rolesInfo.characters[playerIndex],

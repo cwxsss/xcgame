@@ -131,6 +131,14 @@ test('seat selection requires a bounded integer seat and acknowledgement', () =>
 test('retryable room creation requires a request UUID and acknowledgement', () => {
   const requestID = 'f5488784-79f1-4bfa-8ab8-d33f3da95ac1';
   expect(validPacket('createRoomOnce', [requestID, () => {}])).toBe(true);
+  const options = { roles: { merlin: 1 }, addons: {}, features: { customRules: { lancelotSwitchRounds: [3, 5] } } };
+  const valid = (value: unknown) =>
+    validPacket('createRoomOnce', [{ requestID, inPerson: false, options: value }, () => {}]);
+  expect(valid(options)).toBe(true);
+  expect(valid({ ...options, roles: { merlin: -1 } })).toBe(false);
+  expect(valid({ ...options, features: { inPerson: true } })).toBe(false);
+  expect(valid({ ...options, features: { lookingForPlayers: true } })).toBe(false);
+  expect(valid({ ...options, addons: { plotCards: true, trapper: true } })).toBe(false);
   expect(validPacket('createRoomOnce', [requestID])).toBe(false);
   expect(validPacket('createRoomOnce', ['another-room', () => {}])).toBe(false);
 });
@@ -195,8 +203,20 @@ test('play mode is optional and restricted to the two supported presets', () => 
   expect(validPacket('createHumanAiRoom', [{ beginner: false, playMode: 'classic' }, () => {}])).toBe(true);
   expect(validPacket('createHumanAiRoom', [{ beginner: false, playMode: 'custom' }, () => {}])).toBe(true);
   expect(validPacket('createHumanAiRoom', [{ beginner: false, playMode: 'arcade' }, () => {}])).toBe(false);
-  expect(validPacket('startHumanAiRoom', ['room', { difficulty: 'regular', language: 'zh-cn', playMode: 'custom' }, () => {}])).toBe(true);
-  expect(validPacket('startLobbyAiRoom', ['room', { playerCount: 5, language: 'zh-cn', humanPlayerIDs: ['owner'], playMode: 'custom' }, () => {}])).toBe(true);
+  expect(
+    validPacket('startHumanAiRoom', [
+      'room',
+      { difficulty: 'regular', language: 'zh-cn', playMode: 'custom' },
+      () => {},
+    ]),
+  ).toBe(true);
+  expect(
+    validPacket('startLobbyAiRoom', [
+      'room',
+      { playerCount: 5, language: 'zh-cn', humanPlayerIDs: ['owner'], playMode: 'custom' },
+      () => {},
+    ]),
+  ).toBe(true);
 });
 
 test('human room start accepts a bounded custom rules preset', () => {

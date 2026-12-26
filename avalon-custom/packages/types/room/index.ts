@@ -35,6 +35,10 @@ export class VoteInRoom {
 
   @prop({ required: true })
   public result!: VoteRoomResult;
+
+  /** Absolute expiry for the room-level moderation vote. */
+  @prop()
+  public expiresAt?: number;
 }
 
 export type CodexSettings = { model: string; reasoning: string };
@@ -178,6 +182,8 @@ export class BaseRoomState {
   public archived?: boolean;
   // Response-only link to the next round, resolved independently of the saved result.
   public nextRoomID?: string;
+  // Live requests only. Invitations do not carry over into archives or the next game.
+  public rematchRequests?: string[];
 
   @prop({ required: true })
   public stage!: 'created' | 'locked' | 'started';

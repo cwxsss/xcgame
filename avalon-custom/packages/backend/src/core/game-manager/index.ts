@@ -220,7 +220,7 @@ export class GameManager {
     for (const action of snapshot.actions) manager.recordRecoveryAction(action);
     // Version 1 checkpoints written before takeover did not hash the two new fields.
     const matches =
-      manager.matchesCheckpoint(snapshot.fingerprint) || manager.matchesLegacyMerlinCheckpoint(snapshot.fingerprint);
+      manager.matchesCheckpoint(snapshot.fingerprint) || manager.matchesLegacyAssassinCheckpoint(snapshot.fingerprint);
     if (!matches || manager.game.stage === 'end') {
       throw Error('Game checkpoint did not reproduce an active game');
     }
@@ -237,13 +237,23 @@ export class GameManager {
     );
   }
 
-  // Older games omitted the dedicated assassin from Merlin's initial clues.
-  // Compare the old checkpoint representation without changing the restored view.
-  private matchesLegacyMerlinCheckpoint(fingerprint: string): boolean {
+  // v2026.12.20 omitted the assassin from teammates' clues. Earlier games
+  // also omitted that seat from Merlin's clues. Only modify the comparison copy.
+  private matchesLegacyAssassinCheckpoint(fingerprint: string): boolean {
     const { players, visibleRolesState } = this.game;
     const assassin = players.find((p) => p.role.role === 'assassin');
     if (!assassin) return false;
     const previous = structuredClone(visibleRolesState);
+    for (const { role, userID } of players) {
+      if (
+        role.loyalty === 'evil' &&
+        role.visibility.assassin === 'evil' &&
+        previous[userID]?.[assassin.userID] === 'evil'
+      ) {
+        delete previous[userID][assassin.userID];
+      }
+    }
+    if (this.matchesCheckpoint(fingerprint, previous)) return true;
     for (const player of players) {
       if (player.role.role === 'merlin' && previous[player.userID]?.[assassin.userID] === 'evil') {
         delete previous[player.userID][assassin.userID];
