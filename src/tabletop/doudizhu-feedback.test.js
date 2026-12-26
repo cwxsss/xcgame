@@ -190,6 +190,21 @@ test('叫地主者回抢进入加倍时按回抢者播报，随后按实际加�
   expect(actionCue(double, choice, '1').url).toMatch(/female\/double_2\.ogg$/);
 });
 
+test('续局动作编号从头开始时只在新一局发牌一次', () => {
+  const previous = { started: true, series: { round: 1 }, actionSeq: 64 };
+  const next = {
+    started: true,
+    series: { round: 2 },
+    stage: 'bid',
+    bids: [],
+    actionSeq: 1,
+    playedCards: [],
+  };
+  expect(actionCue(previous, next, '0')).toMatchObject({ deal: true });
+  expect(actionCue(next, { ...next }, '0')).toBeNull();
+  expect(actionCue(null, next, '0')).toBeNull();
+});
+
 test('三家都不叫时，最后一家的不叫地主和重新发牌同时触发', () => {
   const bid = {
     ...before,

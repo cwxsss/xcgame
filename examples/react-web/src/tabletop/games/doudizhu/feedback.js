@@ -27,8 +27,8 @@ function seatVoice(self, name) {
 export function actionCue(prev, G, myId, theme = null) {
   if (!prev || !G.started) return null;
   if (
-    G.isPaodekuai &&
-    !G.playedCards.length &&
+    (G.isPaodekuai || (G.stage === 'bid' && G.bids?.length === 0)) &&
+    !G.playedCards?.length &&
     (!prev.started || G.series?.round > prev.series?.round)
   )
     return { url: dealUrl, deal: true };
