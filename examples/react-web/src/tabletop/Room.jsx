@@ -52,7 +52,37 @@ function SeatChoices({ players, selectedID, onSelect, disabled }) {
   );
 }
 
-export default function Room({ room, roomCodeButton, journalOwner }) {
+// 续局会分配新 matchID。重置牌局，只给服务端刚确认的续局保留语音。
+export default function Room(props) {
+  const { game, matchID } = props.room;
+  const [voice, setVoice] = useState(null);
+  const active =
+    voice?.matchID === matchID
+      ? voice
+      : voice?.next?.matchID === matchID
+        ? voice.next
+        : null;
+  React.useLayoutEffect(() => {
+    if (voice !== active) setVoice(active);
+  }, [active, voice]);
+  return (
+    <>
+      <Match key={matchID} {...props} setVoice={setVoice} />
+      {active && (
+        <VoicePanel
+          key={active.playerID}
+          gameName={game}
+          matchID={active.matchID}
+          playerID={active.playerID}
+          credentials={active.credentials}
+          onSeatReplaced={announceSeatLost}
+        />
+      )}
+    </>
+  );
+}
+
+function Match({ room, roomCodeButton, journalOwner, setVoice }) {
   const [info, setInfo] = useState(null);
   const [seat, setSeat] = useState(() => readSeat(room));
   const [seatVerified, setSeatVerified] = useState(false);
@@ -86,6 +116,36 @@ export default function Room({ room, roomCodeButton, journalOwner }) {
   const canChangeSeat = seatingOpen && waiting && seat && seat.playerID !== '0';
   const inviteUrl = new URL(roomHash(room), window.location.origin).href;
 
+  React.useLayoutEffect(() => {
+    if (
+      !game.voice ||
+      exited ||
+      expired ||
+      !seat ||
+      (error && (!info || !seatVerified))
+    ) {
+      setVoice(null);
+    } else if (info && seatVerified) {
+      setVoice((previous) =>
+        previous?.matchID === room.matchID &&
+        previous.playerID === seat.playerID &&
+        previous.credentials === seat.credentials
+          ? previous
+          : { matchID: room.matchID, ...seat },
+      );
+    }
+  }, [
+    game.voice,
+    exited,
+    expired,
+    seat,
+    info,
+    seatVerified,
+    room.matchID,
+    error,
+    setVoice,
+  ]);
+
   // 转让房主时凭证跟玩家走；换设备才会导致原凭证彻底失效。
   useEffect(() => {
     const handleSeatRevoked = ({ detail }) => {
@@ -98,6 +158,7 @@ export default function Room({ room, roomCodeButton, journalOwner }) {
         return;
       setShowRoomMenu(false);
       setShowRecovery(false);
+      setVoice(null);
       setSeatVerified(false);
       setIssuedRecovery(null);
       setRecoveryCode('');
@@ -431,7 +492,13 @@ export default function Room({ room, roomCodeButton, journalOwner }) {
         credentials: seat.credentials,
       });
       const nextRoom = { game: room.game, matchID: result.matchID };
-      saveSeat(nextRoom, result);
+      if (location.hash !== roomHash(room)) return;
+      const nextSeat = saveSeat(nextRoom, result);
+      setVoice((current) =>
+        current && current.matchID === room.matchID
+          ? { ...current, next: { matchID: nextRoom.matchID, ...nextSeat } }
+          : current,
+      );
       openRoom(nextRoom);
     } catch (cause) {
       setRematchError(cause.message);
@@ -845,15 +912,6 @@ export default function Room({ room, roomCodeButton, journalOwner }) {
                   : {})}
               />
             </WaitingContext.Provider>
-            {game.voice && (
-              <VoicePanel
-                key={`voice:${seat.playerID}`}
-                gameName={room.game}
-                matchID={room.matchID}
-                onSeatReplaced={announceSeatLost}
-                {...seat}
-              />
-            )}
           </>
         ) : (
           <>

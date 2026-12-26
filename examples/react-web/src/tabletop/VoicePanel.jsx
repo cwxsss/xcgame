@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { createVoiceRelay } from './voice-relay';
+import { useVoiceDrag } from './useVoiceDrag';
 import { setGameAudioMix } from './gameAudioMix';
 import { io } from 'socket.io-client';
 import './voice.css';
@@ -101,6 +102,13 @@ export function VoicePanel({
   const [expanded, setExpanded] = useState(false);
   const [connectionState, setConnectionState] = useState('idle');
   const mode = prefs.mode;
+  const [quickControls, dragHandlers] = useVoiceDrag(
+    joined &&
+      !expanded &&
+      !listenOnly &&
+      mode === 'toggle' &&
+      connectionState === 'connected',
+  );
   const [micEnabled, setMicEnabled] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const [peers, setPeers] = useState([]);
@@ -647,9 +655,11 @@ export function VoicePanel({
           }
         });
         socket.on('voice-seat-replaced', (seat) => {
-          if (seat.matchID !== matchID || seat.playerID !== playerID) return;
+          const auth = socket.auth;
+          if (seat.matchID !== auth.matchID || seat.playerID !== auth.playerID)
+            return;
           disconnect();
-          onSeatReplaced?.(matchID, playerID, credentials, true);
+          onSeatReplaced?.(auth.matchID, auth.playerID, auth.credentials, true);
         });
         socket.on('connect_error', (error) => {
           pendingToggleRef.current = false;
@@ -884,6 +894,27 @@ export function VoicePanel({
     }
   }, [remoteStreams, peers]);
 
+  // 同桌续局复用音轨。先离开旧频道，新座位通过验证后才恢复之前的开麦状态。
+  React.useLayoutEffect(() => {
+    const socket = socketRef.current;
+    if (!socket) {
+      if (joiningRef.current) disconnect();
+      return;
+    }
+    if (
+      socket.auth.matchID === matchID &&
+      socket.auth.credentials === credentials
+    )
+      return;
+    const resume =
+      modeRef.current === 'toggle' && micEnabledRef.current && !document.hidden;
+    socket.disconnect();
+    socket.auth = { gameName, matchID, playerID, credentials };
+    pendingToggleRef.current = resume;
+    setConnectionState('connecting');
+    socket.connect();
+  }, [gameName, matchID, playerID, credentials, disconnect]);
+
   useEffect(() => disconnect, [disconnect]);
 
   const connectionLabel =
@@ -928,6 +959,7 @@ export function VoicePanel({
         <>
           {joined && (
             <div
+              ref={quickControls}
               className="voice-quick-controls is-floating-talk"
               aria-label="快速开麦控制"
             >
@@ -936,6 +968,7 @@ export function VoicePanel({
               mode === 'toggle' ? (
                 <button
                   type="button"
+                  {...dragHandlers}
                   className={`voice-quick-talk ${micEnabled ? 'is-live' : ''}`}
                   onClick={
                     listenOnly || connectionState !== 'connected'

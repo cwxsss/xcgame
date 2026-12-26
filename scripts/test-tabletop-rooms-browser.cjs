@@ -529,6 +529,91 @@ async function checkDoudizhuLandscape(page) {
     .waitFor();
 }
 
+async function joinSilentVoice(page) {
+  await page.bringToFront();
+  await page.evaluate(() => {
+    const source = new AudioContext().createMediaStreamDestination();
+    window.testTracks = [];
+    navigator.mediaDevices.getUserMedia = async () => {
+      window.testTracks.push(source.stream.getAudioTracks()[0]);
+      return source.stream;
+    };
+  });
+  const click = (name) =>
+    page.getByRole('button', { name, exact: true }).click();
+  await click('打开房间语音控制');
+  await page.locator('#voice-mode').selectOption('toggle');
+  await click('加入开麦');
+  const mic = page.locator('.voice-mic-button');
+  await mic.waitFor();
+  if ((await mic.getAttribute('aria-pressed')) === 'false') await mic.click();
+  await page.locator('.voice-mic-button.is-live').waitFor();
+  await click('收起语音面板');
+  await page.locator('.voice-quick-talk.is-live').waitFor();
+}
+
+async function checkVoiceDrag(page) {
+  const quick = page.locator('.voice-quick-talk');
+  const layout = () =>
+    page.locator('.ddz-arena').evaluate((node) => {
+      const { top, height } = node.getBoundingClientRect();
+      return [top, height, scrollY];
+    });
+  for (const [width, height] of [
+    [1280, 844],
+    [390, 844],
+    [320, 680],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.evaluate(
+      () =>
+        new Promise((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(resolve)),
+        ),
+    );
+    const before = await layout();
+    const box = await quick.boundingBox();
+    const x = Math.floor(width * (width === 390 ? 0.7 : 0.32));
+    const y = Math.floor(height * (width === 390 ? 0.36 : 0.19));
+    const start = [
+      Math.round(box.x + box.width / 2),
+      Math.round(box.y + box.height / 2),
+    ];
+    if (width === 1280) {
+      await page.mouse.move(...start);
+      await page.mouse.down();
+      await page.mouse.move(x, y, { steps: 8 });
+      await page.mouse.up();
+    } else {
+      const cdp = await page.context().newCDPSession(page);
+      for (const [type, points] of [
+        ['touchStart', [{ x: start[0], y: start[1] }]],
+        ['touchMove', [{ x, y }]],
+        ['touchEnd', []],
+      ]) {
+        await cdp.send('Input.dispatchTouchEvent', {
+          type,
+          touchPoints: points,
+        });
+      }
+      await cdp.detach();
+    }
+    const moved = await quick.boundingBox();
+    assert.ok(
+      Math.abs(moved.x + moved.width / 2 - x) < 3 &&
+        Math.abs(moved.y + moved.height / 2 - y) < 3,
+      JSON.stringify({ width, box, moved, x, y }),
+    );
+    assert.equal(await page.locator('.voice-quick-talk.is-live').count(), 1);
+    assert.deepEqual(await layout(), before);
+    await quick.click();
+    await page.locator('.voice-quick-talk:not(.is-live)').waitFor();
+    await quick.click();
+    await page.locator('.voice-quick-talk.is-live').waitFor();
+  }
+  console.log('桌面、竖屏旋转语音拖动与轻点开关通过');
+}
+
 // Real seats receive deadlines. AI-only tests cannot exercise opponent clocks.
 async function checkDoudizhuSeats(browser, base, post, cookie) {
   const { matchID } = await post('/games/doudizhu/create', {
@@ -631,24 +716,7 @@ async function checkDoudizhuSeats(browser, base, post, cookie) {
     await button(2, '不出').click();
     await check(0);
     const host = pages[0];
-    await host.bringToFront();
-    // 仅使用静音音轨，避免依赖系统录音设备和浏览器权限。
-    await host.evaluate(() => {
-      const source = new AudioContext().createMediaStreamDestination();
-      navigator.mediaDevices.getUserMedia = async () => source.stream;
-    });
-    await button(0, '打开房间语音控制').click();
-    await host.locator('#voice-mode').selectOption('toggle');
-    await button(0, '加入开麦').click();
-    const mic = host.locator('.voice-mic-button');
-    await mic.waitFor().catch(async (error) => {
-      console.error(await host.locator('.voice-panel').innerText());
-      throw error;
-    });
-    if ((await mic.getAttribute('aria-pressed')) === 'false') await mic.click();
-    await host.locator('.voice-mic-button.is-live').waitFor();
-    await button(0, '收起语音面板').click();
-    await host.locator('.voice-quick-talk.is-live').waitFor();
+    await joinSilentVoice(host);
     await button(0, '提示').click();
     for (const [width, height] of [
       [1444, 1274],
@@ -681,6 +749,7 @@ async function checkDoudizhuSeats(browser, base, post, cookie) {
         '开麦时底栏不能互相遮挡 ' + width + JSON.stringify(overlap),
       );
     }
+    await checkVoiceDrag(host);
     console.log('斗地主三端出牌闹钟、过牌轮转与本人积分对齐通过');
   } finally {
     await Promise.all(contexts.map((context) => context.close()));
@@ -1103,6 +1172,7 @@ async function main() {
         await page.locator('.mg-lobby').waitFor();
       }
       if (game === 'paodekuai' && process.env.TABLETOP_TEST_CARDS) {
+        await joinSilentVoice(page);
         await page.getByRole('button', { name: /AI补齐开局/ }).click();
         const table = page.locator('.ddz-arena');
         await table.waitFor();
@@ -1139,8 +1209,26 @@ async function main() {
           await page.locator('.ddz-settlement').textContent(),
         );
         assert.deepEqual(await layout(), before);
+        const live = page.locator('.voice-quick-talk.is-live');
+        await live.click();
+        await page.locator('.voice-quick-talk:not(.is-live)').click();
+        await live.waitFor();
         await page.getByText('再来一局', { exact: true }).click();
         await page.locator('.mg-lobby').waitFor();
+        await live.waitFor();
+        assert.deepEqual(
+          await page.evaluate(() =>
+            window.testTracks.map((t) => [t.readyState, t.enabled]),
+          ),
+          [['live', true]],
+        );
+        await page.evaluate(() => {
+          location.hash = '#/';
+        });
+        await page.waitForFunction(
+          () => window.testTracks[0].readyState === 'ended',
+        );
+        console.log('结算可开闭麦、续局音轨保留和离房释放通过');
       }
       if (game === 'doudizhu') {
         await checkDoudizhuLandscape(page);
