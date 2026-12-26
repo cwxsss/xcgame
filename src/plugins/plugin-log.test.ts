@@ -7,11 +7,89 @@
  */
 
 import { Client } from '../client/client';
+import { INVALID_MOVE } from '../core/constants';
 import { TurnOrder } from '../core/turn-order';
 import type { Game } from '../types';
 
 describe('log-metadata', () => {
-  test.todo('preserves metadata from hooks triggered by moves');
+  test.each(['onMove', 'automatic', 'queued'])(
+    'preserves metadata from hooks triggered by moves (%s)',
+    (trigger) => {
+      const game: Game = {
+        moves: {
+          play: ({ log, events }) => {
+            log.setMetadata('move');
+            if (trigger === 'queued') events.endTurn();
+          },
+        },
+        turn: {
+          maxMoves: trigger === 'automatic' ? 1 : undefined,
+          onMove: ({ log }) => {
+            log.setMetadata('onMove');
+          },
+          onEnd: ({ log }) => {
+            log.setMetadata('onEnd');
+          },
+        },
+      };
+      const client = Client({ game });
+      client.moves.play();
+
+      const { log, plugins, ctx } = client.getState();
+      expect(ctx.turn).toBe(trigger === 'onMove' ? 1 : 2);
+      expect(log[0].action.payload).toMatchObject({ type: 'play' });
+      expect(log[0].metadata).toBe(trigger === 'onMove' ? 'onMove' : 'onEnd');
+      expect(log.slice(1).every((entry) => entry.metadata === undefined)).toBe(
+        true,
+      );
+      expect(plugins.log.data).toEqual({});
+    },
+  );
+
+  test('discards metadata from invalid moves before the next action', () => {
+    const game: Game = {
+      moves: {
+        invalid: ({ log }) => {
+          log.setMetadata('rejected');
+          return INVALID_MOVE;
+        },
+        play: () => {},
+      },
+    };
+    const client = Client({ game });
+    const consoleError = jest.spyOn(console, 'error').mockImplementation();
+    try {
+      client.moves.invalid();
+    } finally {
+      consoleError.mockRestore();
+    }
+    expect(client.getState().plugins.log.data).toEqual({});
+    expect(client.getState().plugins.log.api).toBeUndefined();
+    client.moves.play();
+    expect(client.getState().log).toHaveLength(1);
+    expect(client.getState().log[0].metadata).toBeUndefined();
+  });
+
+  test('keeps hook-only metadata on the original move across a phase change', () => {
+    const game: Game = {
+      moves: {
+        play: {
+          redact: true,
+          move: ({ events }) => events.endPhase(),
+        },
+      },
+      phases: {
+        A: { start: true, next: 'B' },
+        B: { onBegin: ({ log }) => log.setMetadata(0) },
+      },
+    };
+    const client = Client({ game });
+    client.moves.play();
+    const { log, ctx } = client.getState();
+    expect(ctx.phase).toBe('B');
+    expect(log[0]).toMatchObject({ phase: 'A', redact: true, metadata: 0 });
+    expect(log.at(-1).metadata).toBeUndefined();
+  });
 
   test('It sets metadata in a move and then clears the metadata', () => {
     const game: Game = {
