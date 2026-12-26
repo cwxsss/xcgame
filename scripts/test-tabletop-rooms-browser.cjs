@@ -614,9 +614,122 @@ async function checkVoiceDrag(page) {
   console.log('桌面、竖屏旋转语音拖动与轻点开关通过');
 }
 
+async function checkPaodekuaiDeal(page) {
+  await page.waitForFunction(
+    () => {
+      const cards = document.querySelectorAll('.ddz-hand-fan .ddz-card');
+      return (
+        cards.length === 16 &&
+        getComputedStyle(cards[0]).opacity === '1' &&
+        getComputedStyle(cards[15]).opacity === '0'
+      );
+    },
+    null,
+    { timeout: 5000 },
+  );
+  // AI 有黑桃 3 时也要等最后一张开始出现，不能提前收齐所有牌。
+  await page.waitForFunction(
+    () => {
+      const last = document.querySelectorAll('.ddz-hand-fan .ddz-card')[15];
+      return (
+        last && last.getAnimations().some((a) => a.currentTime >= 15 * 180)
+      );
+    },
+    null,
+    { timeout: 4000 },
+  );
+  await page.getByText('正在发牌…').waitFor({ state: 'hidden' });
+}
+
+async function checkPaodekuaiSeats(pages, button) {
+  const [host, leader] = pages;
+  await Promise.all(pages.map((page) => checkPaodekuaiDeal(page)));
+  const layout = () =>
+    Promise.all(
+      pages.map((p) =>
+        p.locator('.ddz-arena').evaluate((node) => {
+          const { top, height } = node.getBoundingClientRect();
+          return [top, height, scrollY];
+        }),
+      ),
+    );
+  const positions = await layout();
+  const clock = async (turn) =>
+    Promise.all(
+      pages.map(async (page, i) => {
+        const side = ['self', 'right', 'left'][(turn - i + 3) % 3];
+        const parent =
+          side === 'self'
+            ? '.ddz-play-actions'
+            : '.ddz-side-seat.is-' + side + '.is-turn .ddz-side-desk';
+        const timer = page.locator(parent + ' .ddz-turn-clock');
+        await timer.waitFor();
+        assert.equal(await page.locator('.ddz-turn-clock').count(), 1);
+        assert.equal(await page.locator('.ddz-clock-mini').count(), 0);
+        return Number(await timer.textContent());
+      }),
+    );
+  await clock(1);
+  const counter = button(0, '记牌器');
+  await counter.click();
+  await host.locator('.ddz-counter-bar').waitFor();
+  assert.equal(await host.locator('.ddz-counter-cell').count(), 13);
+  await counter.click();
+  await host.locator('.ddz-counter-bar').waitFor({ state: 'hidden' });
+  assert.ok(await counter.isDisabled());
+  assert.equal(await button(1, '记牌器').locator('b').textContent(), '1');
+  await button(1, '提示').click();
+  await button(1, '出牌').click();
+  const [self, ...others] = await clock(0);
+  assert.ok(
+    self > 0 && self <= 10 && others.every((t) => Math.abs(t - self - 20) <= 1),
+    JSON.stringify([self, ...others]),
+  );
+  assert.deepEqual(await layout(), positions);
+  if (process.env.TABLETOP_SCREEN_DIR)
+    await Promise.all(
+      [host, leader].map((page, i) =>
+        page.screenshot({
+          path: path.join(
+            process.env.TABLETOP_SCREEN_DIR,
+            'pdk-clock-' + i + '.png',
+          ),
+        }),
+      ),
+    );
+  await host.reload();
+  await host
+    .locator('.ddz-counter-toggle:disabled b')
+    .filter({ hasText: '0' })
+    .waitFor();
+  // 无牌可压时真实计时结束应轮到下一位，而不是再等二十秒。
+  await clock(2);
+  await button(2, '不出').click();
+  await clock(1);
+  assert.deepEqual(await layout(), positions);
+  for (let i = 0; i < 16; i++) {
+    await button(1, '提示').click();
+    await button(1, '出牌').click();
+    await host.locator('.ddz-play-actions, .ddz-settlement').first().waitFor();
+    if (await host.locator('.ddz-settlement').count()) break;
+    await button(0, '不出').click();
+    await button(2, '不出').click();
+  }
+  await Promise.all(pages.map((p) => p.locator('.ddz-settlement').waitFor()));
+  assert.deepEqual(await layout(), positions);
+  await button(0, '下一局').click();
+  await Promise.all(pages.map((page) => checkPaodekuaiDeal(page)));
+  assert.equal(await counter.locator('b').textContent(), '1');
+  assert.ok(await counter.isEnabled());
+  assert.deepEqual(await layout(), positions);
+  console.log(
+    '跑得快三端闹钟、10/30 秒分视角、自动过牌、记牌次数和局间逐张起牌通过',
+  );
+}
+
 // Real seats receive deadlines. AI-only tests cannot exercise opponent clocks.
-async function checkDoudizhuSeats(browser, base, post, cookie) {
-  const { matchID } = await post('/games/doudizhu/create', {
+async function checkThreeSeats(browser, base, post, cookie, game) {
+  const { matchID } = await post('/games/' + game + '/create', {
     numPlayers: 3,
     setupData: { seriesTarget: 5, counterUses: 1 },
     unlisted: true,
@@ -628,7 +741,7 @@ async function checkDoudizhuSeats(browser, base, post, cookie) {
   try {
     for (const [i, width] of [1280, 390, 320].entries()) {
       const playerID = String(i);
-      const seat = await post('/games/doudizhu/' + matchID + '/join', {
+      const seat = await post('/games/' + game + '/' + matchID + '/join', {
         playerID,
         playerName: ['小司', '春风吹过漫长的河岸', '晓雾水手'][i],
       });
@@ -647,19 +760,23 @@ async function checkDoudizhuSeats(browser, base, post, cookie) {
       page.setDefaultTimeout(12_000);
       pages.push(page);
       await page.addInitScript(
-        ({ matchID, playerID, credentials }) => {
+        ({ game, matchID, playerID, credentials }) => {
           localStorage.setItem(
-            'tabletop-seat:doudizhu:' + matchID,
+            'tabletop-seat:' + game + ':' + matchID,
             JSON.stringify({ playerID, credentials }),
           );
         },
-        { matchID, playerID, credentials: seat.playerCredentials },
+        { game, matchID, playerID, credentials: seat.playerCredentials },
       );
-      await page.goto(base + '/#/room/doudizhu/' + matchID);
+      await page.goto(base + '/#/room/' + game + '/' + matchID);
       await button(i, '准备').click();
       await button(i, '取消准备').waitFor();
     }
     await button(0, '开始游戏').click();
+    if (game === 'paodekuai') {
+      await checkPaodekuaiSeats(pages, button);
+      return;
+    }
     await pages[0].locator('.ddz-hand-fan').waitFor();
     await pages[0].getByText('正在发牌…').waitFor({ state: 'hidden' });
     await button(0, '叫地主').click();
@@ -857,6 +974,8 @@ async function main() {
   const bootstrap = `
     require(${JSON.stringify(babel)})({extensions:['.js','.ts'],presets:['@babel/preset-env'],plugins:['@babel/plugin-transform-modules-commonjs']});
     require('./examples/react-web/src/tabletop/games/doudizhu/doudizhu').Doudizhu.seed = process.env.TABLETOP_TEST_LAIZI ? 'wild5' : 'ddz';
+    // 1 号玩家持有黑桃 3，其第一组提示牌让 0 号玩家无牌可压。
+    require('./examples/react-web/src/tabletop/shared/card-engines').cardEngines.paodekuai.Game.seed = 'pdk-1';
     require(${JSON.stringify(entry)});
   `;
   const server = spawn(process.execPath, ['-e', bootstrap], {
@@ -1257,10 +1376,12 @@ async function main() {
         await page.locator('.mg-lobby').waitFor();
       }
       if (game === 'paodekuai' && process.env.TABLETOP_TEST_CARDS) {
+        await checkThreeSeats(browser, base, post, cookie, game);
         await joinSilentVoice(page);
         await page.getByRole('button', { name: /AI补齐开局/ }).click();
         const table = page.locator('.ddz-arena');
         await table.waitFor();
+        await checkPaodekuaiDeal(page);
         const layout = () =>
           table.evaluate((el) => {
             const box = el.getBoundingClientRect();
@@ -1307,6 +1428,17 @@ async function main() {
           ),
           [['live', true]],
         );
+        await page.getByLabel('记牌器', { exact: true }).selectOption('false');
+        await page.waitForFunction(
+          () =>
+            document.querySelector('.cr-config select[aria-label="记牌器"]')
+              ?.value === 'false',
+        );
+        // 再来一局沿用已准备的 AI 座位，只需房主准备。
+        await page.getByRole('button', { name: '准备', exact: true }).click();
+        await checkPaodekuaiDeal(page);
+        assert.equal(await page.locator('.ddz-counter-toggle').count(), 0);
+        console.log('跑得快再来一局关闭记牌器与 AI 首出前完整发牌通过');
         await page.evaluate(() => {
           location.hash = '#/';
         });
@@ -1318,7 +1450,7 @@ async function main() {
       if (game === 'doudizhu') {
         await checkDoudizhuLandscape(page);
         if (!process.env.TABLETOP_TEST_LAIZI)
-          await checkDoudizhuSeats(browser, base, post, cookie);
+          await checkThreeSeats(browser, base, post, cookie, game);
       }
       if (game === 'silly-killer') {
         await require('./test-silly-killer-browser.cjs')({
