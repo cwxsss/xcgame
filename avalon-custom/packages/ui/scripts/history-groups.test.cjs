@@ -80,7 +80,7 @@ function component(name) {
   return module.exports.default;
 }
 
-async function render(name, data, locale = 'ru', props = {}) {
+async function render(name, data, locale = 'zh_CN', props = {}) {
   const app = Vue.createSSRApp(component(name), { data, playerNames: { a: 'Alice', b: 'Bob' }, ...props });
   app.use(
     createI18n({
@@ -107,26 +107,26 @@ const vote = {
 
 test('vote shows an explicit outcome and totals, with names in closed details', async () => {
   const html = await render('Vote', vote);
-  assert.match(html, /Отклонена/);
-  assert.match(html, /class="attempt-result[^>]*>.*Отклонена.*За:.*1.*Против:.*1.*<\/span>/s);
-  assert.match(html, /За:.*1.*Против:.*1/s);
-  assert.match(html, /<details[^>]*>.*<summary[^>]*>.*Голоса игроков.*Bob/s);
+  assert.match(html, /被否决/);
+  assert.match(html, /class="attempt-result[^>]*>.*被否决.*批准：.*1.*拒绝：.*1.*<\/span>/s);
+  assert.match(html, /批准：.*1.*拒绝：.*1/s);
+  assert.match(html, /<details[^>]*>.*<summary[^>]*>.*玩家投票.*Bob/s);
   assert.doesNotMatch(html, /<details[^>]*\bopen\b/);
 });
 
 test('expanded votes separate supporters and opponents into player chips', async () => {
   const html = await render('Vote', vote);
   const details = html.slice(html.indexOf('<details'));
-  assert.match(details, /За:.*1.*<ul[^>]*>.*<li[^>]*>Alice<\/li>/s);
-  assert.match(details, /Против:.*1.*<ul[^>]*>.*<li[^>]*>Bob<\/li>/s);
+  assert.match(details, /批准：.*1.*<ul[^>]*>.*<li[^>]*>Alice<\/li>/s);
+  assert.match(details, /拒绝：.*1.*<ul[^>]*>.*<li[^>]*>Bob<\/li>/s);
 });
 
 test('attempt presents distinct team members and labels a leader outside the team', async () => {
   const html = await render('Vote', { ...vote, team: [{ id: 'b', excalibur: true }] });
-  assert.match(html, /Попытка 1/);
-  assert.match(html, /class="team-chip[^\"]*"[^>]*>.*Bob.*Экскалибур/s);
-  assert.match(html, /Лидер.*Alice/s);
-  assert.doesNotMatch(html, /команда собрана/);
+  assert.match(html, /第 1 次提案/);
+  assert.match(html, /class="team-chip[^\"]*"[^>]*>.*Bob.*神剑/s);
+  assert.match(html, /队长.*Alice/s);
+  assert.doesNotMatch(html, /队伍已组建/);
 });
 
 test('compact mission styles participants with supplied cards without a separate disclosure', async () => {
@@ -138,13 +138,13 @@ test('compact mission styles participants with supplied cards without a separate
       fails: 1,
       actions: [{ playerID: 'a', value: 'fail' }, { playerID: 'b' }],
     },
-    'ru',
+    'zh_CN',
     { compact: true },
   );
-  assert.doesNotMatch(html, /Поход провален|4 поход/);
-  assert.match(html, /class="team-chip team-chip--fail"[^>]*>.*Alice.*Провал/s);
+  assert.doesNotMatch(html, /任务失败|4 任务/);
+  assert.match(html, /class="team-chip team-chip--fail"[^>]*>.*Alice.*失败/s);
   assert.match(html, /class="team-chip"[^>]*>.*Bob/s);
-  assert.doesNotMatch(html, /<details|Карты похода/);
+  assert.doesNotMatch(html, /<details|任务卡/);
 });
 
 test('cards belong only to the final sent team, including forced teams and revoked earlier approvals', () => {
@@ -160,12 +160,12 @@ test('cards belong only to the final sent team, including forced teams and revok
 });
 
 test('sent team shows known success and failure cards while hidden cards stay neutral', async () => {
-  const html = await render('Vote', { ...vote, result: 'approve', team: [{ id: 'a' }, { id: 'b' }] }, 'ru', {
+  const html = await render('Vote', { ...vote, result: 'approve', team: [{ id: 'a' }, { id: 'b' }] }, 'zh_CN', {
     mission: { actions: [{ playerID: 'a', value: 'success' }, { playerID: 'b' }] },
   });
-  assert.match(html, /class="team-chip team-chip--success"[^>]*>.*Alice.*Успех/s);
+  assert.match(html, /class="team-chip team-chip--success"[^>]*>.*Alice.*成功/s);
   assert.match(html, /class="team-chip"[^>]*>.*Bob/s);
-  assert.doesNotMatch(html, /team-chip--fail|Карты похода/);
+  assert.doesNotMatch(html, /team-chip--fail|任务卡/);
 });
 
 async function renderGroupedHistory(events, gameEnded = false) {
@@ -196,10 +196,10 @@ async function renderGroupedHistory(events, gameEnded = false) {
   app.use(
     createI18n({
       legacy: false,
-      locale: 'ru',
+      locale: 'zh_CN',
       missingWarn: false,
       messages: {
-        ru: { ...require('../src/i18n/langs/ru/history.ts').default, infoMessage: { close: 'Закрыть' } },
+        zh_CN: { ...require('../src/i18n/langs/zh_CN/history.ts').default, infoMessage: { close: '关闭' } },
       },
     }),
   );
@@ -224,7 +224,7 @@ test('ended game expands only the finale', async () => {
     .slice(1)
     .filter((group) => group.startsWith(' open'));
   assert.equal(openGroups.length, 1);
-  assert.match(openGroups[0].split('</summary>')[0], /Финал/);
+  assert.match(openGroups[0].split('</summary>')[0], /终局/);
 });
 
 test('hidden votes do not remove the visible mission roster for spectators', async () => {
@@ -243,28 +243,28 @@ test('grouped history decorates only the sent attempt and removes the separate m
     { type: 'mission', index: 0, result: 'fail', fails: 1, actions: [{ playerID: 'a', value: 'fail' }] },
   ]);
   assert.equal((html.match(/team-chip--fail/g) || []).length, 1);
-  assert.doesNotMatch(html, /Карты похода|class="mission"/);
+  assert.doesNotMatch(html, /任务卡|class="mission"/);
 });
 
 test('anonymous and forced votes never offer nonexistent individual votes', async () => {
   const anonymous = await render('Vote', { ...vote, anonymous: true, votes: { approve: 3, reject: 4 } });
-  assert.match(anonymous, /Голоса анонимны/);
+  assert.match(anonymous, /匿名投票/);
   assert.doesNotMatch(anonymous, /<details/);
-  assert.match(anonymous, /За:.*3.*Против:.*4/s);
+  assert.match(anonymous, /批准：.*3.*拒绝：.*4/s);
   const forced = await render('Vote', { ...vote, forced: true, result: 'approve', votes: [] });
-  assert.match(forced, /Принудительное голосование/);
-  assert.doesNotMatch(forced, /<details|За:|Против:/);
+  assert.match(forced, /强制投票/);
+  assert.doesNotMatch(forced, /<details|批准：|拒绝：/);
 });
 
 test('preliminary voting also keeps names in closed details with visible totals', async () => {
   const html = await render('PreVote', { type: 'preVote', votes: vote.votes });
-  assert.match(html, /За:.*1.*Против:.*1/s);
-  assert.match(html, /<details[^>]*>.*<summary[^>]*>.*Голоса игроков.*Bob/s);
+  assert.match(html, /批准：.*1.*拒绝：.*1/s);
+  assert.match(html, /<details[^>]*>.*<summary[^>]*>.*玩家投票.*Bob/s);
   assert.doesNotMatch(html, /<details[^>]*\bopen\b/);
 });
 
 test('mission outcomes distinguish success, failure and a hidden result in every locale', async () => {
-  for (const locale of ['ru', 'en', 'es', 'pt', 'vi', 'zh_CN', 'zh_TW']) {
+  for (const locale of ['zh_CN']) {
     const messages = require(`../src/i18n/langs/${locale}/history.ts`).default;
     assert.ok(
       messages.mission.succeeded && messages.mission.failed && messages.vote.approved && messages.vote.rejected,

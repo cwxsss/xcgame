@@ -137,8 +137,8 @@ test('replay preserves role and language and starts before navigating, ignoring 
   await first;
   assert.deepEqual(app.calls, [
     ['getAiRoomAccess'],
-    ['createHumanAiRoom', { beginner: true, role: 'servant', difficulty: 'regular', language: 'ru', playerCount: 5 }],
-    ['startHumanAiRoom', 'new-room', { difficulty: 'regular', language: 'ru', playerCount: 5 }],
+    ['createHumanAiRoom', { beginner: true, role: 'servant', difficulty: 'regular', language: 'zh-cn', playerCount: 5 }],
+    ['startHumanAiRoom', 'new-room', { difficulty: 'regular', language: 'zh-cn', playerCount: 5 }],
   ]);
   assert.deepEqual(app.routes, ['new-room']);
 });

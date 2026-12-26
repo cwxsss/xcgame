@@ -58,7 +58,7 @@ test('counts only enabled duplicates, enforces singletons and identifies an over
 });
 
 test('Chinese name labels match the rules and role cards', () => {
-  for (const locale of ['zh_CN', 'zh_TW']) {
+  for (const locale of ['zh_CN']) {
     const { roles } = require('../src/i18n/langs/' + locale + '/roles.ts').default;
     const { breadCrumbs } = require('../src/i18n/langs/' + locale + '/ui.ts').default;
     assert.equal(roles.assassin, '刺客');

@@ -76,7 +76,9 @@
         :conceal-result="pendingMission === index"
       />
     </div>
-    <div class="vote-stage mb-4">{{ $t('game.voteStage') }}: {{ gameState.vote + 1 }} / 5</div>
+    <div class="vote-stage mb-4" :class="{ 'settled-stage': gameState.stage === 'end' }">
+      {{ $t('game.voteStage') }}: {{ gameState.vote + 1 }} / 5
+    </div>
     <Teleport v-if="actionStatus?.progress && !gameState.features.inPerson" to="body">
       <div class="portrait-vote" :class="{ 'action-status-mine': actionStatus.isMine }" aria-hidden="true">
         <strong>{{ actionStatus.progress }}</strong>
@@ -143,7 +145,7 @@
         {{ $t('trapper.waiting') }}
       </p>
       <LancelotsView v-if="visibleHistory?.type === 'switchLancelots'" :data="visibleHistory"></LancelotsView>
-      <div v-if="gameState.result && stateManager.viewMode.value === 'live'" class="game-result">
+      <div v-if="gameState.result && stateManager.viewMode.value === 'live' && !visibleHistory" class="game-result">
         <div v-if="gameState.result.winner">
           {{ $t('game.winner') }}:
           <span :class="gameState.result.winner === 'evil' ? 'text-error' : 'text-info'" class="winner-text"
@@ -155,7 +157,7 @@
           {{ endReason }}
         </div>
       </div>
-      <slot name="restart"></slot>
+      <slot v-if="gameState.stage === 'end' && !visibleHistory && stateManager.viewMode.value === 'live'" name="restart"></slot>
     </div>
     <div class="meta-info font-weight-bold d-flex justify-space-between">
       <div>
@@ -517,8 +519,18 @@ export default defineComponent({
   margin-right: 4px;
 }
 
+.settled-stage {
+  visibility: hidden;
+}
 .game-result {
+  text-align: center;
   font-size: 18px;
+  line-height: 22px;
+  margin-top: -16px;
+  max-height: 101px;
+  overflow: auto;
+  width: 100%;
+  padding-bottom: 4px;
 }
 
 .icon-loyalty-good {

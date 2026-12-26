@@ -9,7 +9,12 @@ export async function createTestMongo(): Promise<MongoMemoryServer> {
       });
     } catch (error) {
       // Port discovery releases the socket before mongod binds; retry only that race.
-      if (!(error instanceof Error) || !/^Port "\d+" already in use$/.test(error.message) || attempt >= 3) {
+      // On Windows the wrapper may only report mongod's listener exit code.
+      const portCollision =
+        error instanceof Error &&
+        (/^Port "\d+" already in use$/.test(error.message) ||
+          /^Instance closed unexpectedly with code "48" and signal "null"$/.test(error.message));
+      if (!portCollision || attempt >= 3) {
         throw error;
       }
     }

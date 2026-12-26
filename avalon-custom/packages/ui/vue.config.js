@@ -7,6 +7,8 @@ const PrerendererWebpackPlugin = require('@prerenderer/webpack-plugin');
 const PuppeteerRenderer = require('@prerenderer/renderer-puppeteer');
 const { VuetifyPlugin } = require('webpack-plugin-vuetify');
 const LocaleGenerationPlugin = require('./scripts/locale-generation-plugin.cjs');
+const OptimizeImagesWebpackPlugin = require('./scripts/optimize-images-webpack-plugin.cjs');
+const GzipBudgetWebpackPlugin = require('./scripts/gzip-budget-webpack-plugin.cjs');
 const { routesSeo } = require('./src/router/seo');
 const { startup, yaMetrika, gtag } = require('./const');
 const { imageGenerator } = require('./image-storage.cjs');
@@ -26,6 +28,10 @@ const paths = multiLangRoutes.filter((el) => !el.meta.skipSiteMap);
 
 module.exports = defineConfig({
   publicPath: hallBase || '/',
+  // Source maps are debug artifacts and are not part of the browser payload.
+  // Keeping them out of release output also prevents them from inflating the
+  // webpack asset budget with multi-megabyte vendor maps.
+  productionSourceMap: false,
   transpileDependencies: true,
   css: {
     loaderOptions: {
@@ -54,7 +60,7 @@ module.exports = defineConfig({
                   const source = asset.source().toString();
                   const fixed = source.replaceAll('../avalon/img/', '../img/');
                   if (fixed !== source) {
-                  compilation.updateAsset(filename, new sources.RawSource(fixed));
+                    compilation.updateAsset(filename, new sources.RawSource(fixed));
                   }
                 }
               },
@@ -65,6 +71,14 @@ module.exports = defineConfig({
     }
     // Keep images out of JavaScript and give every image a cacheable file URL.
     config.module.rule('images').type('asset/resource').set('generator', imageAssets);
+    if (process.env.NODE_ENV === 'production') {
+      config.plugin('optimize-images').use(OptimizeImagesWebpackPlugin);
+      config
+        .plugin('gzip-budget')
+        .use(GzipBudgetWebpackPlugin, [
+          { pattern: /js\/livekit-voice-[^/]+\.js$/, maxBytes: 220 * 1024, label: 'LiveKit voice chunk' },
+        ]);
+    }
     config.plugin('html').tap((args) => {
       const templateFunc = args[0].templateParameters;
 
@@ -85,9 +99,23 @@ module.exports = defineConfig({
   configureWebpack: () => {
     if (process.env.NODE_ENV !== 'production' || hallBase) {
       return {
+        optimization: {
+          // Keep the deployment manifest stable when a lazy route changes.
+          // This also removes the runtime-in-entrypoint recommendation.
+          runtimeChunk: 'single',
+          splitChunks: {
+            chunks: 'all',
+            maxSize: 220 * 1024,
+          },
+        },
+        performance: {
+          assetFilter: (filename) => !/^js\/livekit-voice-[^/]+\.js$/.test(filename),
+        },
         plugins: [
           new webpack.DefinePlugin({
-            APP_VERSION: JSON.stringify(process.env.NODE_ENV === 'production' ? require('./package.json').version : 'DEV'),
+            APP_VERSION: JSON.stringify(
+              process.env.NODE_ENV === 'production' ? require('./package.json').version : 'DEV',
+            ),
           }),
           new VuetifyPlugin(),
         ],
@@ -95,6 +123,16 @@ module.exports = defineConfig({
     }
 
     return {
+      optimization: {
+        runtimeChunk: 'single',
+        splitChunks: {
+          chunks: 'all',
+          maxSize: 220 * 1024,
+        },
+      },
+      performance: {
+        assetFilter: (filename) => !/^js\/livekit-voice-[^/]+\.js$/.test(filename),
+      },
       plugins: [
         new webpack.DefinePlugin({
           APP_VERSION: JSON.stringify(require('./package.json').version),

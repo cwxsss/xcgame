@@ -62,9 +62,20 @@ test('Stop abort kills the Codex process group and rejects the reply', async () 
     queueMicrotask(() => mockedSpawn.mock.results[0].value.emit('close', null));
     return true;
   });
-  fakeChild(() => abort.abort());
+  fakeChild((child) => {
+    (child as EventEmitter & { kill: jest.Mock }).kill.mockImplementation(() => {
+      queueMicrotask(() => child.emit('close', null));
+      return true;
+    });
+    abort.abort();
+  });
   await expect(runCodex('game input', codexSchema(['approve'], false), abort.signal)).rejects.toThrow('cancelled');
-  expect(kill).toHaveBeenCalledWith(-123456789, 'SIGKILL');
+  if (process.platform === 'win32') {
+    expect(kill).not.toHaveBeenCalled();
+    expect(mockedSpawn.mock.results[0].value.kill).toHaveBeenCalledWith('SIGKILL');
+  } else {
+    expect(kill).toHaveBeenCalledWith(-123456789, 'SIGKILL');
+  }
 });
 
 test('runner uses the model and reasoning selected for this party', async () => {

@@ -51,6 +51,9 @@
 .material-icons.animation::before {
   content: '\e71c';
 }
+.material-icons.announcement::before {
+  content: '\e85a';
+}
 .material-icons.api::before {
   content: '\f1b7';
 }
@@ -116,6 +119,9 @@
 }
 .material-icons.cached::before {
   content: '\e86a';
+}
+.material-icons.call::before {
+  content: '\e0b0';
 }
 .material-icons.campaign::before {
   content: '\ef49';
@@ -258,6 +264,9 @@
 .material-icons.expand::before {
   content: '\e94f';
 }
+.material-icons.expand_less::before {
+  content: '\e5ce';
+}
 .material-icons.expand_more::before {
   content: '\e5cf';
 }
@@ -351,6 +360,9 @@
 .material-icons.home::before {
   content: '\e88a';
 }
+.material-icons.hourglass_top::before {
+  content: '\ea5b';
+}
 .material-icons.house::before {
   content: '\ea44';
 }
@@ -404,6 +416,9 @@
 }
 .material-icons.lan::before {
   content: '\eb2f';
+}
+.material-icons.landscape::before {
+  content: '\e3f7';
 }
 .material-icons.language::before {
   content: '\e894';
@@ -512,6 +527,9 @@
 }
 .material-icons.notes::before {
   content: '\e26c';
+}
+.material-icons.numbers::before {
+  content: '\eac7';
 }
 .material-icons.opacity::before {
   content: '\e91c';
@@ -660,6 +678,9 @@
 .material-icons.score::before {
   content: '\e269';
 }
+.material-icons.search::before {
+  content: '\e8b6';
+}
 .material-icons.send::before {
   content: '\e163';
 }
@@ -707,6 +728,9 @@
 }
 .material-icons.stop::before {
   content: '\e047';
+}
+.material-icons.storage::before {
+  content: '\e1db';
 }
 .material-icons.store::before {
   content: '\e8d1';
@@ -758,6 +782,9 @@
 }
 .material-icons.topic::before {
   content: '\f1c8';
+}
+.material-icons.touch_app::before {
+  content: '\e913';
 }
 .material-icons.transform::before {
   content: '\e428';

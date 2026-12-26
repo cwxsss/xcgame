@@ -45,19 +45,11 @@ function profile() {
   return { page, state, pending };
 }
 
-test('profile offers every supported language even when only English and Russian messages are loaded', () => {
+test('profile does not offer other languages even if an old dictionary is cached', () => {
   const { page, state } = profile();
   state.$i18n = { availableLocales: ['en', 'ru'] };
   const data = page.data.call(state);
-  assert.deepEqual(data.availableLocales, [
-    { value: 'en', title: 'English' },
-    { value: 'ru', title: 'Русский' },
-    { value: 'zh-TW', title: '繁體中文' },
-    { value: 'zh-CN', title: '简体中文' },
-    { value: 'es', title: 'Español' },
-    { value: 'pt', title: 'Português' },
-    { value: 'vi', title: 'Tiếng Việt' },
-  ]);
+  assert.deepEqual(data.availableLocales ?? [], []);
 });
 
 test('profile uses the server reset date and interval, including clearing a previous date', () => {

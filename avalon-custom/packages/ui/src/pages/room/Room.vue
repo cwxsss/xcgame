@@ -14,7 +14,10 @@
         ><v-btn variant="text">{{ $t('room.backToLobby') }}</v-btn></LocaleLink
       >
     </div>
-    <template v-else-if="roomState?.roomID === uuid">
+    <!-- Keep an empty loading snapshot out of the room branch. Without the
+         truthy room id, undefined === undefined can render a partial room in
+         SSR/test harnesses while reconnect is still pending. -->
+    <template v-else-if="roomState?.roomID && roomState.roomID === uuid">
       <FullscreenButton v-if="roomState" class="room-fullscreen-control" />
       <div v-if="roomState" class="room-menu-dock">
         <button
@@ -127,29 +130,34 @@
           <RoomVote v-if="roomState.vote" :roomUuid="roomState.roomID" :vote="roomState.vote" />
         </template>
         <template v-slot:restart>
-          <div class="d-flex flex-column align-center">
+          <Teleport
+            v-if="roomState.stage === 'started' && game.stage === 'end' && !assassinationActive && stateManager.viewMode.value === 'live'"
+            to="body"
+            :disabled="!portraitRematch"
+          >
+            <div class="rematch-actions" :class="{ 'portrait-rematch': portraitRematch }">
             <v-btn
-              v-if="roomState.nextRoomID && stateManager.viewMode.value === 'live' && !assassinationActive"
+              v-if="roomState.nextRoomID"
               :to="{ name: 'room', params: { uuid: roomState.nextRoomID } }"
               color="primary"
               class="restart-button"
               >{{ $t('room.goToNextGame') }}</v-btn
             >
             <BotRematchButton
-              v-if="
-                roomState.ai &&
-                roomState.stage === 'started' &&
-                roomState.game.stage === 'end' &&
-                stateManager.viewMode.value === 'live' &&
-                !assassinationActive
-              "
+              v-else-if="roomState.ai"
               :key="roomState.roomID"
               :room="roomState"
             />
-            <v-btn color="primary" v-if="displayRestartButton" @click="restartGame" class="restart-button">{{
-              $t('room.restartGame')
-            }}</v-btn>
-          </div>
+            <v-btn v-else-if="displayRestartButton" class="restart-button" rounded="pill"
+              :loading="rematchBusy" :disabled="requestedRematch" @click="restartGame">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11a8 8 0 1 1 2 7M4 4v7h7" /></svg>
+              {{ $t(requestedRematch ? 'room.waitForHost' : 'room.restartGame') }}
+              <span v-if="roomState.rematchRequests?.length && roomState.leaderID === userID" class="rematch-count">
+                {{ $t('room.rematchCount', { count: roomState.rematchRequests.length }) }}
+              </span>
+            </v-btn>
+            </div>
+          </Teleport>
         </template>
       </Board>
       <div class="info-container">
@@ -267,7 +275,7 @@ export default defineComponent({
     const voiceContext = shallowRef<ReturnType<typeof createRoomVoice>>();
     provide(roomVoiceKey, voiceContext);
     const stateManager = new GameStateManager();
-    const { width } = useWindowSize();
+    const { width, height } = useWindowSize();
     const compactViewport = computed(() => width.value < 960);
     const reviewBesideChat = computed(() => width.value >= 1280);
     const alert = ref<boolean>(true);
@@ -413,7 +421,7 @@ export default defineComponent({
 
     const handleRestart = (uuid: string, previousRoomID?: string) => {
       if (previousRoomID && previousRoomID !== props.uuid) return;
-      if (userID.value && roomState.value?.players.some((player) => player.id === userID.value)) {
+      if (userID.value && (roomState.value?.leaderID === userID.value || roomState.value?.players.some((player) => player.id === userID.value))) {
         void router.push({ name: 'room', params: { uuid } });
       } else {
         void refreshRoom();
@@ -449,17 +457,47 @@ export default defineComponent({
       return !roomState.value.ai && !roomState.value.archived && roomState.value.leaderID === userID.value;
     });
 
+    const portraitRematch = computed(() =>
+      orientationMode.value !== 'landscape' && width.value <= 600 && height.value >= Math.max(600, width.value * 1.5),
+    );
     const displayRestartButton = computed(() => {
-      return (
-        !roomState.value.ai &&
-        !roomState.value.archived &&
-        roomState.value.stage === 'started' &&
-        game.value.stage === 'end' &&
-        roomState.value.leaderID === userID.value
-      );
+      const room = roomState.value;
+      return Boolean(userID.value && room?.stage === 'started' && !room.ai && !room.archived && !room.nextRoomID &&
+        game.value?.stage === 'end' && (room.leaderID === userID.value || room.players.some(p => p.id === userID.value)));
     });
-
-    const restartGame = () => socket.emit('restartGame', roomState.value.roomID);
+    const requestedRematch = computed(() => Boolean(userID.value && roomState.value?.rematchRequests?.includes(userID.value)));
+    const rematchBusy = ref(false);
+    let rematchTimer: ReturnType<typeof setTimeout> | undefined;
+    watch(() => props.uuid, () => {
+      clearTimeout(rematchTimer);
+      rematchBusy.value = false;
+    });
+    onUnmounted(() => clearTimeout(rematchTimer));
+    const restartGame = async () => {
+      if (!displayRestartButton.value || rematchBusy.value || requestedRematch.value) return;
+      const room = roomState.value;
+      const failed = () => {
+        if (props.uuid !== room.roomID) return;
+        rematchBusy.value = false;
+        showMenuNotice(i18n.global.t('room.connectionFailed'));
+        void refreshRoom();
+      };
+      if (!socket.connected) return failed();
+      rematchBusy.value = true;
+      if (room.leaderID === userID.value) {
+        rematchTimer = setTimeout(failed, 8000);
+        socket.emit('restartGame', room.roomID);
+        return;
+      }
+      try {
+        const response = await socket.timeout(8000).emitWithAck('requestRematch', room.roomID);
+        if (response !== true) failed();
+      } catch {
+        failed();
+      } finally {
+        if (props.uuid === room.roomID) rematchBusy.value = false;
+      }
+    };
 
     const visibleRoles = computed(() => {
       if (inPerson.value && game.value?.stage !== 'end') return [];
@@ -506,6 +544,9 @@ export default defineComponent({
       loadingRoom,
       refreshRoom,
       displayRestartButton,
+      requestedRematch,
+      rematchBusy,
+      portraitRematch,
       displayHostPanel,
       visibleRoles,
       alert,
@@ -754,9 +795,57 @@ export default defineComponent({
   margin-left: 10px;
 }
 
-.restart-button {
-  margin-top: 10px;
-  z-index: 10;
+.rematch-actions {
+  display: flex;
+  justify-content: center;
+  margin-top: 5px;
+}
+.rematch-actions .restart-button.v-btn {
+  width: auto;
+  min-width: 168px;
+  min-height: 36px;
+  padding-inline: 20px;
+  border-radius: 22px;
+  background: linear-gradient(#ffdf94, #efb750) !important;
+  color: #362307 !important;
+  font-weight: 800;
+  font-size: 16px;
+  letter-spacing: .025em;
+  text-transform: none;
+  box-shadow: 0 2px 0 #936222, 0 4px 12px #08192240;
+}
+.rematch-actions > .restart-button.v-btn:disabled:not(.v-btn--loading) {
+  opacity: 1;
+  background: #27435b !important;
+  color: #fff4d5 !important;
+  box-shadow: inset 0 0 0 1px #c2d6de;
+}
+.restart-button svg {
+  width: 19px;
+  margin-inline-end: 6px;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.rematch-count {
+  font-size: 12px;
+  margin-inline-start: 8px;
+  padding-inline-start: 8px;
+  border-inline-start: 1px solid #83550880;
+}
+.portrait-rematch {
+  position: fixed;
+  z-index: 12;
+  inset-inline: 0;
+  top: max(88px, calc(50dvh - 55vw - 82px));
+  width: fit-content;
+  margin: auto;
+}
+.portrait-rematch .restart-button.v-btn {
+  min-height: 46px;
+  min-width: 200px;
 }
 
 .room {
@@ -859,6 +948,27 @@ export default defineComponent({
   border-radius: 0 0 6px 0;
   background: rgb(var(--v-theme-info));
   color: white !important;
+}
+@media (max-width: 600px) and (orientation: portrait) {
+  .room:not(.in-person-room):not([data-orientation='landscape']) .info-container {
+    top: calc(12px + env(safe-area-inset-top));
+    left: 12px;
+    transform: none;
+  }
+  .room:not(.in-person-room):not([data-orientation='landscape']) .room-side-tools {
+    flex-direction: row;
+    gap: 6px;
+    margin: 0;
+  }
+  .room:not(.in-person-room):not([data-orientation='landscape']) .room-side-tools .v-btn {
+    height: 44px;
+    border-radius: 10px;
+    writing-mode: horizontal-tb;
+  }
+  .room:not(.in-person-room):not([data-orientation='landscape']) .room-side-tools .roles {
+    width: auto;
+    padding: 0 12px;
+  }
 }
 </style>
 

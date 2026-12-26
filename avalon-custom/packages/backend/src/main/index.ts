@@ -886,13 +886,21 @@ export class Manager {
 
     socket.on('createRoomOnce', async (request, cb) => {
       if (!this.startupComplete) await this.initialized;
-      const inPerson = typeof request !== 'string';
-      const requestID = inPerson ? request.requestID : request;
+      const inPerson = typeof request !== 'string' && request.inPerson;
+      const requestID = typeof request === 'string' ? request : request.requestID;
       const roomID = derivedRoomID('created', userID, requestID.toLowerCase(), ...(inPerson ? ['inPerson'] : []));
       const exists = await this.existingRoom(roomID);
       if (!exists && !this.rooms[roomID]) {
         if (this.removedLobbyRooms.has(roomID)) return cb({ error: 'errorNotFound' });
-        this.createRoom(roomID, userID, [userID], inPerson ? Room.inPersonOptions() : undefined);
+        let options = inPerson ? Room.inPersonOptions() : undefined;
+        if (typeof request !== 'string' && request.options) {
+          try {
+            options = Room.optionsForMode(request.options, inPerson);
+          } catch {
+            return cb({ error: 'invalidRequest' });
+          }
+        }
+        this.createRoom(roomID, userID, [userID], options);
       }
       cb(roomID);
     });
@@ -900,6 +908,28 @@ export class Manager {
     socket.on('restartGame', (uuid) => {
       if (this.rooms[uuid]?.leaderID !== userID) throw Error('forbidden');
       this.restartRoom(uuid);
+    });
+
+    socket.on('requestRematch', (uuid, reply) => {
+      const room = this.rooms[uuid];
+      if (
+        !room ||
+        room.ai ||
+        room.data.stage !== 'started' ||
+        room.data.manager.game.stage !== 'end' ||
+        !room.players.includes(userID) ||
+        room.leaderID === userID ||
+        room.roomBots.some((bot) => bot.id === userID)
+      ) {
+        return reply({ error: 'forbidden' });
+      }
+      if (room.nextRoomID) {
+        socket.emit('restartGame', room.nextRoomID, uuid);
+      } else if (!room.rematchRequests.has(userID)) {
+        room.rematchRequests.add(userID);
+        room.updateRoomState(true);
+      }
+      reply(true);
     });
 
     registerStickerEndpoints(socket, userID, this.stickersManager, this.chatService);
@@ -983,6 +1013,14 @@ export class Manager {
       const room = this.rooms[uuid];
       if (room && !room.ai && room.leaderID === userID) {
         room.startVoteFor('endAndRestartGame');
+        eventBus.emit('roomUpdated', room);
+      }
+    });
+
+    socket.on('cancelRoomVote', (uuid) => {
+      const room = this.rooms[uuid];
+      if (room && !room.ai && room.leaderID === userID) {
+        room.cancelVote(userID);
         eventBus.emit('roomUpdated', room);
       }
     });

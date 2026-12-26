@@ -11,6 +11,7 @@ export function chooseGomokuMove(G, pid) {
 
   function scorePoint(r, c, stone) {
     let total = 0;
+    let threats = 0;
     for (const [dr, dc] of dirs) {
       let count = 1;
       let openEnds = 0;
@@ -38,6 +39,8 @@ export function chooseGomokuMove(G, pid) {
           openEnds++;
         }
       }
+      if ((count >= 4 && openEnds) || (count === 3 && openEnds === 2))
+        threats++;
       if (count >= 5) total += 100000;
       else if (count === 4 && openEnds === 2) total += 20000;
       else if (count === 4 && openEnds === 1) total += 4000;
@@ -46,6 +49,7 @@ export function chooseGomokuMove(G, pid) {
       else if (count === 2 && openEnds === 2) total += 200;
       else total += count * 10;
     }
+    if (G.difficulty === 'hard' && threats >= 2) total += 15000;
     return total;
   }
 
@@ -57,7 +61,10 @@ export function chooseGomokuMove(G, pid) {
       const atk = scorePoint(r, c, pid);
       const def = scorePoint(r, c, opp) * 0.92;
       const centerBonus = 14 - (Math.abs(r - 7) + Math.abs(c - 7));
-      const score = Math.max(atk, def) + centerBonus + Math.random() * 2;
+      const score =
+        G.difficulty === 'easy'
+          ? atk + centerBonus + Math.random() * 90
+          : Math.max(atk, def) + centerBonus + Math.random() * 2;
       if (score > bestScore) {
         bestScore = score;
         bestCell = [r, c];

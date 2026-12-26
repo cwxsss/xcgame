@@ -42,6 +42,14 @@
         :wtf-mode="settings.features?.wtfMode"
         :player-count="playerCount"
       />
+      <RulePresets
+        v-if="overlay && type === 'roles' && presetOwner"
+        :key="presetOwner"
+        :owner="presetOwner"
+        :settings="settings"
+        :player-count="playerCount ?? 0"
+        @apply="loadPreset"
+      />
       <div class="options-body">
         <div v-if="autoChanged.length" class="settings-notice" role="status">
           <p>
@@ -278,6 +286,7 @@ import AddonIcon from '@/components/view/information/AddonIcon.vue';
 import PlayerIcon from '@/components/view/information/PlayerIcon.vue';
 import RoleRosterPreview from '@/components/view/information/RoleRosterPreview.vue';
 import OptionHelp from './OptionHelp.vue';
+import RulePresets from './RulePresets.vue';
 import { rolesShortInfo } from '@/components/view/information/const';
 import { copyOptions, setRoleCount, roleRequirement } from './options-state';
 import type { OptionsDraft } from './options-state';
@@ -332,7 +341,7 @@ function customRulesOf(options: OptionsDraft): CustomRuleBag | undefined {
 }
 
 export default defineComponent({
-  components: { PlayerIcon, AddonIcon, OptionHelp, RoleRosterPreview },
+  components: { PlayerIcon, AddonIcon, OptionHelp, RoleRosterPreview, RulePresets },
   emits: { apply: (_options: OptionsDraft) => true },
   props: {
     roles: { required: true, type: Object as PropType<GameOptionsRoles> },
@@ -340,6 +349,7 @@ export default defineComponent({
     features: { type: Object as PropType<GameOptionsFeatures> },
     customRules: { type: Object as PropType<CustomRuleBag> },
     playerCount: { type: Number },
+    presetOwner: { type: String },
     buttonText: { required: true, type: String },
     section: { type: String as PropType<'roles' | 'addons' | 'features' | 'custom'> },
   },
@@ -591,6 +601,12 @@ export default defineComponent({
     },
     publishChanges() {
       this.$emit('apply', copyOptions(this.settings));
+    },
+    loadPreset(options: OptionsDraft) {
+      this.settings = copyOptions(options);
+      this.previousRoles = null;
+      this.autoChanged = [];
+      this.publishChanges();
     },
     requirement(role: RoleName) {
       return roleRequirement(role, this.settings.roles);

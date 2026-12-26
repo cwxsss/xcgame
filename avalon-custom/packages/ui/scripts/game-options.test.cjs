@@ -208,7 +208,7 @@ test('addon help uses short Trapper copy, its own rules page and independent Plo
   const { renderToString } = require('@vue/server-renderer');
   const { createI18n } = require('vue-i18n');
   const { trapper } = require('../src/i18n/langs/trapper.ts');
-  const words = require('../src/i18n/langs/ru/addons.ts').default;
+  const words = require('../src/i18n/langs/zh_CN/addons.ts').default;
   const help = [];
   const Help = {
     props: ['label', 'content', 'route', 'hint'],
@@ -238,12 +238,12 @@ test('addon help uses short Trapper copy, its own rules page and independent Plo
     },
     render: Vue.compile(parse(fs.readFileSync(optionsFile, 'utf8')).descriptor.template.content),
   };
-  const app = Vue.createSSRApp(Subject, { roles: {}, addons: {}, buttonText: 'Дополнения', section: 'addons' });
+  const app = Vue.createSSRApp(Subject, { roles: {}, addons: {}, buttonText: '扩展', section: 'addons' });
   app.use(
     createI18n({
       legacy: false,
-      locale: 'ru',
-      messages: { ru: { ...words, trapper: trapper.ru } },
+      locale: 'zh-CN',
+      messages: { 'zh-CN': { ...words, trapper: trapper['zh-CN'] } },
       missingWarn: false,
       fallbackWarn: false,
     }),
@@ -257,12 +257,12 @@ test('addon help uses short Trapper copy, its own rules page and independent Plo
     });
   }
   const html = await renderToString(app);
-  const trapped = help.find((item) => item.label === 'Ловец');
+  const trapped = help.find((item) => item.label === '捕手');
   assert.equal(trapped.route, 'trapper');
-  assert.equal(trapped.content, trapper.ru.hint);
+  assert.equal(trapped.content, trapper['zh-CN'].hint);
   assert.ok(trapped.content.length < 150);
-  assert.equal(trapped.hint, trapper.ru.players);
-  const plot = help.find((item) => item.label === 'Сюжетные карты');
+  assert.equal(trapped.hint, trapper['zh-CN'].players);
+  const plot = help.find((item) => item.label === '情节卡');
   assert.equal(plot.content, words.options.plotCardsHint);
   assert.equal(plot.hint, undefined);
   assert.match(html, /class="[^"]*icon-trapper[^"]*"/);

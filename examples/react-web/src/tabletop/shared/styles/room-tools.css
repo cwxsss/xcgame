@@ -1,0 +1,155 @@
+.room-tool {
+  width: min(420px, calc(100vw - 24px));
+  max-height: 88dvh;
+  padding: 0;
+  border: 1px solid #eee6cf;
+  border-radius: 20px;
+  color: #13382f;
+  background: #fffdf7;
+  box-shadow: 0 22px 80px #011d2366;
+  overscroll-behavior: contain;
+  font:
+    15px/1.55 system-ui,
+    sans-serif;
+}
+.room-tool::backdrop {
+  background: #071824ac;
+}
+.room-tool > div {
+  padding: 18px;
+}
+.room-tool header,
+.room-tool-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+.room-tool button {
+  background: #e7eee9;
+  color: #174e41;
+  border: 0;
+  border-radius: 10px;
+  padding: 9px 13px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.room-tool header strong {
+  font-size: 18px;
+}
+.room-tool header button {
+  font-size: 22px;
+  line-height: 22px;
+}
+.room-tool-actions button {
+  flex: 1;
+}
+.room-tool-actions button:first-child {
+  background: #12634c;
+  color: white;
+}
+.room-tool button:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+.invite-code {
+  text-align: center;
+}
+.invite-code img {
+  display: block;
+  margin: 14px auto;
+  width: min(215px, 100%);
+  height: auto;
+  image-rendering: pixelated;
+  border-radius: 12px;
+}
+.invite-code p {
+  margin: 0;
+  color: #42675b;
+}
+.invite-code .invite-number {
+  display: block;
+  margin: 4px 0 16px;
+  font: bold 23px/1.4 monospace;
+  letter-spacing: 2px;
+  overflow-wrap: anywhere;
+}
+.invite-code .tt-invite-link {
+  display: block;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  color: #346258;
+}
+.invite-code [role='status'] {
+  display: block;
+  min-height: 24px;
+}
+.tt-site .tt-main .tt-error[role='alert'] {
+  overflow-wrap: anywhere;
+}
+.tt-main > .splendor-mobile-overlay:has(.tt-recovery-dialog) {
+  position: fixed;
+  inset: 0;
+  z-index: 410;
+  display: grid;
+  place-items: center;
+  background: #061b26ac;
+  padding: 10px;
+}
+.tt-main .tt-recovery-dialog {
+  box-sizing: border-box;
+  width: min(420px, 95%);
+  max-height: 88%;
+  overflow: auto;
+  padding: 16px;
+  border-radius: 18px;
+  color: #173e39;
+  background: #fffdf5;
+}
+.tt-recovery-dialog .splendor-mobile-dialog-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.tt-recovery-dialog .splendor-mobile-dialog-heading button {
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 8px;
+  font-size: 19px;
+  cursor: pointer;
+}
+.tt-recovery-dialog .tt-seat-recovery-code strong {
+  display: block;
+  font: bold 32px monospace;
+  letter-spacing: 6px;
+}
+.tt-recovery-dialog .tt-seat-recovery-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.tt-recovery-dialog select {
+  max-width: 100%;
+}
+
+.tt-manage-seat {
+  flex: none;
+}
+.tt-manage-seat summary {
+  cursor: pointer;
+  padding: 10px 12px;
+  border-radius: 10px;
+  color: #ffda92;
+  background: #ffdc8020;
+}
+.tt-manage-seat button {
+  width: 100%;
+  margin-top: 5px;
+}
+.tt-manage-seat p {
+  font-size: 13px;
+  padding: 6px;
+  overflow-wrap: anywhere;
+}

@@ -118,15 +118,6 @@
           <v-card-text>
             <p class="section-hint">{{ $t('profile.autoSaveHint') }}</p>
             <v-select
-              :label="$t('profile.language')"
-              :items="availableLocales"
-              class="w-100 mb-3"
-              v-model="locale"
-              hide-details="auto"
-              variant="outlined"
-              density="comfortable"
-            ></v-select>
-            <v-select
               :label="$t('profile.colorTheme')"
               :items="availableThemes"
               class="w-100 mb-3"
@@ -278,10 +269,8 @@
 <script lang="ts">
 import { localizedPath } from '@/router/paths';
 import { i18n } from '@/plugins/i18n';
-import { chooseLanguage } from '@/helpers/i18n/preference';
 import { getImagePathByID } from '@/helpers/images';
 import { defineComponent } from 'vue';
-import { LanguageMap } from '@/helpers/i18n';
 import { store } from '@/store';
 import eventBus from '@/helpers/event-bus';
 import { RouteLocationNormalized, NavigationGuardNext } from 'vue-router';
@@ -311,10 +300,6 @@ export default defineComponent({
       validators,
       updatingName: false,
       logoutDialog: false,
-      availableLocales: Object.entries(LanguageMap).map(([value, title]) => ({
-        value,
-        title,
-      })),
       // Добавляем новые поля для функционала сброса рейтинга
       resetRatingDialog: false,
       nextResetDate: null as Date | null,
@@ -339,14 +324,6 @@ export default defineComponent({
       },
       set(value: boolean) {
         this.$store.commit('updateHideSpoilers', value);
-      },
-    },
-    locale: {
-      get() {
-        return this.$i18n.locale;
-      },
-      set(value: string) {
-        void chooseLanguage(value);
       },
     },
     hideIndexInHistory: {

@@ -52,11 +52,11 @@ async function render(history, gameEnded = false) {
   app.use(
     createI18n({
       legacy: false,
-      locale: 'ru',
+      locale: 'zh-CN',
       messages: {
-        ru: {
-          ...require('../src/i18n/langs/ru/history.ts').default,
-          trapper: require('../src/i18n/langs/trapper.ts').trapper.ru,
+        'zh-CN': {
+          ...require('../src/i18n/langs/zh_CN/history.ts').default,
+          trapper: require('../src/i18n/langs/trapper.ts').trapper['zh-CN'],
         },
       },
       missingWarn: false,
@@ -70,7 +70,7 @@ test('Only the final sent team marks its excluded card, preserving participation
   const cells = [...html.matchAll(/<td\b[^>]*>[\s\S]*?<\/td>/g)].map((match) => match[0]);
   const excluded = cells.filter((cell) => cell.includes('excluded-card'));
   assert.equal(excluded.length, 1);
-  assert.match(excluded[0], /Bob, В команде, Карта исключена/);
+  assert.match(excluded[0], /Bob, 队员, 任务牌已排除/);
   assert.match(excluded[0], /✓/);
   assert.match(excluded[0], /⊘/);
 });

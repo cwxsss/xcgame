@@ -5,7 +5,7 @@ import aiAgents from './aiAgents';
 import aiArena from './aiArena';
 import { passwordRecovery } from '../passwordRecovery';
 import { premiumCosmetics } from '../premiumCosmetics';
-import stickers from '@/i18n/langs/en/stickers';
+import stickers from './stickers';
 /**
  * Main export file for Chinese (Simplified) translations
  * Imports and combines all feature-specific translation modules

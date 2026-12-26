@@ -85,8 +85,21 @@ function validCustomRules(value: unknown): boolean {
   );
 }
 
+function validRoomOptions(options: unknown): boolean {
+  return (
+    record(options) &&
+    record(options.roles) &&
+    record(options.addons) &&
+    record(options.features) &&
+    !(options.addons.trapper && options.addons.plotCards) &&
+    Object.values(options.roles).every((n) => typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= 10) &&
+    safeOptions(options)
+  );
+}
+
 // Required ack position is a protocol property, independent of a listener's JS arity.
 const acknowledgements: Record<string, number> = {
+  requestRematch: 1,
   getRoomAdminStatus: 0,
   lockRoomAdmin: 0,
   unlockRoomAdmin: 1,
@@ -188,7 +201,25 @@ export function validPacket(event: string, args: unknown[]): boolean {
   if (values.length > 4) return false;
   if (event === 'createRoomOnce') {
     const request = values[0];
-    if (record(request) && (request.inPerson !== true || Object.keys(request).length !== 2)) return false;
+    if (record(request)) {
+      if (request.options === undefined) {
+        if (request.inPerson !== true || Object.keys(request).length !== 2) return false;
+      } else {
+        const options = request.options;
+        if (
+          typeof request.inPerson !== 'boolean' ||
+          Object.keys(request).length !== 3 ||
+          !record(options) ||
+          Object.keys(options).length !== 3 ||
+          !validRoomOptions(options) ||
+          !record(options.features) ||
+          options.features.inPerson !== undefined ||
+          options.features.lookingForPlayers !== undefined ||
+          !validCustomRules(options.features.customRules)
+        )
+          return false;
+      }
+    }
     const id = record(request) ? request.requestID : request;
     return typeof id === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id);
   }
@@ -375,19 +406,7 @@ export function validPacket(event: string, args: unknown[]): boolean {
       validPassword(user.password)
     );
   }
-  if (event === 'updateOptions') {
-    const options = values[1];
-    return (
-      values.length === 2 &&
-      record(options) &&
-      record(options.roles) &&
-      record(options.addons) &&
-      record(options.features) &&
-      !(options.addons.trapper && options.addons.plotCards) &&
-      Object.values(options.roles).every((n) => typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= 10) &&
-      safeOptions(options)
-    );
-  }
+  if (event === 'updateOptions') return values.length === 2 && validRoomOptions(values[1]);
   if (event === 'updateStickerPreferences') {
     return (
       Array.isArray(values[0]) && values[0].length <= 12 && values[0].every(validID) && typeof values[1] === 'boolean'

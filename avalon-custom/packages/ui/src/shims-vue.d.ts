@@ -1,16 +1,6 @@
-/* eslint-disable */
-import { ComponentCustomProperties } from 'vue';
-import { I18n, Composer } from 'vue-i18n';
-
+// Ambient wildcard declarations must stay in a script, separate from module augmentations.
 declare module '*.vue' {
   import type { DefineComponent } from 'vue';
-  const component: DefineComponent<{}, {}, any>;
+  const component: DefineComponent;
   export default component;
-}
-
-declare module '@vue/runtime-core' {
-  interface ComponentCustomProperties {
-    $t: (key: string, ...args: any[]) => string;
-    $i18n: Composer;
-  }
 }

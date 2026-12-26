@@ -55,13 +55,7 @@ function profileStore(style) {
 
 test('profile shows three distinct selectable previews and descriptions in every language', async () => {
   for (const [locale, moduleName] of Object.entries({
-    en: 'en',
-    ru: 'ru',
-    es: 'es',
-    pt: 'pt',
-    vi: 'vi',
     'zh-CN': 'zh_CN',
-    'zh-TW': 'zh_TW',
   })) {
     const messages = require(path.join(root, 'i18n/langs', moduleName, 'ui.ts')).default;
     const modals = require(path.join(root, 'i18n/langs', moduleName, 'modals.ts')).default;
@@ -104,7 +98,6 @@ test('profile shows three distinct selectable previews and descriptions in every
       );
     }
     assert.doesNotMatch(html, /profile\.(?:imageStyleHint|imageStyleNote|style\w+Description)/);
-    if (locale === 'ru') assert.match(choices[1], /Иллюстрации из оригинальной игры/);
   }
 });
 

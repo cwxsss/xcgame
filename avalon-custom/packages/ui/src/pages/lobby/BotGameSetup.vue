@@ -149,33 +149,9 @@
           </label>
         </fieldset>
         <div class="secondary-fields">
-          <div class="language-field">
-            <span id="bot-language-label">{{ $t('aiArena.selectLanguage') }}</span>
-            <v-select
-              v-model="language"
-              :items="languageChoices"
-              :disabled="busy"
-              aria-labelledby="bot-language-label"
-              variant="outlined"
-              density="comfortable"
-              hide-details
-              class="artwork-select"
-              data-bot-language
-            >
-              <template #selection="{ item }">
-                <span class="select-choice">
-                  <img :src="item.raw.flag" alt="" class="language-flag" width="24" height="16" />
-                  <span>{{ item.title }}</span>
-                </span>
-              </template>
-              <template #item="{ props: itemProps, item }">
-                <v-list-item v-bind="itemProps" class="artwork-option">
-                  <template #prepend>
-                    <img :src="item.raw.flag" alt="" class="language-flag" width="24" height="16" />
-                  </template>
-                </v-list-item>
-              </template>
-            </v-select>
+          <div class="language-field" aria-label="讨论语言">
+            <span>{{ $t('aiArena.selectLanguage') }}</span>
+            <strong>简体中文</strong>
           </div>
           <div v-if="!withFriend" class="language-field role-field">
             <span id="bot-role-label">{{ $t('aiArena.selectRole') }}</span>
@@ -258,7 +234,7 @@ import AddonIcon from '@/components/view/information/AddonIcon.vue';
 import { rolesShortInfo } from '@/components/view/information/const';
 import { useAiAccess } from '@/helpers/composables/useAiAccess';
 import { openRoomRoute } from '@/helpers/open-room-route';
-import type { AiLanguage, AiPlayerCount } from '@avalon/types';
+import type { AiPlayerCount } from '@avalon/types';
 import { aiPlayerCounts } from '@avalon/types/room/ai-player-counts';
 import { aiHumanRoles, type AiHumanRole } from '@avalon/types/room/ai-roles';
 import type { PlayMode } from '@avalon/types/game/play-mode';
@@ -283,21 +259,6 @@ const playModes: { value: PlayMode; label: string; hint: string; icon: string }[
   { value: 'custom', label: '小褚自定义', hint: '双兰启用时第 3–5 轮抽命运牌', icon: 'auto_awesome' },
 ];
 const humanSeats = ref(2);
-const language = ref<AiLanguage>(
-  locale.value === 'pt'
-    ? 'pt'
-    : locale.value === 'es'
-      ? 'es'
-      : locale.value === 'vi'
-        ? 'vi'
-        : locale.value === 'ru'
-          ? 'ru'
-          : /^zh[-_]tw$/i.test(locale.value)
-            ? 'zh-tw'
-            : /^zh[-_]cn$/i.test(locale.value)
-              ? 'zh-cn'
-              : 'en',
-);
 const playerCount = ref<AiPlayerCount>(5);
 const availablePlayerCounts = computed<AiPlayerCount[]>(() =>
   selectedMode.value === 'beginner' ? [5] : [...aiPlayerCounts],
@@ -318,15 +279,6 @@ const roleChoices = computed(() => [
   { value: '', title: t('aiArena.randomRole'), icon: 'unknown' as const },
   ...availableRoles.value.map((role) => ({ value: role, title: t(`roles.${role}`), icon: role })),
 ]);
-const languageChoices = [
-  { value: 'en', title: 'English', flag: '/flags/en.svg' },
-  { value: 'ru', title: 'Русский', flag: '/flags/ru.svg' },
-  { value: 'zh-tw', title: '繁體中文（台灣）', flag: '/flags/zh-tw.svg' },
-  { value: 'es', title: 'Español', flag: '/flags/es.svg' },
-  { value: 'vi', title: 'Tiếng Việt', flag: '/flags/vi.svg' },
-  { value: 'pt', title: 'Português', flag: '/flags/pt.svg' },
-  { value: 'zh-cn', title: '简体中文', flag: '/flags/zh-cn.svg' },
-];
 watch([playerCount, withFriend], () => {
   humanSeats.value = Math.min(humanSeats.value, playerCount.value - 1);
   if (withFriend.value && selectedMode.value === 'beginner') selectedMode.value = 'regular';
@@ -413,7 +365,7 @@ async function create() {
           withFriend: withFriend.value,
           ...(withFriend.value && humanSeats.value !== 2 ? { humanSeats: humanSeats.value } : {}),
           difficulty: 'regular',
-          language: language.value,
+          language: 'zh-cn',
           playerCount: playerCount.value,
           playMode: playMode.value,
         });

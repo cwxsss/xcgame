@@ -735,6 +735,9 @@ async function main() {
         await hall.getByRole('button', { name: /进入「阿瓦隆」/ }).click();
         await hall.waitForURL(base + '/avalon/');
         await hall.close();
+        if (process.env.TABLETOP_TEST_HALL) {
+          await require('./test-tabletop-hall.cjs')({ context, base, matchID });
+        }
       }
       const page = await context.newPage();
       if (game === 'doudizhu') {

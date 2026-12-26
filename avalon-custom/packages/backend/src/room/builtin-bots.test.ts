@@ -73,3 +73,22 @@ test('after a failed quest the local bot votes once and the final human must sti
     jest.useRealTimers();
   }
 });
+
+test('room-level votes count humans only and expire when nobody responds', () => {
+  jest.useFakeTimers();
+  const room = new Room('room-vote-bots', 'owner', ['owner'], io);
+  room.setRoomBots([{}, {}, {}, {}]);
+  room.startGame();
+  try {
+    room.startVoteFor('endGame');
+    expect(room.vote?.result).toMatchObject({ total: 1, required: 1, yes: 0, no: 0 });
+    expect(room.vote?.votes.map((vote) => vote.id)).toEqual(['owner']);
+    expect(room.vote?.expiresAt).toBeGreaterThan(Date.now());
+    jest.advanceTimersByTime(Room.roomVoteTimeoutMs);
+    expect(room.vote).toBeUndefined();
+  } finally {
+    room.stopBuiltinBots();
+    jest.clearAllTimers();
+    jest.useRealTimers();
+  }
+});

@@ -71,12 +71,14 @@ async function lobby(createResult, roomsResult = [], aiResult = { rooms: [] }) {
     requests = [];
   const listeners = new Map();
   const socket = {
+    connected: true,
     timeout() {
       return this;
     },
     async emitWithAck(event) {
       requests.push(event);
-      if (event === 'createRoom') {
+      if (event === 'getRoomAdminStatus') return false;
+      if (event === 'createRoomOnce') {
         if (createResult instanceof Error) throw createResult;
         return createResult;
       }
@@ -93,7 +95,11 @@ async function lobby(createResult, roomsResult = [], aiResult = { rooms: [] }) {
   const page = load('../src/pages/lobby/Lobby.vue', {
     '@/api/socket': { socket },
     '@/store': { useStore: () => ({ state: { profile: { id: 'user' } } }) },
-    'vue-router': { useRouter: () => ({ push: (route) => routes.push(route) }) },
+    '@/components/view/options/rule-presets': load('../src/components/view/options/rule-presets.ts'),
+    'vue-router': { useRouter: () => ({
+      push: (route) => routes.push(route),
+      currentRoute: { get value() { return routes.at(-1); } },
+    }) },
     'vue-i18n': { useI18n: () => ({ t: (key) => key }) },
     '@/helpers/event-bus': { default: { emit: (event, value) => notifications.push([event, value]) } },
     '@/helpers/composables/useAiAccess': { useAiAccess: () => ({ costs: Vue.ref({}) }) },
@@ -200,7 +206,7 @@ test('room creation timeouts are handled and successful creation still navigates
   assert.ok(failed.notifications.some(([, message]) => message === 'errors.requestFailed'));
   const success = await lobby('room-123');
   await success.state.createRoom();
-  assert.deepEqual(success.routes, [{ name: 'room', params: { uuid: 'room-123' } }]);
+  assert.deepEqual(success.routes, [{ name: 'room', params: { uuid: 'room-123' }, query: { configure: '1' } }]);
 });
 
 test('statistics reject socket errors instead of exposing an invalid stats object', async () => {

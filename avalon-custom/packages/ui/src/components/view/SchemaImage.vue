@@ -36,23 +36,3 @@ export default defineComponent({
   },
 });
 </script>
-
-<style scoped>
-.schema-image-container {
-  display: inline-block;
-}
-
-.image-content {
-  display: block;
-  width: 100%;
-}
-
-.role-art .image-content {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: var(--role-image-position, center);
-  transform: scale(var(--role-image-scale, 1));
-  transform-origin: var(--role-image-position, center);
-}
-</style>

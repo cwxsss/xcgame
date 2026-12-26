@@ -2,7 +2,7 @@ import type { VoiceClient, VoiceClientEvents } from './useRoomVoice';
 
 /** The SDK is loaded only after an explicit Join action. */
 export async function loadLiveKitVoiceClient(): Promise<VoiceClient> {
-  return createLiveKitVoiceClient(await import('livekit-client'));
+  return createLiveKitVoiceClient(await import(/* webpackChunkName: "livekit-voice" */ 'livekit-client'));
 }
 
 export function createLiveKitVoiceClient({ Room, RoomEvent, Track }: typeof import('livekit-client')): VoiceClient {

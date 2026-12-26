@@ -47,7 +47,6 @@
       </Suspense>
     </template>
   </RouterView>
-  <LanguageSuggestion />
   <AvatarModal ref="avatarModal" />
   <v-dialog v-model="guestOpen" max-width="420" :persistent="guestSubmitting" @after-leave="guestName = ''">
     <v-card class="guest-dialog">
@@ -78,7 +77,6 @@
 <script lang="ts">
 import { defineComponent, unref } from 'vue';
 import { localizedPath } from '@/router/paths';
-import LanguageSuggestion from '@/components/feedback/LanguageSuggestion.vue';
 import ConnectStatus from '@/components/feedback/ConnectStatus.vue';
 import InfoSnackbar from '@/components/feedback/InfoSnackbar.vue';
 import Version from '@/components/feedback/Version.vue';
@@ -94,7 +92,6 @@ import { isSocketError } from '@/helpers/socket-errors';
 
 export default defineComponent({
   components: {
-    LanguageSuggestion,
     ConnectStatus,
     InfoSnackbar,
     Version,

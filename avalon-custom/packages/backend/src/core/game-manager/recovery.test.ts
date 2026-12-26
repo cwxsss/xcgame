@@ -26,13 +26,22 @@ test('an ordinary game resumes the same deal, selected expedition, and partially
   expect(restored.recoverySnapshot()?.actions).toHaveLength(8);
 });
 
-test('a checkpoint from before Merlin could see the assassin resumes with both evil seats marked', () => {
-  const manager = new GameManager(players, { roles, addons: {}, features: {} }, io, 'match');
+test.each([true, false])('restores old team clues and partial votes (Merlin saw assassin: %s)', (merlinSawAssassin) => {
+  const options = { roles: { ...roles, morgana: 1, percival: 1 }, addons: {}, features: {} };
+  const manager = new GameManager(players, options, io, 'match');
+  const leader = manager.game.leader.userID;
+  for (const playerID of players.slice(0, 2)) manager.callGameMethods(leader, { method: 'selectPlayer', playerID });
+  manager.callGameMethods(leader, { method: 'sentSelectedPlayers' });
+  manager.callGameMethods('alice', { method: 'voteForMission', option: 'approve' });
   const merlin = manager.game.players.find((p) => p.role.role === 'merlin')!;
   const assassin = manager.game.players.find((p) => p.role.role === 'assassin')!;
-  delete manager.game.visibleRolesState[merlin.userID][assassin.userID];
+  const morgana = manager.game.players.find((p) => p.role.role === 'morgana')!;
+  delete manager.game.visibleRolesState[morgana.userID][assassin.userID];
+  if (!merlinSawAssassin) delete manager.game.visibleRolesState[merlin.userID][assassin.userID];
   const checkpoint = manager.recoverySnapshot()!;
   const restored = GameManager.restore(io, 'match', checkpoint);
+  expect(restored.getPlayerVisibleRole(assassin.userID, morgana.userID)).toBe('evil');
+  expect(restored.game.vote!.getUnvotedPlayers().map((p) => p.userID)).toEqual(players.slice(1));
   expect(restored.prepareStateForUser(merlin.userID).players.filter((p) => p.role === 'evil')).toHaveLength(2);
   expect(() => GameManager.restore(io, 'match', { ...checkpoint, fingerprint: 'invalid' })).toThrow(/checkpoint/);
 });

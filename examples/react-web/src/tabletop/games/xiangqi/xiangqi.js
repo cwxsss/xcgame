@@ -43,8 +43,11 @@ export const Xiangqi = {
   minPlayers: 2,
   maxPlayers: 2,
   disableUndo: true,
-  setup({ ctx }) {
+  setup({ ctx }, options) {
     return {
+      difficulty: ['easy', 'hard'].includes(options?.difficulty)
+        ? options.difficulty
+        : 'normal',
       started: false,
       ready: Array(ctx.numPlayers).fill(false),
       totalSeconds: 600,

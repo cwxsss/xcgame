@@ -8,6 +8,7 @@ export class Revealer extends Character {
   loyalty: TLoyalty = 'evil';
 
   visibility: TVisibility = {
+    assassin: 'evil',
     revealer: 'evil',
     minion: 'evil',
     morgana: 'evil',

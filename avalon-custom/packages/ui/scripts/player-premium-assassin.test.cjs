@@ -33,6 +33,7 @@ function fixture(overrides = {}) {
         };
       if (id === '@/store') return { useStore: () => store };
       if (id === 'vuetify') return { useTheme: () => ({ themeClasses }) };
+      if (id === 'vue-i18n') return { useI18n: () => ({ t: (key) => key }) };
       if (id === '@/api/socket') return { socket: { on() {}, off() {} } };
       if (id === '@/helpers/images') return { getImagePathByID: () => '', getThumbnailPathByID: () => '' };
       if (id === '@/helpers/plot-cards') return { getPlayerCards: () => [] };

@@ -102,15 +102,7 @@ async function renderPage(file, locale, prefix, props = {}) {
 }
 
 test('every wiki page renders direct AI play and locale-preserving navigation', async () => {
-  for (const [locale, prefix] of [
-    ['en', ''],
-    ['ru', '/ru'],
-    ['es', '/es'],
-    ['pt', '/pt'],
-    ['vi', '/vi'],
-    ['zh-CN', '/zh-cn'],
-    ['zh-TW', '/zh-tw'],
-  ]) {
+  for (const [locale, prefix] of [['zh-CN', '/zh-cn']]) {
     const files = [
       'Index.vue',
       'Rules.vue',
@@ -142,7 +134,7 @@ test('every wiki page renders direct AI play and locale-preserving navigation', 
 });
 
 test('the rules page can omit a redundant rules link while keeping the lobby action', async () => {
-  const html = await renderPage('components/view/information/WikiPlayCta.vue', 'ru', '/ru', { showRules: false });
-  assert.match(html, /href="\/ru\/"/);
-  assert.doesNotMatch(html, /href="\/ru\/wiki\/rules\/"/);
+  const html = await renderPage('components/view/information/WikiPlayCta.vue', 'zh-CN', '/zh-cn', { showRules: false });
+  assert.match(html, /href="\/zh-cn\/"/);
+  assert.doesNotMatch(html, /href="\/zh-cn\/wiki\/rules\/"/);
 });

@@ -56,6 +56,7 @@ export default {
     passwordChanged: '密码已更改',
   },
   votes: {
+    expiresIn: '投票将在 {seconds} 秒后结束',
     yes: '是',
     no: '否',
     endGame: '投票结束游戏',

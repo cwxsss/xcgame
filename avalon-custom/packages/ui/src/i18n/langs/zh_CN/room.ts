@@ -3,6 +3,25 @@
  * This file contains translations for room and main page
  */
 export default {
+  rulePresets: {
+    mine: '我的方案',
+    save: '保存方案',
+    hint: '保存角色、扩展、计时和自定义规则。仅在当前浏览器生效，线上房和线下房分开保存。',
+    example: '例如：经典5人局',
+    name: '方案名称',
+    auto: '设为默认，新建房间时自动使用',
+    overwrite: '覆盖同名方案',
+    default: '默认',
+    confirm: '确认删除',
+    cancel: '取消',
+    apply: '应用',
+    unset: '取消默认',
+    set: '设为默认',
+    remove: '删除',
+    error: '保存失败，请检查浏览器存储权限。',
+    classic: '经典5人局',
+    invalid: '默认方案已失效，本次按初始规则建房。',
+  },
   roleRoster: {
     invalid: '角色超出阵营人数，请调整配置。',
     title: '本局阵容',
@@ -32,7 +51,11 @@ export default {
     reconnect: '重新连接',
     reconnecting: '正在重新连接房间…',
     backToLobby: '返回大厅',
-    restartGame: '重开游戏',
+    restartGame: '再来一局',
+    waitForHost: '已申请，等待房主',
+    rematchCount: '{count} 人想再玩',
+    allySeat: '队友',
+    selfSeat: '我',
     goToNextGame: '前往新一局',
   },
   mainPage: {

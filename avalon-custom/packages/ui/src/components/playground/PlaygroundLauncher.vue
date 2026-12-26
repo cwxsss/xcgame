@@ -154,7 +154,7 @@ async function chooseGame() {
   try {
     // Opening the picker downloads no game code, copy or CSS; only choosing 2048 does.
     game.value ??= markRaw(
-      (await import(/* webpackChunkName: "playground-2048", webpackPrefetch: false */ './Game2048.vue')).default,
+      (await import(/* webpackChunkName: "playground-2048" */ './Game2048.vue')).default,
     );
     if (request === revision) {
       pendingGame = true;

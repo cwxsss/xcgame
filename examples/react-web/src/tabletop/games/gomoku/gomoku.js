@@ -77,8 +77,11 @@ export const Gomoku = {
   minPlayers: 2,
   maxPlayers: 2,
   disableUndo: true,
-  setup({ ctx }) {
+  setup({ ctx }, options) {
     return {
+      difficulty: ['easy', 'hard'].includes(options?.difficulty)
+        ? options.difficulty
+        : 'normal',
       started: false,
       stepSeconds: 60,
       ready: Array(ctx.numPlayers).fill(false),

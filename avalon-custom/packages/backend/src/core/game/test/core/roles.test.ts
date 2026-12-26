@@ -1,4 +1,7 @@
 import { generateNewGame, settings } from '@/core/game/test/const';
+import { evilRoles } from '@/core/roles';
+import { Game } from '@/core/game';
+import { GameRuntime } from '@/core/game/runtime';
 
 const { game, gameHelper } = generateNewGame({}, { merlin: 1, percival: 1, mordred: 1, morgana: 1 });
 
@@ -10,6 +13,39 @@ const mordredId = game.players.find((player) => player.role.role === 'mordred')!
 const percivalId = game.players.find((player) => player.role.role === 'percival')!.userID;
 
 describe('Roles', () => {
+  test('a second fixed seat can use the card displaced by the first assignment', () => {
+    const runtime = new GameRuntime();
+    runtime.shuffle = (values) => [...values];
+    const table = new Game(
+      ['a', 'b', 'c', 'd', 'bot'],
+      { roles: { merlin: 1, percival: 1, assassin: 1, morgana: 1 }, addons: {}, features: {} },
+      { gameStateChanged: () => undefined },
+      undefined,
+      [
+        { userID: 'bot', role: 'morgana' },
+        { userID: 'a', role: 'servant' },
+      ],
+      false,
+      runtime,
+    );
+    expect(table.players.map((player) => player.role.role)).toEqual([
+      'servant',
+      'percival',
+      'assassin',
+      'merlin',
+      'morgana',
+    ]);
+    table.timer.cleanup();
+  });
+
+  test('the assassin is recognized like a minion, without revealing the assassin role', () => {
+    for (const [name, Role] of Object.entries(evilRoles)) {
+      const { visibility } = new Role(game);
+      const hidden = ['oberon', 'wraith', 'evilLancelot'].includes(name);
+      expect(visibility.assassin).toBe(hidden ? undefined : 'evil');
+    }
+  });
+
   test('Game have valid amount of player in both teams', () => {
     const loyalty = game.players.reduce(
       (acc, el) => {

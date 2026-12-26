@@ -1,5 +1,4 @@
 import { createI18n } from 'vue-i18n';
-import { selectLocale } from '@/helpers/i18n';
 import { localeLoaders, wikiLocaleLoaders, trapperLocaleLoaders, type TranslationMessages } from '@/i18n';
 import type { TLanguage } from '@/i18n/interface';
 import { createMessageLoader, createLanguageSelection } from './loader';
@@ -7,8 +6,8 @@ import { createMessageLoader, createLanguageSelection } from './loader';
 export const i18n = createI18n({
   warnHtmlMessage: false,
   legacy: false,
-  locale: selectLocale(),
-  fallbackLocale: 'en',
+  locale: 'zh-CN',
+  fallbackLocale: 'zh-CN',
   messages: {} as Record<string, TranslationMessages>,
 });
 

@@ -70,6 +70,7 @@
                 v-for="section in ['roles', 'addons', 'features'] as const"
                 :key="section"
                 :section="section"
+                :presetOwner="roomState.leaderID"
                 :roles="options.roles"
                 :addons="options.addons"
                 :features="options.features"
@@ -147,6 +148,9 @@
             }}</v-btn>
             <v-btn block variant="text" color="error" :disabled="!canVote" @click="confirmation = 'endGame'">{{
               $t('hostMenu.endGame')
+            }}</v-btn>
+            <v-btn v-if="roomState.vote" block variant="text" @click="cancelRoomVote">{{
+              $t('hostMenu.cancelVote')
             }}</v-btn>
           </details>
           <p v-if="gameEnded" class="host-description" role="status">{{ $t('hostMenu.finishedHint') }}</p>
@@ -246,6 +250,10 @@ export default defineComponent({
       socket.emit(confirmation.value, props.roomState.roomID);
       open.value = false;
     }
+    function cancelRoomVote() {
+      if (!started.value || !props.roomState.vote) return;
+      socket.emit('cancelRoomVote', props.roomState.roomID);
+    }
     watch(open, () => {
       confirmation.value = null;
     });
@@ -291,6 +299,7 @@ export default defineComponent({
       startGame,
       transferHost,
       confirmAction,
+      cancelRoomVote,
     };
   },
 });

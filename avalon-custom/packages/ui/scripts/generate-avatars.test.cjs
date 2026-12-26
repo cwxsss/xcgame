@@ -45,7 +45,9 @@ test('image generation preserves avatar animation and creates 512px avatars plus
   });
   const generated = await fs.readFile(path.join(root, 'src/assets/avatars/premium/animated.webp'));
   assert.deepEqual(generated, animation, 'animation frames, timing and compression must be preserved');
-  const resized = await sharp(path.join(root, 'src/assets/avatars/roles/merlin.webp')).metadata();
+  // Keep libvips' file cache from holding handles to fixtures during Windows cleanup.
+  const readMetadata = async (file) => sharp(await fs.readFile(file)).metadata();
+  const resized = await readMetadata(path.join(root, 'src/assets/avatars/roles/merlin.webp'));
   assert.equal(resized.width, 512);
   assert.equal(resized.height, 512);
   for (const name of [
@@ -58,7 +60,7 @@ test('image generation preserves avatar animation and creates 512px avatars plus
   ]) {
     const thumbnail = path.join(root, 'src/assets/thumbnails', name + '.webp');
     assert.ok(await fs.stat(thumbnail).catch(() => false), `Missing thumbnail: ${name}`);
-    const metadata = await sharp(thumbnail).metadata();
+    const metadata = await readMetadata(thumbnail);
     assert.equal(metadata.width, 128);
     assert.equal(metadata.height, 128);
   }

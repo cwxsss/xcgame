@@ -90,6 +90,7 @@ function choosePlay(G, pid, prev, hints) {
   const finish = hints.find((ids) => ids.length === hand.length);
   if (finish || hints.length === 0) return finish;
 
+  if (G.settings?.difficulty === 'easy') return hints[0];
   const next = String((Number(pid) + 1) % 3);
   const ally = (id) => pid !== G.landlord && id !== G.landlord;
   // 服务端保留完整手牌，客户端视图只公开其他座位的 handCount。
@@ -143,6 +144,13 @@ function choosePlay(G, pid, prev, hints) {
     } else if (!bomb && ids.length <= 2 && threats.includes(ids.length)) {
       // 报单不喂小单，报双不喂小对。无法换牌型时优先顶大牌。
       cost += 12 * (17 - play.rank) + 20;
+    }
+    if (G.settings?.difficulty === 'hard' && !bomb && !feed && !urgent) {
+      // 保留收尾牌型和抢回出牌权的高牌，仅评估自己的余牌。
+      const rest = hand.filter((c) => !ids.includes(c.id));
+      if (rest.length <= 10 && classifyDdzHand(rest, G.wildRank, null))
+        cost -= 45;
+      else if (play.rank >= 15) cost += 9;
     }
     if (cost < bestCost) {
       bestCost = cost;

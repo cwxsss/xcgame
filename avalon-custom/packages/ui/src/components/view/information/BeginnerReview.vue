@@ -235,7 +235,7 @@ async function playAgain() {
   if (!isActive() || busy.value || !review.value || !roles.includes(selectedRole.value)) return;
   busy.value = true;
   error.value = '';
-  const language = props.ai.language ?? 'en';
+  const language = 'zh-cn';
   try {
     if (preparedRoomID.value && !started && Date.now() - preparedAt >= 60000) preparedRoomID.value = '';
     if (!preparedRoomID.value) {

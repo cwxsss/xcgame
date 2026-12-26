@@ -27,7 +27,9 @@ import { computed, ref, watch, onBeforeUnmount, defineAsyncComponent } from 'vue
 import { useRouter } from 'vue-router';
 import { useAiAccess } from '@/helpers/composables/useAiAccess';
 import { openRoomRoute } from '@/helpers/open-room-route';
-const BotGameSetup = defineAsyncComponent(() => import(/* webpackChunkName: "bot-game-setup" */ './BotGameSetup.vue'));
+const BotGameSetup = defineAsyncComponent(() =>
+  import(/* webpackChunkName: "bot-game-setup", webpackMode: "eager" */ './BotGameSetup.vue'),
+);
 const props = defineProps<{
   beginner?: boolean;
   withFriend?: boolean;

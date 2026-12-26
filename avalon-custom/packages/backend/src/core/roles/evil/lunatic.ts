@@ -8,6 +8,7 @@ export class Lunatic extends Character {
   loyalty: TLoyalty = 'evil';
 
   visibility: TVisibility = {
+    assassin: 'evil',
     lunatic: 'evil',
     minion: 'evil',
     morgana: 'evil',

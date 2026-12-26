@@ -179,10 +179,9 @@ export class FlatFile extends StorageAPI.Async {
           return matchID;
         }
 
-        const game = await this.fetch(matchID, {
-          state: true,
-          metadata: true,
-        });
+        // All supported filters use metadata only. Large game states can stay on disk.
+        const game = await this.fetch(matchID, { metadata: true });
+        if (!game.metadata) return false;
 
         if (opts.gameName && opts.gameName !== game.metadata.gameName) {
           return false;

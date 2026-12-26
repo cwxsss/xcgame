@@ -1,3 +1,4 @@
+import { resolve } from 'path';
 import { configuredCodexInstances, codexEnvironment, withCodexInstance } from './codex-instances';
 
 const environment = { ...process.env };
@@ -22,8 +23,8 @@ test('parallel account contexts retain their own profile after interleaved async
     ),
   );
   expect(results).toEqual([
-    ['/one', undefined],
-    ['/two', undefined],
+    [resolve('/one'), undefined],
+    [resolve('/two'), undefined],
   ]);
   expect(process.env.AI_CODEX_HOME).toBe('/legacy');
   expect(codexEnvironment().AI_CODEX_SSH_HOST).toBe('legacy.example');
@@ -43,6 +44,10 @@ test.each([
   JSON.stringify([
     { id: 'one', home: '/one' },
     { id: 'two', home: '/one/../one' },
+  ]),
+  JSON.stringify([
+    { id: 'one', home: '/one' },
+    { id: 'two', home: '/one/' },
   ]),
   JSON.stringify([{ id: 'one', home: '/one', ssh: {} }]),
   JSON.stringify([{ id: 'one', home: '/one', typo: true }]),

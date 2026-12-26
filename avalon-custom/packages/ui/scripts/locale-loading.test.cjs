@@ -3,46 +3,30 @@ const assert = require('node:assert/strict');
 require('ts-node').register({ transpileOnly: true, compilerOptions: { module: 'CommonJS' } });
 const { createMessageLoader, createLanguageSelection } = require('../src/plugins/i18n/loader.ts');
 
-test('load only the selected locale and English fallback, deduplicating concurrent requests', async () => {
-  const fetched = [];
+test('a single Chinese dictionary handles parallel startup without a fallback request', async () => {
+  const fetch = async () => ({ title: '中文' });
   const installed = [];
-  const loaders = Object.fromEntries(
-    ['en', 'ru', 'es', 'pt', 'zh-CN', 'zh-TW', 'vi'].map((lang) => [
-      lang,
-      async () => {
-        fetched.push(lang);
-        return { title: lang };
-      },
-    ]),
-  );
-  const load = createMessageLoader(loaders, (lang, messages) => installed.push([lang, messages.title]));
-  await Promise.all([load('ru'), load('ru'), load('en')]);
-  assert.deepEqual(fetched, ['en', 'ru']);
-  assert.deepEqual(installed, [
-    ['en', 'en'],
-    ['ru', 'ru'],
-  ]);
-  await load('zh-TW');
-  assert.deepEqual(fetched, ['en', 'ru', 'zh-TW']);
+  const load = createMessageLoader({ 'zh-CN': fetch }, (lang, messages) => installed.push([lang, messages.title]));
+  const first = load('zh-CN');
+  assert.equal(load('zh-CN'), first);
+  await first;
+  await load('zh-CN');
+  assert.deepEqual(installed, [['zh-CN', '中文']]);
 });
 
-test('failed locale chunks can be retried without reinstalling fallback', async () => {
+test('a failed Chinese chunk is evicted and can be retried', async () => {
   let attempts = 0;
   const installed = [];
-  const load = createMessageLoader(
-    {
-      en: async () => ({ title: 'English' }),
-      ru: async () => {
-        if (++attempts === 1) throw Error('offline');
-        return { title: 'Русский' };
-      },
+  const load = createMessageLoader({
+    'zh-CN': async () => {
+      if (++attempts === 1) throw Error('offline');
+      return { title: '中文' };
     },
-    (lang) => installed.push(lang),
-  );
-  await assert.rejects(load('ru'), /offline/);
-  assert.deepEqual(installed, ['en']);
-  await load('ru');
-  assert.deepEqual(installed, ['en', 'ru']);
+  }, (lang) => installed.push(lang));
+  await assert.rejects(load('zh-CN'), /offline/);
+  assert.deepEqual(installed, []);
+  await load('zh-CN');
+  assert.deepEqual(installed, ['zh-CN']);
 });
 
 test('slow earlier language selection cannot replace the latest choice or route language', async () => {
@@ -83,12 +67,12 @@ test('failed language choice keeps the current interface language', async () => 
   assert.equal(active, 'en');
 });
 
-test('Trapper article dictionaries load only for its page, preserve common messages and reuse cached fallback', async () => {
+test('Trapper article dictionaries load only for its page, preserve common messages and reuse cached Chinese messages', async () => {
   const fs = require('node:fs');
   const path = require('node:path');
   const ts = require('typescript');
   const calls = [];
-  const languages = ['en', 'ru', 'es', 'pt', 'vi', 'zh-CN', 'zh-TW'];
+  const languages = ['zh-CN'];
   const loaders = (group) =>
     Object.fromEntries(
       languages.map((language) => [
@@ -118,17 +102,15 @@ test('Trapper article dictionaries load only for its page, preserve common messa
     ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText,
   )((name) => dependencies[name], module, module.exports);
   const { loadWikiLanguage, i18n } = module.exports;
-  await loadWikiLanguage('ru');
-  assert.deepEqual(calls, ['common:en', 'common:ru', 'wiki:en', 'wiki:ru']);
-  await loadWikiLanguage('ru', 'trapper');
-  assert.deepEqual(calls.slice(4), ['trapperGuide:en', 'trapperGuide:ru']);
-  assert.equal(i18n.global.getLocaleMessage('ru').common.title, 'common:ru');
-  assert.equal(i18n.global.getLocaleMessage('ru').wiki.title, 'wiki:ru');
-  assert.equal(i18n.global.getLocaleMessage('ru').trapperGuide.title, 'trapperGuide:ru');
-  await loadWikiLanguage('ru', 'trapper');
-  assert.equal(calls.length, 6);
-  await loadWikiLanguage('es', 'trapper');
-  assert.deepEqual(calls.slice(6), ['common:es', 'wiki:es', 'trapperGuide:es']);
+  await loadWikiLanguage('zh-CN');
+  assert.deepEqual(calls, ['common:zh-CN', 'wiki:zh-CN']);
+  await loadWikiLanguage('zh-CN', 'trapper');
+  assert.deepEqual(calls.slice(2), ['trapperGuide:zh-CN']);
+  for (const namespace of ['common', 'wiki', 'trapperGuide']) {
+    assert.equal(i18n.global.getLocaleMessage('zh-CN')[namespace].title, namespace + ':zh-CN');
+  }
+  await loadWikiLanguage('zh-CN', 'trapper');
+  assert.equal(calls.length, 3);
 });
 
 test('route guard loads Trapper articles for case-insensitive matches and leaves other wiki routes unchanged', async () => {

@@ -48,6 +48,22 @@ export function withTimeoutControls(game) {
           G.cardDeadline = Date.now() + G.settings.seconds * 1000;
       },
     },
+    enableAutoPlay: {
+      client: false,
+      noLimit: true,
+      move({ G, ctx }, pid) {
+        const target = String(pid);
+        if (
+          !/^\d+$/.test(target) ||
+          Number(target) >= ctx.numPlayers ||
+          G.bots?.includes(target)
+        )
+          return INVALID_MOVE;
+        G.autoPlayPlayers ??= [];
+        if (!G.autoPlayPlayers.includes(target)) G.autoPlayPlayers.push(target);
+        G.autoTimeouts ??= {};
+      },
+    },
   };
   return {
     ...game,

@@ -7,6 +7,7 @@ import { remoteCodex } from './codex-remote';
 import { runCodex, codexSchema } from './codex';
 import { getCodexModels } from './codex-models';
 import { readCodexWeeklyLimit } from './codex-limits';
+import { writeSshFixture } from '@/test-utils/ssh-fixture';
 
 const previous = { ...process.env };
 let directory: string;
@@ -24,8 +25,8 @@ afterEach(async () => {
   process.env = { ...previous };
   await rm(directory, { recursive: true, force: true });
 });
-async function executable(source: string) {
-  await writeFile(process.env.AI_CODEX_SSH_BIN!, `#!${process.execPath}\n${source}`, { mode: 0o700 });
+function executable(source: string) {
+  return writeSshFixture(directory, source);
 }
 test('SSH transport pins host identity and passes JSON input without backend credentials', async () => {
   process.env.UNRELATED_SERVICE_SECRET = 'secret';

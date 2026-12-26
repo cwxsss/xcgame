@@ -15,8 +15,11 @@ from fontTools.ttLib import TTFont
 import uharfbuzz as hb
 
 UI = Path(__file__).resolve().parents[1]
-ROOT = UI.parents[1]
-UPSTREAM = ROOT / 'node_modules/material-design-icons-iconfont/dist'
+# Resolve the installed font from the UI workspace, regardless of hoisting.
+UPSTREAM = Path(subprocess.check_output(
+    ['node', '-p', "require.resolve('material-design-icons-iconfont/dist/material-design-icons.css')"],
+    cwd=UI, text=True,
+).strip()).parent
 css = (UPSTREAM / 'material-design-icons.css').read_text()
 codepoints = dict(re.findall(r'\.material-icons\.([\w]+):before\s*\{\s*content: "\\([0-9a-f]+)"', css))
 # Shared coverage scanner excludes comments using the installed Vue/TS parsers.

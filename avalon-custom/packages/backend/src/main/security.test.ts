@@ -19,6 +19,42 @@ test('retries of one create-room request return one room while a new request cre
   expect(Object.keys(manager.rooms)).toHaveLength(2);
 });
 
+test('a default preset is applied only once, without replacing later host edits or changing the table mode', async () => {
+  const { manager, handlers } = fixture(true);
+  const requestID = 'ed8ae38c-ce9f-4482-a442-8b3202472fc0';
+  const reply = jest.fn();
+  const options = {
+    roles: { merlin: 1, percival: 1, morgana: 1, assassin: 1 },
+    addons: { ladyOfLake: true },
+    features: { useCustomTimer: true, customRules: { leaderOnTeam: true } },
+  };
+  const request = { requestID, options, inPerson: false };
+  await handlers.createRoomOnce(request, reply);
+  const room = manager.rooms[reply.mock.calls[0][0]];
+  expect(room.options).toEqual(options);
+  room.updateOptions({ ...options, roles: { merlin: 1 } });
+  await handlers.createRoomOnce(request, reply);
+  expect(reply.mock.calls[1]).toEqual(reply.mock.calls[0]);
+  expect(room.options.roles).toEqual({ merlin: 1 });
+  await handlers.createRoomOnce({ ...request, inPerson: true }, reply);
+  const table = manager.rooms[reply.mock.calls[2][0]];
+  expect(table.options.features).toEqual({
+    inPerson: true,
+    displayIndex: true,
+    customRules: { leaderOnTeam: true, hideQuestCards: true },
+  });
+  await handlers.createRoomOnce(
+    {
+      ...request,
+      requestID: 'eb6a4cc9-0bb1-4cbb-b55b-238a3b38cfa2',
+      options: { ...options, roles: { assassin: 1 } },
+    },
+    reply,
+  );
+  expect(reply).toHaveBeenLastCalledWith({ error: 'invalidRequest' });
+  expect(Object.keys(manager.rooms)).toHaveLength(2);
+});
+
 test('a rematch keeps the exact seat map and the finished archive links to the successor', async () => {
   const { manager, handlers } = fixture(true);
   manager.createRoom('old-game', 'alice', ['alice', 'bob']);
@@ -43,15 +79,67 @@ test('a rematch keeps the exact seat map and the finished archive links to the s
   const savedNextRoom = manager.rooms[nextRoomID];
   delete manager.rooms['old-game'];
   delete manager.rooms[nextRoomID];
-  manager.dbManager.getRoomFromDB = jest.fn(async (id) => id === 'old-game' ? archive : null);
-  manager.dbManager.getWaitingRoomSnapshot = jest.fn(async (id) => id === nextRoomID ? ({
-    roomID: nextRoomID,
-    expiresAt: new Date(Date.now() + 10000),
-  } as Awaited<ReturnType<DBManager['getWaitingRoomSnapshot']>>) : null);
+  manager.dbManager.getRoomFromDB = jest.fn(async (id) => (id === 'old-game' ? archive : null));
+  manager.dbManager.getWaitingRoomSnapshot = jest.fn(async (id) =>
+    id === nextRoomID
+      ? ({
+          roomID: nextRoomID,
+          expiresAt: new Date(Date.now() + 10000),
+        } as Awaited<ReturnType<DBManager['getWaitingRoomSnapshot']>>)
+      : null,
+  );
   const late = jest.fn();
   await handlers.joinRoom('old-game', late);
   expect(late).toHaveBeenCalledWith(expect.objectContaining({ archived: true, nextRoomID }));
   expect(savedNextRoom.data.stage).toBe('created');
+});
+
+test('only seated guests can request a rematch, once, after the game ends', () => {
+  const { manager, handlers, socket } = fixture(true);
+  manager.createRoom('again', 'bob', ['bob', 'alice']);
+  const room = manager.rooms.again;
+  room.setRoomBots([{}, {}, {}]);
+  room.startGame();
+  if (room.data.stage !== 'started') throw Error('Expected started game');
+  const reply = jest.fn();
+  handlers.requestRematch('again', reply);
+  expect(reply).toHaveBeenLastCalledWith({ error: 'forbidden' });
+  room.data.manager.game.endGame('manualy');
+  const update = jest.spyOn(room, 'updateRoomState');
+  handlers.requestRematch('again', reply);
+  handlers.requestRematch('again', reply);
+  expect(reply).toHaveBeenLastCalledWith(true);
+  expect(update).toHaveBeenCalledTimes(1);
+  expect(room.calculateRoomState('bob').rematchRequests).toEqual(['alice']);
+  expect(room.nextRoomID).toBeUndefined();
+  const sent = jest.spyOn(socket, 'emit');
+  handlers.restartGame('again');
+  expect(sent).toHaveBeenCalledWith('serverError', 'forbidden');
+  expect(room.nextRoomID).toBeUndefined();
+  manager.restartRoom('again');
+  const next = manager.rooms[room.nextRoomID!];
+  expect(next.calculateRoomState('alice').rematchRequests).toBeUndefined();
+  expect(next.getSeatAssignments()).toEqual(room.getSeatAssignments());
+  expect(next.roomBots).toEqual(room.roomBots);
+  manager.createRoom('spectating', 'bob', ['bob']);
+  const other = manager.rooms.spectating;
+  other.setRoomBots([{}, {}, {}, {}]);
+  other.startGame();
+  if (other.data.stage !== 'started') throw Error('Expected started game');
+  other.data.manager.game.endGame('manualy');
+  handlers.requestRematch('spectating', reply);
+  expect(reply).toHaveBeenLastCalledWith({ error: 'forbidden' });
+});
+
+test('the current host can cancel a pending room vote', () => {
+  const { manager, handlers } = fixture(true);
+  manager.createRoom('cancel-vote', 'alice', ['alice', 'bob', 'carol', 'dave', 'eve']);
+  const room = manager.rooms['cancel-vote'];
+  room.startGame();
+  handlers.endGame(room.roomID);
+  expect(room.vote).toBeDefined();
+  handlers.cancelRoomVote(room.roomID);
+  expect(room.vote).toBeUndefined();
 });
 
 test('seat commands acknowledge occupied, locked and released seats', () => {
@@ -327,7 +415,10 @@ test('recent finished entries cannot push an older playable room out of the lobb
   const active = manager.roomsList[0];
   manager.roomsList = [
     ...Array.from({ length: 51 }, (_, i) => ({
-      ...active, uuid: `finished-${i}`, state: 'started' as const, result: { reason: 'manualy' as const },
+      ...active,
+      uuid: `finished-${i}`,
+      state: 'started' as const,
+      result: { reason: 'manualy' as const },
     })),
     active,
   ];
@@ -355,8 +446,12 @@ test('planned shutdown holds the last live checkpoint, suspends the timer and re
 
   let notifySave!: () => void;
   let finishSave!: () => void;
-  const saving = new Promise<void>((resolve) => { notifySave = resolve; });
-  const stored = new Promise<void>((resolve) => { finishSave = resolve; });
+  const saving = new Promise<void>((resolve) => {
+    notifySave = resolve;
+  });
+  const stored = new Promise<void>((resolve) => {
+    finishSave = resolve;
+  });
   manager.dbManager.saveStartedRoomSnapshot = jest.fn(() => {
     notifySave();
     return stored;
@@ -398,7 +493,11 @@ test('room administration is socket scoped and removes only the selected lobby r
     expect(manager.rooms['admin-test-room']).toBeUndefined();
     expect(manager.rooms['other-room']).toBeDefined();
     expect(manager.isLobbyRoomRemoved('admin-test-room')).toBe(true);
-    expect(broadcasts).toContainEqual({ channel: 'room:admin-test-room', event: 'destroyRoom', value: 'admin-test-room' });
+    expect(broadcasts).toContainEqual({
+      channel: 'room:admin-test-room',
+      event: 'destroyRoom',
+      value: 'admin-test-room',
+    });
     jest.advanceTimersByTime(8 * 60 * 60 * 1000);
     handlers.getRoomAdminStatus(ack);
     expect(ack).toHaveBeenLastCalledWith(false);
