@@ -8,6 +8,7 @@ import {
   playerCanPlay,
 } from './paodekuai';
 import { choosePaodekuaiMove } from './bot';
+import { NO_REPLY_SECONDS } from '../../shared/card-series';
 
 export {
   Paodekuai,
@@ -18,6 +19,15 @@ export {
   playerCanPlay,
 };
 export const Game = Paodekuai;
+
+export function turnSeconds(G, playerID) {
+  const configured = G.settings?.seconds ?? 60;
+  if (!G.lastPlay || String(G.lastPlayer) === String(playerID))
+    return configured;
+  return paodekuaiHints(G, String(playerID)).length === 0
+    ? NO_REPLY_SECONDS
+    : configured;
+}
 
 const RULES = [
   '3 人跑得快，使用 48 张牌，每人 16 张。',

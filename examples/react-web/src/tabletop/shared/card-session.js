@@ -3,6 +3,9 @@ import {
   createSeriesState,
   recordSeriesRound,
   finishSeries,
+  NO_REPLY_SECONDS,
+  PUBLIC_REPLY_SECONDS,
+  publicReplyDeadline,
 } from './card-series';
 import { chooseStrategy } from './card-strategy';
 import { sealDeal, filterProof } from './card-proof';
@@ -12,10 +15,26 @@ export { settingsFor, seriesSettings } from './room-settings';
 const initial = (game) =>
   Object.fromEntries(settingsFor(game).map(([, k, values]) => [k, values[0]]));
 const old = (game, G) => game === 'niuniu' && !G.bankerV2;
-function resetClock(G) {
-  G.cardDeadline = G.settings?.seconds
-    ? Date.now() + G.settings.seconds * 1000
-    : null;
+function resetClock(G, seconds = G.settings?.seconds, playerID = null) {
+  const startedAt = Date.now();
+  G.cardDeadline = seconds ? startedAt + seconds * 1000 : null;
+  if (playerID != null && seconds === NO_REPLY_SECONDS) {
+    G.cardDeadlinePlayer = String(playerID);
+  } else if (G.cardDeadlinePlayer != null) {
+    delete G.cardDeadlinePlayer;
+  }
+}
+
+function nextCardPlayer(game, state) {
+  if (game !== 'paodekuai' || state.playerID == null) return null;
+  const count = state.G.players?.length ?? 3;
+  return String((Number(state.playerID) + count - 1) % count);
+}
+
+function clockSeconds(engine, G, playerID) {
+  return engine.turnSeconds
+    ? engine.turnSeconds(G, playerID)
+    : G.settings?.seconds;
 }
 export function withCardSession(engine) {
   const base = engine.Game,
@@ -29,7 +48,9 @@ export function withCardSession(engine) {
     G.settings ??= initial(game);
     G.series ??= createSeriesState(G.ready.length, G.settings.seriesTarget);
     sealDeal(G, game);
-    resetClock(G);
+    const playerID =
+      game === 'paodekuai' ? String(G.startingPlayer ?? 0) : null;
+    resetClock(G, clockSeconds(engine, G, playerID), playerID);
   }
   const moves = {};
   for (const [key, original] of Object.entries(play.moves)) {
@@ -49,7 +70,7 @@ export function withCardSession(engine) {
         const result = base.endIf(state);
         if (result) {
           G.handResult = result;
-          G.cardDeadline = null;
+          resetClock(G, 0);
           const roundPlayers =
             game === 'paodekuai' && G.roundResults?.at(-1)?.delta
               ? G.players.map((player, index) => ({
@@ -62,7 +83,10 @@ export function withCardSession(engine) {
           recordSeriesRound(G, result, roundPlayers);
           if (G.series.finished) finishSeries(G);
           else events.setPhase('between');
-        } else if (!G.bankerV2 || previous !== G.stage) resetClock(G);
+        } else if (!G.bankerV2 || previous !== G.stage) {
+          const playerID = nextCardPlayer(game, state);
+          resetClock(G, clockSeconds(engine, G, playerID), playerID);
+        }
         return value;
       },
     };
@@ -149,6 +173,17 @@ export function withCardSession(engine) {
       if (!state.G.started || old(game, state.G)) return view;
       if (game === 'colorcards') view.discard = state.G.pile;
       filterProof(state.G, view, state.playerID, game);
+      if (game === 'paodekuai') {
+        const viewer = state.playerID == null ? null : String(state.playerID);
+        view.cardTurnSeconds = state.G.settings?.seconds ?? 60;
+        if (state.G.cardDeadlinePlayer != null) {
+          const own = state.G.cardDeadlinePlayer === viewer;
+          view.cardTurnSeconds = own ? NO_REPLY_SECONDS : PUBLIC_REPLY_SECONDS;
+          if (!own)
+            view.cardDeadline = publicReplyDeadline(state.G.cardDeadline);
+        }
+        delete view.cardDeadlinePlayer;
+      }
       return view;
     },
   };

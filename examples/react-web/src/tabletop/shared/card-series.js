@@ -1,3 +1,9 @@
+// 压不住时仅行动人接收真实时限，其他视角从同一时刻按 30 秒倒数。
+export const NO_REPLY_SECONDS = 10;
+export const PUBLIC_REPLY_SECONDS = 30;
+export const publicReplyDeadline = (deadline) =>
+  deadline + (PUBLIC_REPLY_SECONDS - NO_REPLY_SECONDS) * 1000;
+
 /**
  * Shared series bookkeeping for the card tables.
  *
