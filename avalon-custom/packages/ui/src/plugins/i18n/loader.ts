@@ -17,7 +17,7 @@ export function createMessageLoader<L extends string, M>(
     requests.set(language, request);
     return request;
   }
-  return (language: L) => Promise.all([load('en' as L), load(language)]).then(() => undefined);
+  return load;
 }
 
 export function createLanguageSelection<L>(load: (language: L) => Promise<void>, apply: (language: L) => void) {

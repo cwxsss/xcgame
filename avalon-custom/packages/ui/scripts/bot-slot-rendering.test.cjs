@@ -59,13 +59,13 @@ async function render(instances) {
   app.use(
     createI18n({
       legacy: false,
-      locale: 'ru',
-      fallbackLocale: 'ru',
+      locale: 'zh-CN',
+      fallbackLocale: 'zh-CN',
       messages: {
-        ru: {
-          aiArena: evaluate(source('i18n/langs/ru/aiArena.ts')).default,
-          menu: { settings: 'Настройки' },
-          infoMessage: { close: 'Закрыть' },
+        'zh-CN': {
+          aiArena: evaluate(source('i18n/langs/zh_CN/aiArena.ts')).default,
+          menu: { settings: '设置' },
+          infoMessage: { close: '关闭' },
         },
       },
     }),
@@ -95,22 +95,22 @@ function summary(html) {
 test('admin renders four game slots for two accounts and shows occupied/free counts per account', async () => {
   const html = await render([bot('one', 'free', ['room-a']), bot('two', 'free', [])]);
   assert.deepEqual(summary(html), [
-    ['Игровых слотов всего', 4],
-    ['Занято', 1],
-    ['Свободно', 3],
-    ['Недоступно', 0],
+    ['游戏槽位总数', 4],
+    ['已占用', 1],
+    ['空闲', 3],
+    ['不可用', 0],
   ]);
-  assert.match(html, /Аккаунтов: 2/);
-  assert.match(html, /Занято 1 из 2 игровых слотов/);
-  assert.match(html, /Занято 0 из 2 игровых слотов/);
+  assert.match(html, /账号：2/);
+  assert.match(html, /已占用 1\/2 个游戏槽位/);
+  assert.match(html, /已占用 0\/2 个游戏槽位/);
 });
 
 test('quota-blocked unused slots are rendered as unavailable instead of free', async () => {
   const html = await render([bot('one', 'unavailable', ['room-a']), bot('two', 'free', [])]);
   assert.deepEqual(summary(html), [
-    ['Игровых слотов всего', 4],
-    ['Занято', 1],
-    ['Свободно', 2],
-    ['Недоступно', 1],
+    ['游戏槽位总数', 4],
+    ['已占用', 1],
+    ['空闲', 2],
+    ['不可用', 1],
   ]);
 });

@@ -3,7 +3,6 @@ const path = require('node:path');
 const ts = require('typescript');
 const { parse } = require('@vue/compiler-sfc');
 const ui = path.resolve(__dirname, '..');
-const root = path.resolve(ui, '../..');
 const printer = ts.createPrinter({ removeComments: true });
 
 function withoutScriptComments(source) {
@@ -47,7 +46,7 @@ function requiredNames() {
     'utf8',
   );
   const available = new Set([...upstream.matchAll(/\.material-icons\.(\w+):before/g)].map((match) => match[1]));
-  const files = [...sourceFiles(path.join(ui, 'src')), path.join(root, 'node_modules/vuetify/lib/iconsets/md.mjs')];
+  const files = [...sourceFiles(path.join(ui, 'src')), require.resolve('vuetify/iconsets/md')];
   return [
     ...new Set(
       files

@@ -203,6 +203,7 @@ import { socket } from '@/api/socket';
 import { isSocketError } from '@/helpers/socket-errors';
 import eventBus from '@/helpers/event-bus';
 import LobbyRoom from './LobbyRoom.vue';
+import { createRoomRequest } from '@/components/view/options/rule-presets';
 
 export default defineComponent({
   components: {
@@ -377,10 +378,16 @@ export default defineComponent({
           pendingCreate = undefined;
           try { sessionStorage.removeItem(key); } catch { /* Optional storage. */ }
         };
-        const result = await socket.timeout(10000).emitWithAck(
-          'createRoomOnce',
-          inPerson ? { requestID: pending.id, inPerson: true } : pending.id,
-        );
+        const request = createRoomRequest(pending.id, inPerson, userID);
+        let result = await socket.timeout(10000).emitWithAck('createRoomOnce', request);
+        // A stale preset must not lock its owner out of the settings dialog.
+        if (typeof request !== 'string' && 'options' in request &&
+            typeof result !== 'string' && result.error === 'invalidRequest') {
+          eventBus.emit('infoMessage', t('rulePresets.invalid'));
+          result = await socket.timeout(10000).emitWithAck(
+            'createRoomOnce', inPerson ? { requestID: pending.id, inPerson: true } : pending.id,
+          );
+        }
         if (typeof result !== 'string') {
           if (result.error === 'errorNotFound' || result.error === 'invalidRequest') clearPendingCreate();
           eventBus.emit('infoMessage', t(result.error === 'errorNotFound' ? 'room.errorNotFound' : 'errors.' + result.error));

@@ -34,7 +34,7 @@ function load(file) {
           root,
           fs.existsSync(target + '.ts') ? target + '.ts' : path.join(target, 'index.ts'),
         );
-        return load(relative);
+        return load(relative.split(path.sep).join('/'));
       }
       if (id === '@/router/paths') return require('../src/router/paths');
       if (id === '@/components/feedback/LocaleLink.vue') return load('components/feedback/LocaleLink.vue');
@@ -55,8 +55,8 @@ const ids = ['social_deduction_games_online', 'games_like_secret_hitler', 'avalo
 test('translated guides load their own articles without downloading the English articles', async () => {
   const { loadGuideLocale, getGuideLocale } = load('pages/guides/locales/index.ts');
   assert.equal(modules.has('pages/guides/content.ts'), false);
-  await loadGuideLocale('ru');
-  assert.ok(getGuideLocale('ru').guides.avalon_vs_werewolf.title);
+  await loadGuideLocale('zh-CN');
+  assert.ok(getGuideLocale('zh-CN').guides.avalon_vs_werewolf.title);
   assert.equal(modules.has('pages/guides/content.ts'), false);
 });
 
@@ -86,17 +86,17 @@ test('game discovery links expose all three guides in the reader’s language wi
   }
 });
 
-test('each public guide renders an accessible comparison and actionable English links on the server', async () => {
+test('each public guide renders an accessible comparison and actionable Chinese links on the server', async () => {
   const Guide = load('pages/guides/Guide.vue').default;
-  await load('pages/guides/locales/index.ts').loadGuideLocale('en');
+  await load('pages/guides/locales/index.ts').loadGuideLocale('zh-CN');
   for (const guide of ids) {
     const app = createSSRApp(Guide, { guide });
     const router = createRouter({
       history: createMemoryHistory(),
-      routes: [{ path: '/:pathMatch(.*)*', component: { render: () => null } }],
+      routes: [{ path: '/:pathMatch(.*)*', meta: { lang: 'zh-CN' }, component: { render: () => null } }],
     });
     app.use(router);
-    await router.push(`/guides/${guide.replaceAll('_', '-')}/`);
+    await router.push(`/zh-cn/guides/${guide.replaceAll('_', '-')}/`);
     await router.isReady();
     const html = await renderToString(app);
     assert.equal((html.match(/<h1\b/g) || []).length, 1, guide);
@@ -105,7 +105,7 @@ test('each public guide renders an accessible comparison and actionable English 
     assert.match(html, /<th[^>]+scope="col"/, `${guide}: column headers`);
     assert.match(html, /<th[^>]+scope="row"/, `${guide}: row headers`);
     for (const href of ['/', '/#play-with-ai', '/wiki/rules/', '/community/players/', '/community/groups/']) {
-      assert.ok(html.includes(`href="${href}"`), `${guide}: ${href}`);
+      assert.ok(html.includes(`href="/zh-cn${href}"`), `${guide}: ${href}`);
     }
     assert.match(html, /aria-labelledby="setup-title"/, `${guide}: visible setup panel`);
     const humanSetup = html.match(/<section[^>]+aria-labelledby="human-setup-title"[^>]*>([\s\S]*?)<\/section>/);
@@ -121,15 +121,7 @@ test('each public guide renders an accessible comparison and actionable English 
 test('all translated guides render complete articles with locale-preserving play and related links', async () => {
   const Guide = load('pages/guides/Guide.vue').default;
   const { loadGuideLocale } = load('pages/guides/locales/index.ts');
-  const locales = [
-    ['en', ''],
-    ['ru', '/ru'],
-    ['es', '/es'],
-    ['pt', '/pt'],
-    ['vi', '/vi'],
-    ['zh-CN', '/zh-cn'],
-    ['zh-TW', '/zh-tw'],
-  ];
+  const locales = [['zh-CN', '/zh-cn']];
   for (const [language, prefix] of locales) {
     await loadGuideLocale(language);
     for (const [index, guide] of ids.entries()) {
@@ -177,7 +169,7 @@ test('all translated guides render complete articles with locale-preserving play
 });
 
 // Uses Vue's renderer and real router; no browser/network service is needed to test reused components.
-test('switching the same guide to another locale records a visit for the new canonical version', async () => {
+test('moving between guides records both canonical Chinese visits', async () => {
   const Guide = load('pages/guides/Guide.vue').default;
   const { loadGuideLocale } = load('pages/guides/locales/index.ts');
   const element = () => ({ children: [], parent: null });
@@ -202,33 +194,33 @@ test('switching the same guide to another locale records a visit for the new can
     history: createMemoryHistory(),
     routes: [
       {
-        path: '/guides/avalon-vs-werewolf/',
+        path: '/zh-cn/guides/avalon-vs-werewolf/',
         component: Guide,
         props: { guide: 'avalon_vs_werewolf' },
-        meta: { lang: 'en' },
+        meta: { lang: 'zh-CN' },
       },
       {
-        path: '/ru/guides/avalon-vs-werewolf/',
+        path: '/zh-cn/guides/games-like-secret-hitler/',
         component: Guide,
-        props: { guide: 'avalon_vs_werewolf' },
-        meta: { lang: 'ru' },
+        props: { guide: 'games_like_secret_hitler' },
+        meta: { lang: 'zh-CN' },
       },
       { path: '/:pathMatch(.*)*', component: { render: () => null } },
     ],
   });
-  router.beforeResolve((to) => loadGuideLocale(to.meta.lang || 'en'));
+  router.beforeResolve((to) => loadGuideLocale(to.meta.lang || 'zh-CN'));
   const app = renderer.createApp({ render: () => h(RouterView) });
   app.use(router);
-  await router.push('/guides/avalon-vs-werewolf/');
+  await router.push('/zh-cn/guides/avalon-vs-werewolf/');
   await router.isReady();
   guideEvents.length = 0;
   app.mount(element());
   await nextTick();
-  await router.push('/ru/guides/avalon-vs-werewolf/');
+  await router.push('/zh-cn/guides/games-like-secret-hitler/');
   await nextTick();
   assert.deepEqual(guideEvents, [
-    ['avalon-vs-werewolf', 'en'],
-    ['avalon-vs-werewolf', 'ru'],
+    ['avalon-vs-werewolf', 'zh-CN'],
+    ['games-like-secret-hitler', 'zh-CN'],
   ]);
   app.unmount();
 });

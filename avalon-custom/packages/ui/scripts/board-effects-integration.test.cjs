@@ -287,6 +287,7 @@ function fixture(t, initial = game(), reducedMotion = false) {
     emitted,
     displayedMissions: () => {
       const Game = compile('../src/components/view/board/game/Game.vue', (id) => {
+        if (id === '@/store') return { useStore: () => ({ state: { users, profile: { id: 'p3' } } }) };
         if (id === 'vue') return { ...vue, inject: (key) => (key === keys.gameStateKey ? manager.game : manager) };
         if (id === 'vue-i18n') return { useI18n: () => ({ t: (key) => key }) };
         if (id === '@/helpers/composables/useUserProfile')

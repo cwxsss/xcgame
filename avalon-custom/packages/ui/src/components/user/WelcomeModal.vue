@@ -22,7 +22,7 @@
           <div class="welcome-art" aria-hidden="true"></div>
         </header>
 
-        <div class="welcome-options">
+        <div class="welcome-options" :class="{ 'welcome-options--hall': embeddedInHall }">
           <section
             class="welcome-option"
             :class="{ 'welcome-option--recommended': aiAvailability === 'available' }"
@@ -54,6 +54,7 @@
           </section>
 
           <section
+            v-if="!embeddedInHall"
             class="welcome-option"
             :class="{ 'welcome-option--recommended': recommendCompany }"
             aria-labelledby="welcome-board-title"
@@ -123,6 +124,9 @@ export default defineComponent({
     };
   },
   computed: {
+    embeddedInHall(): boolean {
+      return process.env.VUE_APP_HALL_BASE === '/avalon/';
+    },
     open: {
       get(): boolean {
         return this.modelValue;
@@ -280,8 +284,11 @@ export default defineComponent({
 }
 .welcome-options {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--welcome-columns, 3), minmax(0, 1fr));
   gap: 12px;
+}
+.welcome-options--hall {
+  --welcome-columns: 2;
 }
 .welcome-option {
   display: flex;

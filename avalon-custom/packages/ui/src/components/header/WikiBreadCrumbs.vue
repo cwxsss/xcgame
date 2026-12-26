@@ -25,31 +25,3 @@ export default defineComponent({
   },
 });
 </script>
-
-<style scoped lang="scss">
-.wiki-breadcrumbs {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px;
-  margin: 0 0 10px;
-}
-.bread-crumb {
-  display: inline-flex;
-  align-items: center;
-  min-height: 40px;
-  font-size: 14px;
-  line-height: 1.5;
-  color: rgb(var(--v-theme-text-secondary));
-}
-.bread-crumb:hover {
-  color: rgb(var(--v-theme-primary));
-}
-.router-link-exact-active {
-  color: rgb(var(--v-theme-text-primary));
-}
-.divider {
-  margin: 0 10px;
-  opacity: 0.6;
-}
-</style>

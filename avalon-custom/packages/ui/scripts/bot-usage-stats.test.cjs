@@ -154,15 +154,11 @@ test('usage view sums recorded tokens, marks incomplete quota totals and renders
   assert.match(first, /class="[^"]*game-badge[^"]*status-paused/);
   assert.match(first, /aiArena.paused/);
   assert.match(first, /aiArena.dashboardModeregular/);
-  assert.match(first, /title="[^"]*Russian[^"]*"/);
-  assert.match(first, />RU<\/span>/);
-  assert.match(first, /src="\/flags\/ru.svg"/);
+  assert.doesNotMatch(first, /language-badge|flags\/|English|Russian/);
   assert.match(first, /title="[^"]*&lt;private&gt;[^"]*"/);
   assert.match(second, /class="[^"]*game-badge[^"]*status-finished/);
   assert.match(second, /aiArena.dashboardModeregular/);
-  assert.match(second, /title="[^"]*English[^"]*"/);
-  assert.match(second, />EN<\/span>/);
-  assert.match(second, /src="\/flags\/en.svg"/);
+  assert.doesNotMatch(second, /language-badge|flags\/|English|Russian/);
   const botIcon = (summary) => summary.match(/class="game-badge bot-badge"[\s\S]*?<path d="([^"]+)"/)[1];
   assert.equal(botIcon(first), botIcon(second), 'Legacy and current bots share one mode icon');
 });

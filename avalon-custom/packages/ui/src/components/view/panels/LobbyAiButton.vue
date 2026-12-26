@@ -111,36 +111,9 @@
             <p>{{ $t('aiArena.lobbyTextOnly') }}</p>
           </div>
         </div>
-        <div class="language-field">
-          <span :id="`lobby-ai-language-${roomID}`"
-            ><v-icon icon="translate" size="19" aria-hidden="true" />{{ $t('aiArena.selectLanguage') }}</span
-          >
-          <v-select
-            v-model="language"
-            :items="languageChoices"
-            :disabled="busy"
-            :aria-labelledby="`lobby-ai-language-${roomID}`"
-            variant="outlined"
-            density="compact"
-            hide-details
-            class="language-select"
-            data-lobby-ai-language
-          >
-            <template #selection="{ item }">
-              <span class="language-choice"
-                ><img :src="item.raw.flag" alt="" width="24" height="16" class="language-flag" /><span>{{
-                  item.title
-                }}</span></span
-              >
-            </template>
-            <template #item="{ props: itemProps, item }">
-              <v-list-item v-bind="itemProps" class="language-option">
-                <template #prepend
-                  ><img :src="item.raw.flag" alt="" width="24" height="16" class="language-flag"
-                /></template>
-              </v-list-item>
-            </template>
-          </v-select>
+        <div class="language-field" :aria-label="$t('aiArena.selectLanguage')">
+          <span><v-icon icon="translate" size="19" aria-hidden="true" />{{ $t('aiArena.selectLanguage') }}</span>
+          <strong>简体中文</strong>
         </div>
         <p class="match-note">{{ $t('aiArena.lobbyTimersRating') }}</p>
         <p v-if="!confirmedRoster" class="status-note" role="alert">{{ $t('aiArena.lobbyRosterChanged') }}</p>
@@ -177,24 +150,15 @@ import { useMediaQuery } from '@vueuse/core';
 import { socket } from '@/api/socket';
 import { aiHumanRoles } from '@avalon/types/room/ai-roles';
 import { lobbyAiSizes } from '@avalon/types/room/lobby-ai';
-import type { AiLanguage, AiPlayerCount } from '@avalon/types';
+import type { AiPlayerCount } from '@avalon/types';
 import type { PlayMode } from '@avalon/types/game/play-mode';
 import PlayerIcon from '@/components/view/information/PlayerIcon.vue';
 import AddonIcon from '@/components/view/information/AddonIcon.vue';
 
 const props = defineProps<{ roomID: string; humanPlayerIDs: string[] }>();
-const { locale, t } = useI18n();
+const { t } = useI18n();
 const trigger = ref<{ $el?: HTMLElement } | null>(null);
 const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
-const languageChoices = [
-  { value: 'en', title: 'English', flag: '/flags/en.svg' },
-  { value: 'ru', title: 'Русский', flag: '/flags/ru.svg' },
-  { value: 'zh-tw', title: '繁體中文（台灣）', flag: '/flags/zh-tw.svg' },
-  { value: 'es', title: 'Español', flag: '/flags/es.svg' },
-  { value: 'vi', title: 'Tiếng Việt', flag: '/flags/vi.svg' },
-  { value: 'pt', title: 'Português', flag: '/flags/pt.svg' },
-  { value: 'zh-cn', title: '简体中文', flag: '/flags/zh-cn.svg' },
-];
 const open = ref(false);
 const busy = ref(false);
 const available = ref(false);
@@ -206,15 +170,6 @@ const playModes: { value: PlayMode; label: string; hint: string }[] = [
   { value: 'classic', label: '经典玩法', hint: '标准规则' },
   { value: 'custom', label: '小褚自定义', hint: '双兰启用时第 3–5 轮抽命运牌' },
 ];
-const language = ref<AiLanguage>(
-  ['ru', 'es', 'vi', 'pt'].includes(locale.value)
-    ? (locale.value as AiLanguage)
-    : /^zh[-_]tw$/i.test(locale.value)
-      ? 'zh-tw'
-      : /^zh[-_]cn$/i.test(locale.value)
-        ? 'zh-cn'
-        : 'en',
-);
 const rosterKey = (ids: string[]) => JSON.stringify([...ids].sort());
 const sizes = computed(() => lobbyAiSizes(props.humanPlayerIDs.length, true));
 const canOpen = computed(() => available.value && sizes.value.length > 0);
@@ -287,7 +242,7 @@ async function launch() {
       return;
     const result = await socket.timeout(30000).emitWithAck('startLobbyAiRoom', roomID, {
       playerCount: playerCount.value,
-      language: language.value,
+      language: 'zh-cn',
       humanPlayerIDs,
       playMode: playMode.value,
     });

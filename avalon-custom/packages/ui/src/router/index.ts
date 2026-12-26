@@ -3,7 +3,7 @@ import { store } from '@/store';
 import { pageLanguage, preferredLanguage } from '@/helpers/i18n/policy';
 import { createRouter, createWebHistory, RouteRecordRaw, RouteLocationNormalized } from 'vue-router';
 import { routesSeo } from '@/router/seo';
-import type { TMultiLangRoute, TNormalizedLangRoute } from '@/router/seo';
+import type { TMultiLangRoute } from '@/router/seo';
 import { TLanguage, LanguageMap } from '@/helpers/i18n';
 import { getImagePath } from '@/helpers/images';
 import { i18n, loadLanguage, loadWikiLanguage, commitLanguage } from '@/plugins/i18n';
@@ -15,6 +15,9 @@ import { scrollBehavior } from './scroll';
 const routeComponentMap = {
   lobby: () => import(/* webpackChunkName: 'lobby' */ '@/pages/lobby/Lobby.vue'),
   wiki: () => import('@/pages/wiki/Index.vue'),
+  social_deduction_games_online: () => import('@/pages/guides/Guide.vue'),
+  games_like_secret_hitler: () => import('@/pages/guides/Guide.vue'),
+  avalon_vs_werewolf: () => import('@/pages/guides/Guide.vue'),
   notFound: () => import('@/pages/empty/NotFound.vue'),
   room: () => import('@/pages/room/Room.vue'),
   roles: () => import('@/pages/wiki/roles/Index.vue'),
@@ -33,6 +36,10 @@ const routeComponentMap = {
   about: () => import('@/pages/about/About.vue'),
   contact: () => import('@/pages/about/Contact.vue'),
   privacy: () => import('@/pages/about/Privacy.vue'),
+  support: () => import('@/pages/support/Support.vue'),
+  community: () => import('@/pages/community/Community.vue'),
+  community_solo: () => import('@/pages/community/Community.vue'),
+  community_group: () => import('@/pages/community/Community.vue'),
   oberon: () => import('@/pages/wiki/roles/Oberon.vue'),
   mordred: () => import('@/pages/wiki/roles/Mordred.vue'),
   troublemaker: () => import('@/pages/wiki/roles/Troublemaker.vue'),
@@ -62,25 +69,40 @@ const legacyRoutes = {
 };
 
 export const routes: Array<RouteRecordRaw> = [
+  // Room and other account-scoped pages never had a locale in their
+  // canonical URL. Keep the old zh-CN-prefixed links working as aliases.
+  ...[
+    '/zh-cn/room/:uuid/',
+    '/zh-cn/profile/',
+    '/zh-cn/password-recovery/',
+    '/zh-cn/leaderboard/',
+    '/zh-cn/achievements/global/',
+    '/zh-cn/stats/user/:uuid/',
+    '/zh-cn/achievements/user/:uuid/',
+    '/zh-cn/admin/bots/',
+  ].map((path): RouteRecordRaw => ({
+    path,
+    redirect: (to) => ({ path: basePath(to.path), query: to.query, hash: to.hash, replace: true }),
+  })),
   {
-    path: '/en/:pathMatch(.*)*',
-    redirect: (to) => ({ path: basePath(to.path), query: to.query, hash: to.hash }),
-  },
-  {
-    path: '/:catchAll(.*)',
+    path: '/:legacyLanguage(en|ru|zh-tw|es|pt|vi)/:pathMatch(.*)*',
     redirect: (to) => {
-      const language = Object.keys(LanguageMap).find((lang) => lang.toLowerCase() === to.path.split('/')[1]);
-      return localizedPath('/404/', language || 'en');
+      const target = isNeutralPath(to.path) ? basePath(to.path) : localizedPath(to.path, 'zh-CN');
+      return { path: target, query: to.query, hash: to.hash, replace: true };
     },
   },
 ];
 
 Object.entries(legacyRoutes).forEach(([path, target]) => {
+  routes.push({
+    path,
+    redirect: (to) => ({ path: localizedPath(target, 'zh-CN'), query: to.query, hash: to.hash, replace: true }),
+  });
   Object.keys(LanguageMap).forEach((language) => {
     routes.push({
       path: localizedPath(path, language),
       // Keep names used by role preview links for the original English aliases.
-      name: language === 'en' && path.startsWith('/wiki/roles/') ? path.split('/').filter(Boolean).pop() : undefined,
+      name: path.startsWith('/wiki/roles/') ? path.split('/').filter(Boolean).pop() : undefined,
       redirect: (to) => ({ path: localizedPath(target, language), query: to.query, hash: to.hash }),
     });
   });
@@ -91,44 +113,34 @@ Object.values(routesSeo).forEach((route) => {
     const multiLangRoute = <TMultiLangRoute>route;
 
     const neutral = isNeutralPath(route.path);
-    if (neutral) {
-      Object.keys(multiLangRoute.meta.multiLanguage)
-        .filter((lang) => lang !== 'en')
-        .forEach((lang) => {
-          routes.push({
-            path: localizedPath(route.path, lang),
-            redirect: (to) => ({ path: basePath(to.path), query: to.query, hash: to.hash, replace: true }),
-          });
-        });
+    if (!neutral) {
+      routes.push({
+        path: route.path,
+        redirect: (to) => ({ path: localizedPath(to.path, 'zh-CN'), query: to.query, hash: to.hash, replace: true }),
+      });
     }
-    routes.push(
-      ...(neutral ? ['en'] : Object.keys(multiLangRoute.meta.multiLanguage)).map((lang) => {
-        // Only the route and meta are changed below; localized SEO values remain read-only.
-        const clone = { ...multiLangRoute, meta: { ...multiLangRoute.meta } };
-        const langNormalized = lang === 'en' ? '' : lang.toLowerCase();
-
-        // @ts-ignore
-        delete clone.meta.multiLanguage;
-
-        // @ts-ignore
-        (<TNormalizedLangRoute>(<unknown>clone)).meta = {
-          ...clone.meta,
-          availableLocales: <TLanguage[]>Object.keys(multiLangRoute.meta.multiLanguage),
-          lang: <TLanguage>lang,
-          id: clone.name,
-          ...multiLangRoute.meta.multiLanguage[<TLanguage>lang || 'en'],
-        };
-
-        clone.name += langNormalized;
-
-        if (langNormalized) {
-          clone.path = localizedPath(clone.path, lang);
-        }
-
-        return <RouteRecordRaw>{ ...clone, component: routeComponentMap[<keyof typeof routeComponentMap>route.name] };
-      }),
-    );
+    const { multiLanguage, ...sharedMeta } = multiLangRoute.meta;
+    routes.push({
+      ...multiLangRoute,
+      path: neutral ? route.path : localizedPath(route.path, 'zh-CN'),
+      meta: {
+        ...sharedMeta,
+        ...multiLanguage['zh-CN'],
+        availableLocales: ['zh-CN'],
+        lang: 'zh-CN',
+        id: route.name,
+      },
+      component: routeComponentMap[route.name as keyof typeof routeComponentMap],
+    } as RouteRecordRaw);
   }
+});
+
+routes.push({
+  path: '/:catchAll(.*)',
+  redirect: (to) => {
+    const language = Object.keys(LanguageMap).find((lang) => lang.toLowerCase() === to.path.split('/')[1]);
+    return localizedPath('/404/', language || 'zh-CN');
+  },
 });
 
 const router = createRouter({
@@ -138,24 +150,10 @@ const router = createRouter({
 });
 
 const defaultKeywords: { [key in Lowercase<TLanguage>]: string[] } = {
-  en: ['The Resistance', 'Avalon', 'Online', 'Board Game'],
-  ru: ['Сопротивление', 'Авалон', 'Онлайн', 'Настольная Игра'],
-  'zh-tw': ['反抗勢力', '亞瓦隆', '在線', '桌遊'],
   'zh-cn': ['反抗组织', '阿瓦隆', '在线', '桌游'],
-  es: ['La Resistencia', 'Avalon', 'En línea', 'Juego de mesa'],
-  pt: ['The Resistance', 'Avalon', 'Online', 'Jogo de tabuleiro'],
-  vi: ['The Resistance', 'Avalon', 'Trực tuyến', 'Trò chơi suy luận xã hội'],
 };
 
 router.beforeEach((to, from, next) => {
-  if (to.path === '/' && !('__AVALON_PRERENDER__' in window)) {
-    const language = preferredLanguage(store.state.settings, ['zh-CN']);
-    if (language !== 'en') {
-      next({ path: localizedPath('/', language), query: to.query, hash: to.hash, replace: true });
-      return;
-    }
-  }
-
   if (!to.path.endsWith('/')) {
     next({ path: `${to.path}/`, query: to.query, hash: to.hash, replace: true });
     return;
@@ -164,8 +162,7 @@ router.beforeEach((to, from, next) => {
   next();
 });
 
-// Do not change URL/content until both the selected dictionary and fallback
-// are available. This also makes direct room links wait for the recipient locale.
+// Load the Chinese dictionary before navigating, including direct room links.
 router.beforeResolve(async (to) => {
   const language = pageLanguage(to.path, isNeutralPath(to.path), preferredLanguage(store.state.settings, ['zh-CN']));
   if (basePath(to.path).startsWith('/guides/')) {
@@ -260,7 +257,7 @@ function updateMetadata(to: RouteLocationNormalized) {
   document
     .querySelector('head meta[name="keywords"]')!
     // @ts-ignore
-    .setAttribute('content', [...keywords, ...defaultKeywords[(meta.lang || 'en').toLowerCase()]].join(', '));
+    .setAttribute('content', [...keywords, ...defaultKeywords[(meta.lang || 'zh-CN').toLowerCase()]].join(', '));
 
   document.querySelector('link[rel="canonical"]')!.setAttribute('href', url + to.path);
   document.querySelector('head meta[property="og:url"]')!.setAttribute('content', url + to.path);

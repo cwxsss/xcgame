@@ -1,25 +1,18 @@
 <template>
   <main class="info-page-content trust-page">
-    <h1 class="title">Privacy and data handling</h1>
+    <h1 class="title">隐私与数据处理</h1>
     <p>
-      Avalon Online uses account information to let players sign in, join rooms, and keep their game history and
-      profile. Registration asks for a login, email address, and password. The server stores a password hash rather than
-      the password itself. An email address is also used for account recovery. Room and game records can include player
-      actions, chat messages, ratings, and achievements. Some profile and game information is visible to other players.
+      阿瓦隆在线游戏使用账号信息帮助玩家登录、加入房间和保存对局记录与个人资料。注册时需要登录名、电子邮箱和密码，服务器保存密码的哈希值。
+      邮箱也用于找回账号。房间和对局记录可能包括玩家操作、聊天消息、评分和成就。其他玩家可以看到部分个人资料和对局信息。
     </p>
     <p>
-      The browser stores settings needed for the interface and game session. The site also includes Google Analytics and
-      Yandex Metrica, and sends limited category based usage events. If voice chat is enabled, the browser requests
-      microphone access for that session; you can leave or mute it in the room. Support features process the information
-      needed to show donations and optional public supporter names. Do not share sensitive personal information in
-      public profiles, rooms, or chats.
+      浏览器会保存界面和游戏会话所需的设置。网站还集成了 Google Analytics 和 Yandex Metrica，按类别发送有限的使用记录。
+      开启语音聊天时，浏览器会请求麦克风权限，你可以在房间内静音或退出语音。赞助功能处理展示捐款和自愿公开的赞助者名称所需的信息。
+      请勿在公开资料、房间或聊天中分享敏感个人信息。
     </p>
     <p>
-      For questions about your data, including correction or deletion requests, use the
-      <router-link to="/contact/">contact page</router-link>. The project has not published a verified legal operator
-      name, postal address, or comprehensive retention schedule on this site. Those details require operator review
-      before this overview can serve as a complete legal privacy notice. This page describes observable site behavior
-      and will be updated when the operator confirms the outstanding details.
+      如需更正、删除个人数据或咨询其他数据问题，请前往<router-link to="/zh-cn/contact/">联系页面</router-link>。
+      本站尚未公布经核实的运营者法定名称、邮寄地址和完整的数据保留期限。本页概述可观察到的网站行为，待运营者确认后将更新，目前尚不能作为完整的法律隐私声明。
     </p>
   </main>
 </template>

@@ -10,6 +10,9 @@
         <i class="material-icons icon-vote" :class="calculateIconTypes(index)"></i>
       </template>
     </div>
+    <p v-if="secondsLeft !== undefined" class="vote-timeout" role="status">
+      {{ $t('votes.expiresIn', { seconds: secondsLeft }) }}
+    </p>
     <div class="vote-buttons" v-if="canUserVote">
       <v-btn size="large" class="mr-10" color="info" @click="voteClick(true)"> {{ $t('votes.yes') }} </v-btn>
       <v-btn size="large" color="info" @click="voteClick(false)"> {{ $t('votes.no') }} </v-btn>
@@ -32,6 +35,15 @@ export default defineComponent({
       type: Object as PropType<VoteInRoom>,
       required: true,
     },
+  },
+  data() {
+    return { now: Date.now(), timer: undefined as ReturnType<typeof setInterval> | undefined };
+  },
+  mounted() {
+    this.timer = setInterval(() => { this.now = Date.now(); }, 1000);
+  },
+  beforeUnmount() {
+    if (this.timer) clearInterval(this.timer);
   },
   methods: {
     voteClick(result: boolean) {
@@ -60,6 +72,10 @@ export default defineComponent({
     },
   },
   computed: {
+    secondsLeft(): number | undefined {
+      if (!this.vote.expiresAt) return undefined;
+      return Math.max(0, Math.ceil((this.vote.expiresAt - this.now) / 1000));
+    },
     canUserVote() {
       const userVote = this.vote.votes.find((el) => el.id === this.$store.state.profile?.id);
 
@@ -98,5 +114,11 @@ export default defineComponent({
 
 .vote-text {
   text-align: center;
+}
+
+.vote-timeout {
+  margin: -12px 0 12px;
+  font-size: 14px;
+  opacity: .8;
 }
 </style>

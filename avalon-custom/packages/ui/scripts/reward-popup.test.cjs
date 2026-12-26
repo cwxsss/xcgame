@@ -80,7 +80,7 @@ test('the compact reward popup renders localized counts and a collection link fo
 });
 
 test('sticker-only rewards omit empty achievement and avatar counts', async () => {
-  const html = await render('ru', { stickerIDs: ['servant-wave'] });
-  assert.match(html, /Стикеры: 1/);
-  assert.doesNotMatch(html, /Достижения:|Аватары:/);
+  const html = await render('zh-CN', { stickerIDs: ['servant-wave'] });
+  assert.match(html, /贴纸：1/);
+  assert.doesNotMatch(html, /成就：|头像：/);
 });

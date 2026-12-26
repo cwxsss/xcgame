@@ -200,7 +200,7 @@ import type { GuideId } from './content';
 
 const props = defineProps<{ guide: GuideId }>();
 const route = useRoute();
-const language = computed(() => (route.meta.lang || 'en') as TLanguage);
+const language = computed(() => (route.meta.lang || 'zh-CN') as TLanguage);
 const collection = computed(() => getGuideLocale(language.value));
 const copy = computed(() => collection.value.copy);
 const page = computed(() => collection.value.guides[props.guide]);

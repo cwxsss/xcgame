@@ -40,12 +40,12 @@ test('webpack regenerates locale JSON when translation sources change during wat
     const path = require('node:path');
     const root = path.resolve(__dirname, '..');
     const content = fs.readFileSync(path.join(root, 'src/i18n/langs/history.ts'), 'utf8');
-    const output = path.join(root, 'src/i18n/generated/ru.json');
+    const output = path.join(root, 'src/i18n/generated/zh-CN.json');
     fs.mkdirSync(path.dirname(output), { recursive: true });
     if (!fs.existsSync(output) || fs.readFileSync(output, 'utf8') !== content) fs.writeFileSync(output, content);
   `,
   );
-  fs.writeFileSync(path.join(root, 'entry.js'), 'module.exports = require("./src/i18n/generated/ru.json");');
+  fs.writeFileSync(path.join(root, 'entry.js'), 'module.exports = require("./src/i18n/generated/zh-CN.json");');
   const compiler = webpack({
     context: root,
     mode: 'development',
@@ -78,7 +78,7 @@ test('webpack regenerates locale JSON when translation sources change during wat
   }
 });
 
-test('wiki articles are deferred without losing any translations in all seven languages', () => {
+test('wiki articles are deferred without losing any translations in Simplified Chinese', () => {
   execFileSync(process.execPath, [path.join(__dirname, 'generate-locales.cjs')]);
   const ui = path.resolve(__dirname, '..');
   require('ts-node').register({
@@ -88,13 +88,7 @@ test('wiki articles are deferred without losing any translations in all seven la
   });
   require('tsconfig-paths').register({ baseUrl: ui, paths: { '@/*': ['src/*'] } });
   for (const [language, moduleName] of Object.entries({
-    en: 'en',
-    ru: 'ru',
-    es: 'es',
-    pt: 'pt',
-    vi: 'vi',
     'zh-CN': 'zh_CN',
-    'zh-TW': 'zh_TW',
   })) {
     const common = JSON.parse(fs.readFileSync(path.join(ui, `src/i18n/generated/${language}.json`), 'utf8'));
     assert.equal(common.rules, undefined, `${language}: full rules must not be shared`);

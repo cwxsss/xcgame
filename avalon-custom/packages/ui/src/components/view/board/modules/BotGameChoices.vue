@@ -122,15 +122,7 @@
           <div class="bot-setting-fields">
             <label v-if="!beginner" class="bot-language">
               <span>{{ $t('aiArena.selectLanguage') }}</span>
-              <select v-model="selectedLanguage" :disabled="busy">
-                <option value="en">English</option>
-                <option value="ru">Русский</option>
-                <option value="zh-tw">繁體中文（台灣）</option>
-                <option value="es">Español</option>
-                <option value="vi">Tiếng Việt</option>
-                <option value="pt">Português</option>
-                <option value="zh-cn">简体中文</option>
-              </select>
+              <strong>简体中文</strong>
             </label>
             <label v-if="!beginner" class="bot-language">
               <span>本局玩法</span>
@@ -207,7 +199,7 @@ import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { localizedPath } from '@/router/paths';
 import { socket } from '@/api/socket';
-import type { AiBotDifficulty, AiLanguage, AiPlayerCount } from '@avalon/types';
+import type { AiBotDifficulty, AiPlayerCount } from '@avalon/types';
 import type { PlayMode } from '@avalon/types/game/play-mode';
 import { aiPlayerCounts } from '@avalon/types/room/ai-player-counts';
 import RoleRosterPreview from '@/components/view/information/RoleRosterPreview.vue';
@@ -222,7 +214,8 @@ const props = defineProps<{
   humanCount?: number;
   humanSeats?: number;
   difficulty?: AiBotDifficulty;
-  language?: AiLanguage;
+  // Kept for room-state compatibility; new requests are always zh-cn.
+  language?: string;
   playerCount?: AiPlayerCount;
   playMode?: PlayMode;
 }>();
@@ -247,38 +240,11 @@ const rosterText = computed(() =>
   }),
 );
 
-const selectedLanguage = ref<AiLanguage>(
-  props.language ??
-    (locale.value === 'pt'
-      ? 'pt'
-      : locale.value === 'es'
-        ? 'es'
-        : locale.value === 'vi'
-          ? 'vi'
-          : locale.value === 'ru'
-            ? 'ru'
-            : /^zh[-_]tw$/i.test(locale.value)
-              ? 'zh-tw'
-              : /^zh[-_]cn$/i.test(locale.value)
-                ? 'zh-cn'
-                : 'en'),
-);
 const settingsOpen = ref(false);
 const timeHelpOpen = ref(false);
 const settingsTrigger = ref<HTMLButtonElement>();
 const timeHelpTrigger = ref<HTMLButtonElement>();
-const languageName = computed(
-  () =>
-    ({
-      en: 'English',
-      ru: 'Русский',
-      'zh-tw': '繁體中文（台灣）',
-      es: 'Español',
-      vi: 'Tiếng Việt',
-      pt: 'Português',
-      'zh-cn': '简体中文',
-    })[selectedLanguage.value],
-);
+const languageName = computed(() => '简体中文');
 const pendingDifficulty = ref<AiBotDifficulty>();
 const busy = ref(false);
 const error = ref('');
@@ -319,7 +285,7 @@ async function play() {
   try {
     const result = await socket.timeout(30000).emitWithAck('startHumanAiRoom', props.roomID, {
       difficulty,
-      language: selectedLanguage.value,
+      language: 'zh-cn',
       playMode: selectedPlayMode.value,
       ...(!props.beginner && selectedPlayerCount.value !== 5 ? { playerCount: selectedPlayerCount.value } : {}),
     });

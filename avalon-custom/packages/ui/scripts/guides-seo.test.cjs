@@ -12,14 +12,14 @@ const guidePaths = {
   avalon_vs_werewolf: '/guides/avalon-vs-werewolf/',
 };
 
-test('translated guides expose all seven public locales with real breadcrumb targets', () => {
+test('translated guides expose only Simplified Chinese with real breadcrumb targets', () => {
   for (const [name, pathname] of Object.entries(guidePaths)) {
     const route = routesSeo[name];
     assert.ok(route, `${name}: public guide must be registered`);
     assert.equal(route.path, pathname);
     assert.equal(route.meta.prerender, true);
     assert.equal(Boolean(route.meta.skipSiteMap), false);
-    assert.deepEqual(Object.keys(route.meta.multiLanguage).sort(), ['en', 'es', 'pt', 'ru', 'vi', 'zh-CN', 'zh-TW']);
+    assert.deepEqual(Object.keys(route.meta.multiLanguage).sort(), ['zh-CN']);
     assert.equal(paths.isNeutralPath(pathname), false);
     for (const [language, meta] of Object.entries(route.meta.multiLanguage)) {
       const prefix = language === 'en' ? '' : '/' + language.toLowerCase();
@@ -34,40 +34,24 @@ test('translated guides expose all seven public locales with real breadcrumb tar
         },
       );
     }
-    assert.equal(route.meta.breadcrumbs[0].to, '/');
-    assert.equal(route.meta.breadcrumbs.at(-1).to, pathname);
+    assert.equal(route.meta.breadcrumbs[0].to, '/zh-cn/');
+    assert.equal(route.meta.breadcrumbs.at(-1).to, '/zh-cn' + pathname);
     if (name !== 'social_deduction_games_online') {
-      assert.equal(route.meta.breadcrumbs[1].to, '/guides/social-deduction-games-online/');
+      assert.equal(route.meta.breadcrumbs[1].to, '/zh-cn/guides/social-deduction-games-online/');
     }
     for (const crumb of route.meta.breadcrumbs) {
-      assert.ok(Object.values(routesSeo).some((target) => target.path === crumb.to));
+      assert.ok(Object.values(routesSeo).some((target) => target.path === paths.basePath(crumb.to)));
       assert.ok(crumb.title.trim());
     }
   }
 });
 
-test('explicit language switching uses the locale home when this page has no translation and drops its fragment', () => {
-  assert.equal(typeof paths.languageSwitchTarget, 'function', 'locale switching needs an availability-aware target');
-  assert.deepEqual(paths.languageSwitchTarget('/guides/avalon-vs-werewolf/', 'ru', ['en'], '#comparison'), {
-    path: '/ru/',
-    hash: '',
-  });
-  assert.deepEqual(paths.languageSwitchTarget('/guides/avalon-vs-werewolf/', 'zh-TW', ['en'], '#comparison'), {
-    path: '/zh-tw/',
-    hash: '',
-  });
-  assert.deepEqual(paths.languageSwitchTarget('/guides/avalon-vs-werewolf/', 'en', ['en'], '#comparison'), {
-    path: '/guides/avalon-vs-werewolf/',
-    hash: '#comparison',
-  });
-  assert.deepEqual(paths.languageSwitchTarget('/ru/wiki/rules/', 'zh-TW', ['en', 'ru', 'zh-TW'], '#winning'), {
-    path: '/zh-tw/wiki/rules/',
-    hash: '#winning',
-  });
-  assert.deepEqual(paths.languageSwitchTarget('/wiki/rules/', 'ru', undefined, '#winning'), {
-    path: '/ru/wiki/rules/',
-    hash: '#winning',
-  });
+test('old language links retain the guide section in Chinese', () => {
+  for (const lang of ['en', 'ru', 'pt', 'es', 'vi', 'zh-TW', 'zh-CN']) {
+    assert.deepEqual(paths.languageSwitchTarget('/' + lang + '/guides/avalon-vs-werewolf/', lang, ['zh-CN'], '#comparison'), {
+      path: '/zh-cn/guides/avalon-vs-werewolf/', hash: '#comparison',
+    });
+  }
 });
 
 test('direct guide visits hydrate their prerendered article instead of replacing it', () => {

@@ -1,7 +1,7 @@
 <template>
   <div
     class="player-container"
-    :class="[playerClasses, { 'ai-thinking': thinking, 'player-assassin-effect': showAssassinEffect }]"
+    :class="[playerClasses, { 'ai-thinking': thinking, 'player-assassin-effect': showPremiumAssassin }]"
     @click="privateDecision ? (showUserCardDialog = true) : $emit('playerClick', player.id)"
     ref="playerRef"
   >
@@ -57,6 +57,7 @@
         <div
           v-bind="tooltip"
           class="player-content"
+          :data-side="sideBadge?.side"
           :tabindex="privateDecision ? 0 : undefined"
           :role="privateDecision ? 'button' : undefined"
           :aria-label="privateDecision ? `${player.name} · ${$t('aiArena.lastDecision')}` : undefined"
@@ -68,7 +69,7 @@
             class="player-pulse-aura"
             aria-hidden="true"
           ></span>
-          <span v-if="showAssassinEffect" class="player-assassin-fire" aria-hidden="true">
+          <span v-if="showPremiumAssassin" class="player-assassin-fire" aria-hidden="true">
             <span class="player-assassin-spark"></span>
             <span class="player-assassin-spark"></span>
             <span class="player-assassin-spark"></span>
@@ -82,7 +83,26 @@
           />
           <span v-if="'role' in player && player.role === 'unknown' && gameState.features?.inPerson"
             class="role-container physical-seat">{{ player.index }}</span>
+          <span v-else-if="sideBadge?.generic" class="role-container known-side" :aria-label="sideBadge.text">
+            <svg viewBox="0 0 48 48" aria-hidden="true">
+              <g v-if="sideBadge.ally">
+                <circle cx="16" cy="15" r="8" />
+                <circle cx="34" cy="17" r="6" />
+                <path d="M2 40v-4c0-14 28-14 28 0v4zm30-14q14-1 14 10v4H34v-4q0-6-6-9z" />
+              </g>
+              <path v-else-if="sideBadge.side === 'good'" d="M24 3 6 10v11q0 15 18 24 18-9 18-24V10z" />
+              <path v-else d="M24 3 6 17l18 28 18-28zm0 7 10 8-10 17-10-17z" fill-rule="evenodd" />
+            </svg>
+          </span>
           <PlayerIcon v-else-if="'role' in player" class="role-container" :icon="player.role" />
+          <span v-if="sideBadge" class="side-badge" :class="{ 'is-ally': sideBadge.ally }"
+            :title="sideBadge.text" :aria-label="sideBadge.text">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path v-if="sideBadge.side === 'good'" d="M12 2 3 6v5q0 7 9 11 9-4 9-11V6z" />
+              <path v-else d="M20 2 9 13l-3-3-2 2 3 3-5 5 2 2 5-5 3 3 2-2-3-3L22 4V2z" />
+            </svg>
+            <span>{{ sideBadge.text }}</span>
+          </span>
           <span
             v-if="loyaltyBadge && !badgeHidden"
             class="player-loyalty-badge"
@@ -259,6 +279,8 @@ import { getPlayerCards, isAdjacentPlayer, hasActiveCard } from '@/helpers/plot-
 import type { IFrontendPlayer } from '@/components/view/board/interface';
 import { gameStateKey } from '@/helpers/game-state-manager';
 import PlayerIcon from '@/components/view/information/PlayerIcon.vue';
+import { rolesShortInfo } from '@/components/view/information/const';
+import { useI18n } from 'vue-i18n';
 import { getImagePathByID, getThumbnailPathByID } from '@/helpers/images';
 import Avatar from '@/components/user/Avatar.vue';
 import PlotCard from '@/components/view/information/PlotCard.vue';
@@ -306,6 +328,7 @@ export default defineComponent({
     },
   },
   setup(props) {
+    const { t } = useI18n();
     const gameState = inject(gameStateKey)!;
     const store = useStore();
     const theme = useTheme();
@@ -541,6 +564,24 @@ export default defineComponent({
       return clone;
     });
 
+    // Use the already masked seat, never the roster or other players' private data.
+    const sideBadge = computed(() => {
+      const seat = player.value;
+      if (!('role' in seat) || !gameState.value || visibleHistory.value) return;
+      const role = seat.role;
+      if (role === 'excalibur' || role === 'revealer_hidden' || role === 'revealer_progress') return;
+      const side = rolesShortInfo[role]?.loyalty;
+      if (!side || side === 'unknown') return;
+      const me = gameState.value.players.find(p => p.id === store.state.profile?.id);
+      const own = me?.id === seat.id;
+      const ally = !own && !!me && rolesShortInfo[me.role]?.loyalty === side;
+      const generic = role === 'evil' || role === 'good';
+      const label = generic ? t('game.' + role) : t('roles.' + role);
+      const relation = own ? t('room.selfSeat') : ally ? t('room.allySeat') : '';
+      const text = relation && generic ? relation : [relation, label].filter(Boolean).join(' · ');
+      return { side, ally, text, generic };
+    });
+
     const playerClasses = computed(() => {
       let classes: Dictionary<string | boolean> = {};
 
@@ -577,9 +618,13 @@ export default defineComponent({
       return classes;
     });
 
-    const showAssassinEffect = computed(
+    // The fire is a cosmetic premium effect owned by the displayed player. Keep
+    // the gate on the fetched public profile so the viewer's own subscription
+    // cannot accidentally decorate another player's seat.
+    const showPremiumAssassin = computed(
       () =>
         userState.value.status === 'ready' &&
+        Boolean(userState.value.profile.premium) &&
         Boolean(playerClasses.value['player-feature-isAssassin']),
     );
 
@@ -617,8 +662,9 @@ export default defineComponent({
       displayUserAvatar,
       player,
       playerClasses,
+      sideBadge,
       gameState,
-      showAssassinEffect,
+      showPremiumAssassin,
       chatMessage,
       roomChat,
       messageElement,
@@ -727,6 +773,68 @@ export default defineComponent({
   align-items: center;
 }
 
+.player-content[data-side='good'] {
+  --side-color: #65ceff;
+  --side-fill: #0c4f82;
+}
+.player-content[data-side='evil'] {
+  --side-color: #ff7e82;
+  --side-fill: #922338;
+}
+.player-content[data-side] .player-frame {
+  border: 5px solid var(--side-color);
+  box-shadow: 0 0 0 2px var(--side-fill), 0 4px 12px #0d172255;
+}
+.player-content[data-side] .player-name {
+  border-color: var(--side-color);
+}
+.known-side {
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 50% 35%, var(--side-fill), #101b2d 110%);
+}
+.known-side svg {
+  width: 60%;
+  fill: #fff3ce;
+}
+.player-content[data-side] .player-selection-check {
+  top: 64px;
+}
+.side-badge {
+  position: absolute;
+  z-index: 3;
+  top: 94px;
+  max-width: 124px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 12px;
+  border: 1.5px solid var(--side-color);
+  background: var(--side-fill);
+  color: white;
+  font-size: 14px;
+  font-weight: 750;
+  line-height: 18px;
+  white-space: nowrap;
+  box-shadow: 0 2px 5px #07162770;
+  pointer-events: none;
+}
+.side-badge.is-ally {
+  border-color: #fff0ac;
+  color: #fff5cd;
+  padding-inline: 5px;
+  font-size: 13px;
+}
+.side-badge svg {
+  flex: 0 0 14px;
+  height: 14px;
+  fill: currentColor;
+}
+.side-badge span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .player-loyalty-badge {
   position: absolute;
   top: 41.5px;

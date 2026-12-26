@@ -1,4 +1,3 @@
-import { languageSuggestions } from '../../suggestions';
 /**
  * UI-related translations for Chinese (Simplified) language
  * This file contains translations for common UI elements
@@ -35,7 +34,6 @@ export default {
     running: '计时中',
     addMinutes: '+{count} 分钟',
   },
-  languageSuggestion: languageSuggestions['zh-CN'],
   achievementsPopup: {
     unlocked: '成就解锁',
     progress: '成就进度',
@@ -159,6 +157,7 @@ export default {
     playerList: '玩家列表',
     gameActions: '对局管理',
     votePending: '投票正在进行，请等待结果。',
+    cancelVote: '取消当前投票',
     finishedHint: '对局已结束，请在游戏桌面开始新对局。',
     needPlayers: '需要 5 至 10 位玩家才能开始。',
     lockBeforeStart: '人数到齐后，请先锁定游戏。',

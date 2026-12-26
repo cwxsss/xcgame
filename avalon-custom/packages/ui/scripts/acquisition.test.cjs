@@ -129,7 +129,7 @@ test('guide-origin signup stays in the selected play destination, then consumes 
     const next = auth(helper, 'lobby');
     await next.state.registerUser();
     assert.deepEqual(next.actions, [
-      ['navigate', '/ru/'],
+      ['navigate', '/zh-cn/'],
       ['emit', 'registered'],
     ]);
   }
@@ -159,7 +159,7 @@ test('an AI guide CTA retains lobby signup and emits the safe AI category, then 
   const later = auth(helper, 'lobby');
   await later.state.registerUser();
   assert.deepEqual(later.actions, [
-    ['navigate', '/ru/'],
+    ['navigate', '/zh-cn/'],
     ['emit', 'registered'],
   ]);
 });
@@ -177,13 +177,13 @@ test('an AI guide CTA cannot override registration in community and its mismatch
   const mismatch = auth(helper, 'community_solo');
   await mismatch.state.registerUser();
   assert.deepEqual(mismatch.actions, [
-    ['navigate', '/ru/'],
+    ['navigate', '/zh-cn/'],
     ['emit', 'registered'],
   ]);
   const later = auth(helper, 'lobby');
   await later.state.registerUser();
   assert.deepEqual(later.actions, [
-    ['navigate', '/ru/'],
+    ['navigate', '/zh-cn/'],
     ['emit', 'registered'],
   ]);
 });
@@ -194,20 +194,20 @@ test('visits alone and mismatched destinations retain normal lobby/welcome regis
   const visitOnly = auth(helper, 'lobby');
   await visitOnly.state.registerUser();
   assert.deepEqual(visitOnly.actions, [
-    ['navigate', '/ru/'],
+    ['navigate', '/zh-cn/'],
     ['emit', 'registered'],
   ]);
   helper.trackGuideCta(first, 'community');
   const mismatch = auth(helper, 'lobby');
   await mismatch.state.registerUser();
   assert.deepEqual(mismatch.actions, [
-    ['navigate', '/ru/'],
+    ['navigate', '/zh-cn/'],
     ['emit', 'registered'],
   ]);
   const later = auth(helper, 'community_solo');
   await later.state.registerUser();
   assert.deepEqual(later.actions, [
-    ['navigate', '/ru/'],
+    ['navigate', '/zh-cn/'],
     ['emit', 'registered'],
   ]);
 });
@@ -230,7 +230,7 @@ test('failed signup keeps play intent for retry, while successful login consumes
   const later = auth(helper, 'lobby');
   await later.state.registerUser();
   assert.deepEqual(later.actions, [
-    ['navigate', '/ru/'],
+    ['navigate', '/zh-cn/'],
     ['emit', 'registered'],
   ]);
   assert.equal(events.filter((event) => event[1] === 'sign_up').length, 2);
@@ -344,8 +344,8 @@ async function activeRoom(helper) {
     off: (name) => {
       delete handlers[name];
     },
-    emitWithAck: async () => room(),
-    timeout: () => ({ emitWithAck: async () => 1 }),
+    timeout() { return this; },
+    emitWithAck: async (event) => event === 'joinRoom' ? room() : 1,
   };
   const imports = {
     vue: runtime,

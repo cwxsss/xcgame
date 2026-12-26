@@ -1,9 +1,8 @@
 import 'vuetify/styles';
 import { createVuetify } from 'vuetify';
-import { watch } from 'vue';
+import { zhHans } from 'vuetify/locale';
 import { aliases, md } from 'vuetify/iconsets/md';
 import { fa } from './icons';
-import { i18n } from '@/plugins/i18n';
 import { hydratePage, ssrPage } from '@/helpers/prerender';
 import { userSettingsInStorage } from '@/store/init';
 
@@ -90,8 +89,37 @@ const darkTheme = {
 export const vuetify = createVuetify({
   ssr: ssrPage,
   locale: {
-    locale: 'en',
-    fallback: 'en',
+    locale: 'zh-CN',
+    fallback: 'zh-CN',
+    messages: {
+      'zh-CN': {
+        ...zhHans,
+        open: '打开',
+        dismiss: '关闭',
+        confirmEdit: { ok: '确认', cancel: '取消' },
+        dateRangeInput: { divider: '至' },
+        datePicker: {
+          ...zhHans.datePicker,
+          range: { title: '选择日期范围', header: '输入日期范围' },
+          title: '选择日期',
+          header: '输入日期',
+          input: { placeholder: '输入日期' },
+        },
+        carousel: { ...zhHans.carousel, ariaLabel: { delimiter: '第 {0} 张，共 {1} 张' } },
+        calendar: { ...zhHans.calendar, today: '今天' },
+        input: { ...zhHans.input, clear: '清除{0}', otp: '请输入验证码的第 {0} 位' },
+        fileUpload: { title: '将文件拖放到此处', divider: '或', browse: '浏览文件' },
+        timePicker: { am: '上午', pm: '下午', title: '选择时间' },
+        pagination: {
+          ...zhHans.pagination,
+          ariaLabel: { ...zhHans.pagination.ariaLabel, first: '首页', last: '末页' },
+        },
+        stepper: { next: '下一步', prev: '上一步' },
+        rating: { ...zhHans.rating, ariaLabel: { item: '评分 {0}，满分 {1}' } },
+        loading: '正在加载…',
+        infiniteScroll: { loadMore: '加载更多', empty: '没有更多内容' },
+      },
+    },
   },
   theme: {
     defaultTheme: selectTheme(),
@@ -114,21 +142,4 @@ export const vuetify = createVuetify({
       fa,
     },
   },
-});
-
-let vietnamese: Promise<typeof import('./vi')> | undefined;
-export async function syncVuetifyLanguage() {
-  const language = i18n.global.locale.value;
-  if (language === 'vi') {
-    const messages = await (vietnamese ??= import(/* webpackChunkName: "vuetify-vi" */ './vi').catch((error) => {
-      vietnamese = undefined;
-      throw error;
-    }));
-    vuetify.locale.messages.value.vi = messages.default;
-  }
-  // A slower language download cannot replace a newer selection.
-  if (i18n.global.locale.value === language) vuetify.locale.current.value = language === 'vi' ? 'vi' : 'en';
-}
-watch(i18n.global.locale, () => {
-  void syncVuetifyLanguage().catch(() => console.error('Framework language could not be loaded'));
 });

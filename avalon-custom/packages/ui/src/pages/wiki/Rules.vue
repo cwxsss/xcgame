@@ -488,7 +488,7 @@ export default defineComponent({
       this.roleOptionsLoading = true;
       try {
         const { default: Options } = await import(
-          /* webpackChunkName: 'options-dialog' */ '@/components/view/options/Options.vue'
+          /* webpackChunkName: 'options-dialog', webpackMode: 'eager' */ '@/components/view/options/Options.vue'
         );
         if (!this.$refs.roleOptionsLauncher) return;
         this.roleOptionsComponent = markRaw(Options);

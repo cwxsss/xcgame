@@ -1,5 +1,5 @@
 <template>
-  <section class="game-guides" aria-labelledby="game-guides-title">
+  <section v-if="showGuides" class="game-guides" aria-labelledby="game-guides-title">
     <h2 id="game-guides-title">{{ $t('wiki.gameGuides') }}</h2>
     <p>{{ $t('wiki.compareGames') }}</p>
     <nav :aria-label="$t('wiki.gameGuides')">
@@ -21,6 +21,8 @@
 
 <script setup lang="ts">
 import LocaleLink from '@/components/feedback/LocaleLink.vue';
+
+const showGuides = process.env.VUE_APP_HALL_BASE !== '/avalon/';
 </script>
 
 <style scoped lang="scss">

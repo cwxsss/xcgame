@@ -3,15 +3,7 @@
     <div v-if="!activeRoomID" class="ai-room-selects">
       <label>
         <span>{{ $t('aiArena.selectLanguage') }}</span>
-        <select v-model="selectedLanguage" :disabled="busy">
-          <option value="en">English</option>
-          <option value="ru">Русский</option>
-          <option value="zh-tw">繁體中文（台灣）</option>
-          <option value="es">Español</option>
-          <option value="vi">Tiếng Việt</option>
-          <option value="pt">Português</option>
-          <option value="zh-cn">简体中文</option>
-        </select>
+        <strong>简体中文</strong>
       </label>
       <label>
         <span>{{ $t('aiArena.selectPlayerCount') }}</span>
@@ -40,14 +32,13 @@ import { useRouter } from 'vue-router';
 import { useAiAccess } from '@/helpers/composables/useAiAccess';
 import { useI18n } from 'vue-i18n';
 import { socket } from '@/api/socket';
-import type { AiLanguage, AiPlayerCount } from '@avalon/types';
+import type { AiPlayerCount } from '@avalon/types';
 import type { PlayMode } from '@avalon/types/game/play-mode';
 import { aiPlayerCounts } from '@avalon/types/room/ai-player-counts';
 const { t } = useI18n();
 const router = useRouter();
 const { canManage, models, defaultModel, activeRoomID } = useAiAccess();
 const selectedModel = ref('');
-const selectedLanguage = ref<AiLanguage>('en');
 const selectedPlayerCount = ref<AiPlayerCount>(7);
 const playMode = ref<PlayMode>('classic');
 watch([models, defaultModel], () => {
@@ -69,7 +60,7 @@ async function openRoom() {
     }
     const result = await socket.timeout(10000).emitWithAck('createAiRoom', {
       model: selectedModel.value,
-      language: selectedLanguage.value,
+      language: 'zh-cn',
       playerCount: selectedPlayerCount.value,
       playMode: playMode.value,
     });

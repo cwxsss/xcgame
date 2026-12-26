@@ -6,6 +6,7 @@ const ts = require('typescript');
 const vue = require('vue');
 const { parse, compileScript } = require('@vue/compiler-sfc');
 const { renderToString } = require('@vue/server-renderer');
+require('ts-node').register({ transpileOnly: true, compilerOptions: { module: 'CommonJS' } });
 
 async function fixture(reply = async () => ({ roomID: 'next' })) {
   const filename = path.resolve(__dirname, '../src/components/view/board/modules/BotRematchButton.vue');
@@ -41,16 +42,7 @@ async function fixture(reply = async () => ({ roomID: 'next' })) {
       if (id === 'vue') return { ...vue, onBeforeUnmount: (fn) => cleanup.push(fn) };
       if (id === 'vue-i18n') return { useI18n: () => ({ t: (key) => key }) };
       if (id === 'vue-router') return { useRouter: () => ({}) };
-      if (id === '@avalon/types/room/lobby-ai') {
-        const exports = {};
-        new Function(
-          'exports',
-          ts.transpileModule(fs.readFileSync(path.resolve(__dirname, '../../types/room/lobby-ai.ts'), 'utf8'), {
-            compilerOptions: { module: ts.ModuleKind.CommonJS },
-          }).outputText,
-        )(exports);
-        return exports;
-      }
+      if (id === '@avalon/types/room/lobby-ai') return require('../../types/room/lobby-ai.ts');
       if (id === '@/store') return { useStore: () => store };
       if (id === '@/helpers/composables/useAiAccess') return { useAiAccess: () => access };
       if (id === '@/helpers/open-room-route')
@@ -156,12 +148,14 @@ test('a previously created own match can be resumed without reserving a second s
   assert.deepEqual(f.routes, ['already-created']);
 });
 
-test('large-table rematches retain the Premium restriction', async () => {
+test('large-table rematches follow the same seat limits as the lobby', async () => {
   const f = await fixture();
   f.props.room.ai.playerCount = 7;
-  assert.equal(f.state.canRestart.value, false);
+  assert.equal(f.state.canRestart.value, true);
   f.access.canPlayLargeTables.value = true;
   assert.equal(f.state.canRestart.value, true);
+  f.props.room.ai.playerCount = 11;
+  assert.equal(f.state.canRestart.value, false);
 });
 
 test('non-Premium seven-player rematches with two bots retain lobby eligibility', async () => {
@@ -169,6 +163,6 @@ test('non-Premium seven-player rematches with two bots retain lobby eligibility'
   f.props.room.ai.playerCount = 7;
   f.props.room.ai.humanPlayerIDs = ['owner', 'a', 'b', 'c', 'd'];
   assert.equal(f.state.canRestart.value, true);
-  f.props.room.ai.humanPlayerIDs.pop();
+  f.props.room.ai.humanPlayerIDs.push('e', 'f');
   assert.equal(f.state.canRestart.value, false);
 });

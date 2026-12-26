@@ -1,4 +1,4 @@
-import type { GuideId, Guide, GuideCopy } from '../content';
+import type { GuideId, Guide } from '../content';
 
 const secretHitlerRules = {
   label: 'Secret Hitler 官方规则',
@@ -276,7 +276,7 @@ export const guides: Record<GuideId, Guide> = {
   },
 };
 
-export const copy: GuideCopy = {
+export const copy = {
   tocTitle: '本文内容',
   comparisonLabel: '游戏对比',
   setupLabel: '参与条件与开局',

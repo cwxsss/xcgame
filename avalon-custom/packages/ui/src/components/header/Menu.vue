@@ -14,15 +14,12 @@
     </template>
     <div class="menu-panel">
       <header class="menu-heading">
-        <button v-if="languageView" ref="languageBack" type="button" class="back-menu" @click="showLanguages(false)">
-          <span aria-hidden="true">‹</span>{{ $t('menu.back') }}
-        </button>
-        <h2 id="site-menu-title">{{ languageView ? languageLabel : $t('menu.menu') }}</h2>
+        <h2 id="site-menu-title">{{ $t('menu.menu') }}</h2>
         <button type="button" class="close-menu" :aria-label="$t('menu.close')" @click="open = false">
           <span class="material-icons" aria-hidden="true">close</span>
         </button>
       </header>
-      <nav v-show="!languageView" ref="menuContent" :aria-label="$t('menu.menu')" class="menu-content">
+      <nav ref="menuContent" :aria-label="$t('menu.menu')" class="menu-content">
         <section class="mobile-navigation menu-section">
           <h3>{{ $t('menu.account') }}</h3>
           <button type="button" class="menu-item account-item" @click="openProfile">
@@ -70,7 +67,7 @@
             <span class="material-icons" aria-hidden="true">analytics</span>{{ $t('aiArena.botDashboard') }}
           </RouterLink>
         </section>
-        <section class="menu-section">
+        <section v-if="!embeddedInHall" class="menu-section">
           <h3>{{ $t('menu.aboutAvalon') }}</h3>
           <LocaleLink
             :to="{ name: 'about' }"
@@ -103,42 +100,15 @@
           </button>
         </section>
         <section class="menu-section compact-settings" :aria-label="$t('menu.settings')">
-          <button ref="languageTrigger" type="button" class="language-trigger" @click="showLanguages(true)">
-            <svg
-              class="language-symbol"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.6"
-              aria-hidden="true"
-            >
-              <circle cx="12" cy="12" r="9" />
-              <ellipse cx="12" cy="12" rx="4" ry="9" />
-              <path d="M3 12h18" />
-            </svg>
-            <span>{{ languageLabel }}</span>
-            <span class="current-language" :lang="currentLanguage">{{ currentLanguageTitle }}</span>
-            <span aria-hidden="true">›</span>
-          </button>
           <div class="theme-slot"><ThemeToggle v-if="open" /></div>
           <DevPanel />
         </section>
       </nav>
-      <LanguageChoices
-        v-if="languageView"
-        :current-language="currentLanguage"
-        :neutral="neutralPage"
-        @select="selectLanguage"
-        @remember="rememberChoice"
-      />
     </div>
   </v-dialog>
 </template>
 <script lang="ts">
-import { defineAsyncComponent, defineComponent, nextTick, unref } from 'vue';
-import { LanguageMap } from '@/helpers/i18n';
-import { isNeutralPath } from '@/router/paths';
-import { rememberLanguage, chooseLanguage } from '@/helpers/i18n/preference';
+import { defineAsyncComponent, defineComponent } from 'vue';
 import { inNavigationSection } from './navigation';
 import Avatar from '@/components/user/Avatar.vue';
 import DevPanel from '@/components/dev/DevPanel.vue';
@@ -147,7 +117,6 @@ import { beginnerTipsSession as tipsSession, setBeginnerTipsEnabled } from '@/he
 export default defineComponent({
   components: {
     ThemeToggle: defineAsyncComponent(() => import('@/components/feedback/ThemeToggle.vue')),
-    LanguageChoices: defineAsyncComponent(() => import('./LanguageChoices.vue')),
     Avatar,
     DevPanel,
   },
@@ -155,7 +124,6 @@ export default defineComponent({
   emits: ['profileClick'],
   data: () => ({
     open: false,
-    languageView: false,
     resultLinks: [
       { name: 'leaderboard', path: '/leaderboard/', icon: 'workspace_premium', label: 'menu.leaderboard' },
       { name: 'stats', path: '/stats/', icon: 'analytics', label: 'menu.stats' },
@@ -163,9 +131,6 @@ export default defineComponent({
     ],
   }),
   watch: {
-    open(value: boolean) {
-      if (!value) this.languageView = false;
-    },
     '$route.fullPath'() {
       this.open = false;
     },
@@ -174,12 +139,6 @@ export default defineComponent({
     enableTips() {
       setBeginnerTipsEnabled(true);
       this.open = false;
-    },
-    async showLanguages(value: boolean) {
-      this.languageView = value;
-      await nextTick();
-      const target = this.$refs[value ? 'languageBack' : 'languageTrigger'] as HTMLElement | undefined;
-      target?.focus({ preventScroll: true });
     },
     resetMenu() {
       const content = this.$refs.menuContent as HTMLElement | undefined;
@@ -192,29 +151,10 @@ export default defineComponent({
       this.open = false;
       this.$emit('profileClick');
     },
-    selectLanguage(value: string) {
-      chooseLanguage(value);
-      this.open = false;
-    },
-    rememberChoice(event: MouseEvent, value: string) {
-      if (event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
-        rememberLanguage(value);
-        this.open = false;
-      }
-    },
   },
   computed: {
-    languageLabel() {
-      return this.currentLanguage === 'en' ? 'Language' : `${this.$t('profile.language')} / Language`;
-    },
-    currentLanguageTitle() {
-      return LanguageMap[this.currentLanguage as keyof typeof LanguageMap] || this.currentLanguage;
-    },
-    currentLanguage() {
-      return unref(this.$i18n.locale);
-    },
-    neutralPage() {
-      return isNeutralPath(this.$route.path);
+    embeddedInHall() {
+      return process.env.VUE_APP_HALL_BASE === '/avalon/';
     },
   },
 });

@@ -5,7 +5,7 @@ const path = require('node:path');
 const ts = require('typescript');
 const { createI18n } = require('vue-i18n');
 
-const locales = ['ru', 'en', 'es', 'pt', 'zh_CN', 'zh_TW', 'vi'];
+const locales = ['zh_CN'];
 const keys = [
   'analyst',
   'diplomat',
@@ -38,11 +38,8 @@ test('all interface languages explain all ten personalities', () => {
   }
 });
 
-test('changing interface language changes a personality explanation', () => {
-  const i18n = createI18n({ legacy: false, locale: 'ru', messages });
-  assert.equal(i18n.global.t('aiAgents.gambler.title'), 'Азартный экспериментатор');
-  const russian = i18n.global.t('aiAgents.gambler.description');
-  i18n.global.locale.value = 'en';
-  assert.equal(i18n.global.t('aiAgents.gambler.title'), 'Bold experimenter');
-  assert.notEqual(i18n.global.t('aiAgents.gambler.description'), russian);
+test('the personality explanation renders in Simplified Chinese', () => {
+  const i18n = createI18n({ legacy: false, locale: 'zh_CN', messages });
+  assert.equal(i18n.global.t('aiAgents.gambler.title'), '大胆的试验者');
+  assert.match(i18n.global.t('aiAgents.gambler.description'), /冒险/);
 });

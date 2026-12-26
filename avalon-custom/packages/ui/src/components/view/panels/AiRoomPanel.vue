@@ -231,18 +231,7 @@ const rosterText = computed(() => {
   return humans ? t('aiArena.cardHumanRoster', { humans, bots }) : t('aiArena.playerCount', { count: bots });
 });
 const displayPlayerCount = computed(() => props.ai.playerCount ?? props.playerCount ?? 7);
-const displayLanguage = computed(
-  () =>
-    ({
-      en: 'English',
-      ru: 'Русский',
-      'zh-tw': '繁體中文（台灣）',
-      es: 'Español',
-      vi: 'Tiếng Việt',
-      pt: 'Português',
-      'zh-cn': '简体中文',
-    })[props.ai.language || 'en'],
-);
+const displayLanguage = computed(() => '简体中文');
 const pricedCodexModels = computed(() => {
   const ids = codexModels.value.map((model) => model.id);
   return codexModels.value.map((model) => ({

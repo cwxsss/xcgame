@@ -28,11 +28,10 @@ test('lobby creates one room and opens its configuration for human and AI seats'
   assert.match(lobby, /query: \{ configure: '1' \}/);
   assert.match(host, /<RoomBotSettings\b/);
 });
-const locales = ['en', 'ru', 'es', 'pt', 'zh_CN', 'zh_TW', 'vi'];
+const locales = ['zh_CN'];
 const community = evaluate(
   fs.readFileSync(path.join(__dirname, '../src/i18n/langs/pages/community.ts'), 'utf8'),
 ).community;
-const suggestions = evaluate(fs.readFileSync(path.join(__dirname, '../src/i18n/suggestions.ts'), 'utf8'));
 const messages = Object.fromEntries(
   locales.map((locale) => [
     locale,
@@ -41,15 +40,13 @@ const messages = Object.fromEntries(
         .default,
       ...evaluate(fs.readFileSync(path.join(__dirname, `../src/i18n/langs/${locale}/modals.ts`), 'utf8')).default,
       ...evaluate(fs.readFileSync(path.join(__dirname, `../src/i18n/langs/${locale}/room.ts`), 'utf8')).default,
-      ...evaluate(fs.readFileSync(path.join(__dirname, `../src/i18n/langs/${locale}/ui.ts`), 'utf8'), (id) =>
-        id === '../../suggestions' ? suggestions : require(id),
-      ).default,
+      ...evaluate(fs.readFileSync(path.join(__dirname, `../src/i18n/langs/${locale}/ui.ts`), 'utf8')).default,
       ...evaluate(fs.readFileSync(path.join(__dirname, `../src/i18n/langs/${locale}/roles.ts`), 'utf8')).default,
       ...evaluate(fs.readFileSync(path.join(__dirname, `../src/i18n/langs/${locale}/addons.ts`), 'utf8')).default,
       wikiPlay: evaluate(fs.readFileSync(path.join(__dirname, '../src/i18n/langs/pages/wikiPlay.ts'), 'utf8')).wikiPlay[
         locale.replace('_', '-')
       ],
-      community: community[locale],
+      community: community[locale.replace('_', '-')],
     },
   ]),
 );
@@ -58,7 +55,7 @@ async function fixture(
   file,
   {
     props = {},
-    locale = 'en',
+    locale = 'zh_CN',
     activeRoomID,
     profile = { id: 'owner' },
     accessOverrides = {},
@@ -91,7 +88,8 @@ async function fixture(
     refresh: async () => {},
     ...accessOverrides,
   };
-  const i18n = createI18n({ legacy: false, locale, fallbackLocale: false, messages });
+  const language = require('../src/helpers/i18n/policy').preferredLanguage(null, [locale]);
+  const i18n = createI18n({ legacy: false, locale: language, fallbackLocale: false, messages: { [language]: messages.zh_CN } });
   const filename = path.join(__dirname, '../src', file);
   const { descriptor } = parse(fs.readFileSync(filename, 'utf8'), { filename });
   const script = compileScript(descriptor, { id: filename });
@@ -368,7 +366,7 @@ test('players start a prepared bot room with the unified mode and the language s
   for (const difficulty of ['regular']) {
     const room = await fixture('components/view/board/modules/BotGameChoices.vue', {
       props: { roomID: 'bot-room', title: 'Host vs4Bots' },
-      locale: 'en',
+      locale: 'zh_CN',
       acknowledge: async () => ({ ok: true }),
       accessOverrides: {
         canManage: vue.ref(false),
@@ -378,12 +376,11 @@ test('players start a prepared bot room with the unified mode and the language s
     });
     t.after(room.stop);
     assert.ok(room.html.includes('Host vs4Bots'));
-    assert.equal(room.nodes('select').length, 3);
-    room.nodes('select')[0].props['onUpdate:modelValue']('ru');
+    assert.equal(room.nodes('select').length, 2);
     const play = room.nodes('v-btn').find((node) => node.props['data-bot-mode'] === difficulty);
     assert.ok(play, `missing ${difficulty} choice`);
     await play.props.onClick();
-    assert.deepEqual(room.sent, [['startHumanAiRoom', 'bot-room', { difficulty, language: 'ru', playMode: 'classic' }]]);
+    assert.deepEqual(room.sent, [['startHumanAiRoom', 'bot-room', { difficulty, language: 'zh-cn', playMode: 'classic' }]]);
     assert.deepEqual(room.navigation, [], 'starting stays on the prepared table');
   }
 });
@@ -395,45 +392,32 @@ test('prepared bot room includes the selected custom play mode in its launch pay
   });
   t.after(room.stop);
   const selects = room.nodes('select');
-  assert.equal(selects.length, 3);
-  selects[1].props['onUpdate:modelValue']('custom');
+  assert.equal(selects.length, 2);
+  selects[0].props['onUpdate:modelValue']('custom');
   await room
     .nodes('v-btn')
     .find((node) => node.props['data-bot-mode'] === 'regular')
     .props.onClick();
   assert.deepEqual(room.sent, [
-    ['startHumanAiRoom', 'custom-bot-room', { difficulty: 'regular', language: 'en', playMode: 'custom' }],
+    ['startHumanAiRoom', 'custom-bot-room', { difficulty: 'regular', language: 'zh-cn', playMode: 'custom' }],
   ]);
 });
 
-test('bot discussion defaults to the interface language and falls back to English', async (t) => {
-  for (const [locale, expected] of [
-    ['en', 'en'],
-    ['ru', 'ru'],
-    ['zh_TW', 'zh-tw'],
-    ['es', 'es'],
-    ['vi', 'vi'],
-    ['pt', 'pt'],
-    ['zh-CN', 'zh-cn'],
-    ['zh_CN', 'zh-cn'],
-    ['zh-TW', 'zh-tw'],
-    ['fr', 'en'],
-  ]) {
+test('bot discussion always uses Chinese after migrating a legacy interface preference', async (t) => {
+  for (const locale of ['zh_CN', 'en', 'ru', 'vi', 'zh-TW', 'fr']) {
     const room = await fixture('components/view/board/modules/BotGameChoices.vue', {
       props: { roomID: 'bot-room', title: 'Host vs4Bots' },
       locale,
       accessOverrides: { canPlay: vue.ref(true), botModes: vue.ref({ smart: true, regular: true }) },
     });
     t.after(room.stop);
-    const language = room.nodes('select')[0];
-    assert.ok(language);
-    assert.equal(language.dirs[0].value, expected);
-    language.props['onUpdate:modelValue']('en');
+    assert.equal(room.nodes('select').length, 2);
+    assert.match(room.html, /简体中文/);
     await room
       .nodes('v-btn')
       .find((node) => node.props['data-bot-mode'] === 'regular')
       .props.onClick();
-    assert.deepEqual(room.sent, [['startHumanAiRoom', 'bot-room', { difficulty: 'regular', language: 'en', playMode: 'classic' }]]);
+    assert.deepEqual(room.sent, [['startHumanAiRoom', 'bot-room', { difficulty: 'regular', language: 'zh-cn', playMode: 'classic' }]]);
   }
 });
 
@@ -487,7 +471,7 @@ test('leaving preparation waits for cancellation before returning to the lobby, 
 test('failed preparation cancellation stays in the room and allows retry without exposing server errors', async (t) => {
   const room = await fixture('components/view/board/modules/BotGameChoices.vue', {
     props: { roomID: 'bot-room' },
-    locale: 'ru',
+    locale: 'zh_CN',
     accessOverrides: { canPlay: vue.ref(true) },
     acknowledge: async () => ({ error: 'AI room control in progress' }),
   });
@@ -497,7 +481,7 @@ test('failed preparation cancellation stays in the room and allows retry without
   await leave.props.onClick();
   const html = await room.render();
   assert.deepEqual(room.navigation, []);
-  assert.ok(html.includes('Не удалось покинуть игру. Попробуйте ещё раз.'));
+  assert.ok(html.includes('无法离开游戏，请重试。'));
   assert.ok(!html.includes('AI room control in progress'));
   assert.equal(room.nodes('v-btn').find((node) => node.props.class === 'bot-leave-button').props.disabled, false);
 });
@@ -516,7 +500,7 @@ test('a network failure cancelling preparation keeps the player in the room', as
   await leave.props.onClick();
   const html = await room.render();
   assert.deepEqual(room.navigation, []);
-  assert.ok(html.includes(messages.en.aiArena.connectionError));
+  assert.ok(html.includes(messages.zh_CN.aiArena.connectionError));
 });
 
 test('bot table locks language and prevents duplicate starts while the server acknowledges', async (t) => {
@@ -535,7 +519,7 @@ test('bot table locks language and prevents duplicate starts while the server ac
     .find((node) => node.props.class === 'bot-leave-button')
     .props.onClick();
   await room.render();
-  assert.deepEqual(room.sent, [['startHumanAiRoom', 'bot-room', { difficulty: 'regular', language: 'en', playMode: 'classic' }]]);
+  assert.deepEqual(room.sent, [['startHumanAiRoom', 'bot-room', { difficulty: 'regular', language: 'zh-cn', playMode: 'classic' }]]);
   assert.ok(room.nodes('select')[0].props.disabled);
   assert.ok(room.nodes('v-btn').every((node) => node.props.disabled));
   finish({ ok: true });
@@ -544,7 +528,7 @@ test('bot table locks language and prevents duplicate starts while the server ac
 
 test('an expired preparation deadline prevents a bot start and explains that the game ended', async (t) => {
   const room = await fixture('components/view/board/modules/BotGameChoices.vue', {
-    locale: 'ru',
+    locale: 'zh_CN',
     props: { roomID: 'bot-room', title: 'Host vs4Bots', expiresAt: Date.now() - 1000 },
     accessOverrides: { canPlay: vue.ref(true), botModes: vue.ref({ smart: true, regular: true }) },
   });
@@ -555,7 +539,7 @@ test('an expired preparation deadline prevents a bot start and explains that the
     .props.onClick();
   assert.deepEqual(room.sent, []);
   const html = await room.render();
-  assert.ok(html.includes('Время истекло. Партия завершена.'));
+  assert.ok(html.includes('时间已到，对局已结束。'));
 });
 
 test('a reconnect preserves the prepared bot table and deadline while permission disables starts', async (t) => {
@@ -618,58 +602,41 @@ test('prepared public bot games keep mode launch on the table without editable C
   }
 });
 
-test('native language selection sends the chosen language when creating an AI room', async (t) => {
+test('fixed Chinese discussion sends the right language when creating an AI room', async (t) => {
   const room = await fixture('pages/lobby/AiRoomButton.vue');
   t.after(room.stop);
-  const selects = room.nodes('select');
-  assert.equal(selects.length, 3, 'new-room controls need discussion language, player count and play mode selects');
-  const language = selects[0];
-  assert.deepEqual(
-    Array.from(
-      room.html.match(/<select[\s\S]*?<\/select>/)[0].matchAll(/<option value="([^"]+)">([^<]+)<\/option>/g),
-      ([, value, title]) => [value, title],
-    ),
-    [
-      ['en', 'English'],
-      ['ru', 'Русский'],
-      ['zh-tw', '繁體中文（台灣）'],
-      ['es', 'Español'],
-      ['vi', 'Tiếng Việt'],
-      ['pt', 'Português'],
-      ['zh-cn', '简体中文'],
-    ],
-  );
-  assert.match(room.html, /<label[^>]*><span>Discussion language<\/span>\s*<select/);
-  language.props['onUpdate:modelValue']('zh-tw');
+  assert.equal(room.nodes('select').length, 2);
+  assert.match(room.html, /简体中文/);
+  assert.doesNotMatch(room.html, /English|Русский|繁體中文/);
   await room.nodes('v-btn')[0].props.onClick();
-  assert.deepEqual(room.sent, [['createAiRoom', { model: 'codex-chatgpt', language: 'zh-tw', playerCount: 7, playMode: 'classic' }]]);
+  assert.deepEqual(room.sent, [['createAiRoom', { model: 'codex-chatgpt', language: 'zh-cn', playerCount: 7, playMode: 'classic' }]]);
   assert.deepEqual(room.navigation, [{ name: 'room', params: { uuid: 'created-room' } }]);
 });
 
-test('new AI rooms keep English as the default discussion language', async (t) => {
-  const room = await fixture('pages/lobby/AiRoomButton.vue', { locale: 'ru' });
+test('new AI rooms keep Chinese as the default discussion language', async (t) => {
+  const room = await fixture('pages/lobby/AiRoomButton.vue', { locale: 'zh_CN' });
   t.after(room.stop);
   await room.nodes('v-btn')[0].props.onClick();
-  assert.deepEqual(room.sent, [['createAiRoom', { model: 'codex-chatgpt', language: 'en', playerCount: 7, playMode: 'classic' }]]);
+  assert.deepEqual(room.sent, [['createAiRoom', { model: 'codex-chatgpt', language: 'zh-cn', playerCount: 7, playMode: 'classic' }]]);
 });
 
 for (const playerCount of [5, 6, 7, 8, 9, 10]) {
   test(`native player count selection creates a ${playerCount}-bot room`, async (t) => {
     const room = await fixture('pages/lobby/AiRoomButton.vue');
     t.after(room.stop);
-    const count = room.nodes('select')[1];
+    const count = room.nodes('select')[0];
     assert.ok(count, 'missing player count control');
     assert.deepEqual(
       room.nodes('option', count).map((option) => option.props.value),
       [5, 6, 7, 8, 9, 10],
     );
-    assert.match(room.html, /<label[^>]*><span>Number of bots<\/span>\s*<select/);
+    assert.match(room.html, /<label[^>]*><span>机器人数量<\/span>\s*<select/);
     assert.equal(count.dirs[0].value, 7, 'seven bots should be selected by default');
     count.props['onUpdate:modelValue'](playerCount);
     const html = await room.render();
-    assert.ok(html.includes(`AI match · ${playerCount} bots`));
+    assert.ok(html.includes(`AI对局 · ${playerCount}个机器人`));
     await room.nodes('v-btn')[0].props.onClick();
-    assert.deepEqual(room.sent, [['createAiRoom', { model: 'codex-chatgpt', language: 'en', playerCount, playMode: 'classic' }]]);
+    assert.deepEqual(room.sent, [['createAiRoom', { model: 'codex-chatgpt', language: 'zh-cn', playerCount, playMode: 'classic' }]]);
   });
 }
 
@@ -681,7 +648,7 @@ test('new-room selects stay disabled while creation awaits acknowledgement', asy
   t.after(room.stop);
   const opening = room.nodes('v-btn')[0].props.onClick();
   await room.render();
-  assert.equal(room.nodes('select').length, 3);
+  assert.equal(room.nodes('select').length, 2);
   assert.ok(room.nodes('select').every((select) => select.props.disabled));
   finish({ roomID: 'created-room' });
   await opening;
@@ -701,7 +668,7 @@ test('opening an active AI room navigates without creating or changing its langu
 test('opening a newly active room ignores the draft bot count', async (t) => {
   const room = await fixture('pages/lobby/AiRoomButton.vue');
   t.after(room.stop);
-  const count = room.nodes('select')[1];
+  const count = room.nodes('select')[0];
   assert.ok(count, 'missing player count control');
   count.props['onUpdate:modelValue'](5);
   room.access.activeRoomID.value = 'active-room';
@@ -731,26 +698,18 @@ test('room panel summary uses the saved count, the legacy seat count, then seven
       },
     });
     t.after(room.stop);
-    assert.match(room.html, new RegExp(`<summary>[\\s\\S]*?<small>${expected} bots<\\/small>[\\s\\S]*?<\\/summary>`));
+    assert.match(room.html, new RegExp(`<summary>[\\s\\S]*?<small>${expected}个机器人<\\/small>[\\s\\S]*?<\\/summary>`));
   }
 });
 
-test('room panel displays saved discussion languages and defaults legacy rooms to English', async (t) => {
-  for (const [language, label] of [
-    [undefined, 'English'],
-    ['en', 'English'],
-    ['ru', 'Русский'],
-    ['zh-tw', '繁體中文（台灣）'],
-    ['es', 'Español'],
-    ['vi', 'Tiếng Việt'],
-    ['pt', 'Português'],
-    ['zh-cn', '简体中文'],
-  ]) {
+test('room panel displays saved discussion languages and uses Chinese for legacy rooms', async (t) => {
+  for (const language of [undefined, 'en', 'ru', 'es', 'pt', 'vi', 'zh-tw', 'zh-cn']) {
+    const label = '简体中文';
     const room = await fixture('components/view/panels/AiRoomPanel.vue', {
       props: { roomID: 'room', ai: { model: 'codex-chatgpt', status: 'ready', language } },
     });
     t.after(room.stop);
-    assert.ok(room.html.includes(`Discussion language: ${label}`), `missing saved-language display for ${language}`);
+    assert.ok(room.html.includes(`讨论语言：${label}`), `missing saved-language display for ${language}`);
   }
 });
 
@@ -759,16 +718,16 @@ test('all interface locales provide language control and saved-language labels',
     const room = await fixture('pages/lobby/AiRoomButton.vue', { locale });
     const panel = await fixture('components/view/panels/AiRoomPanel.vue', {
       locale,
-      props: { roomID: 'room', ai: { model: 'codex-chatgpt', status: 'ready', language: 'ru' } },
+      props: { roomID: 'room', ai: { model: 'codex-chatgpt', status: 'ready', language: 'zh-cn' } },
     });
     t.after(room.stop);
     t.after(panel.stop);
-    assert.equal(room.nodes('select').length, 3);
+    assert.equal(room.nodes('select').length, 2);
     assert.ok(!room.html.includes('aiArena.selectLanguage'), `${locale} is missing the select label`);
     assert.ok(!room.html.includes('aiArena.selectPlayerCount'), `${locale} is missing the bot count label`);
     assert.ok(!panel.html.includes('aiArena.playerCount'), `${locale} is missing the saved count label`);
     assert.ok(!panel.html.includes('aiArena.language'), `${locale} is missing the saved-language label`);
-    assert.ok(panel.html.includes('Русский'), `${locale} does not display the saved language`);
+    assert.ok(panel.html.includes('简体中文'), `${locale} does not display the saved language`);
   }
 });
 
@@ -789,20 +748,13 @@ for (const playerCount of [5, 6, 7, 8]) {
       },
     });
     t.after(room.stop);
-    assert.ok(room.html.includes(`<span class="ai-title">${playerCount} bots. Two sides.</span>`));
+    assert.ok(room.html.includes(`<span class="ai-title">${playerCount}个机器人，两个阵营。</span>`));
   });
 }
 
-test('lobby badges identify each saved AI room language and default legacy rooms to English', async (t) => {
-  for (const [language, label] of [
-    [undefined, 'English'],
-    ['ru', 'Русский'],
-    ['zh-tw', '繁體中文（台灣）'],
-    ['es', 'Español'],
-    ['vi', 'Tiếng Việt'],
-    ['pt', 'Português'],
-    ['zh-cn', '简体中文'],
-  ]) {
+test('lobby badges identify each saved AI room language and keep Chinese for legacy rooms', async (t) => {
+  for (const language of [undefined, 'en', 'ru', 'es', 'pt', 'vi', 'zh-tw', 'zh-cn']) {
+    const label = '简体中文';
     const room = await fixture('pages/lobby/LobbyRoom.vue', {
       props: {
         game: {
@@ -830,7 +782,7 @@ test('administrator owner joins from the ready panel; visitors and launched game
     acknowledge: async () => ({ ok: true }),
   });
   t.after(room.stop);
-  const join = room.nodes('v-btn').find((node) => String(node.children).includes('Play with AI'));
+  const join = room.nodes('v-btn').find((node) => String(node.children).includes('与 AI 对战'));
   assert.ok(join, 'owner needs a join control');
   await join.props.onClick();
   assert.deepEqual(room.sent, [['joinAiRoom', 'mixed']]);
@@ -841,17 +793,17 @@ test('administrator owner joins from the ready panel; visitors and launched game
   ]) {
     const panel = await fixture('components/view/panels/AiRoomPanel.vue', { props: variant });
     t.after(panel.stop);
-    assert.ok(!panel.html.includes('Play with AI'));
+    assert.ok(!panel.html.includes('与 AI 对战'));
   }
 });
 
 test('mixed game summary counts the bots separately from the single human', async (t) => {
   const panel = await fixture('components/view/panels/AiRoomPanel.vue', {
-    locale: 'ru',
+    locale: 'zh_CN',
     props: { roomID: 'mixed', ai: { status: 'running', playerCount: 7, humanPlayerID: 'owner' } },
   });
   t.after(panel.stop);
-  assert.ok(panel.html.includes('Игроков: 1 · Ботов: 6'));
+  assert.ok(panel.html.includes('1 位玩家 + 6 个机器人'));
 });
 
 test('room owner can reach the join control with an authenticated profile that omits the admin flag', async (t) => {
@@ -880,9 +832,9 @@ test('room owner can reach the join control with an authenticated profile that o
     props: { roomID: 'room', ai: roomState.value.ai, canJoin: canJoin.value },
   });
   t.after(panel.stop);
-  assert.ok(panel.html.includes('Play with AI'));
+  assert.ok(panel.html.includes('与 AI 对战'));
   panel.access.canManage.value = false;
-  assert.ok(!(await panel.render()).includes('Play with AI'), 'server permission is still required');
+  assert.ok(!(await panel.render()).includes('与 AI 对战'), 'server permission is still required');
   roomState.value.leaderID = 'another-owner';
   assert.equal(canJoin.value, false);
 });
@@ -890,7 +842,7 @@ test('room owner can reach the join control with an authenticated profile that o
 for (const isHumanPlayer of [true, false]) {
   test(`discussion prompt is visible outside collapsed controls only for human: ${isHumanPlayer}`, async (t) => {
     const panel = await fixture('components/view/panels/AiRoomPanel.vue', {
-      locale: 'ru',
+      locale: 'zh_CN',
       props: {
         roomID: 'mixed-room',
         isHumanPlayer,
@@ -900,12 +852,12 @@ for (const isHumanPlayer of [true, false]) {
     });
     t.after(panel.stop);
     if (isHumanPlayer) {
-      assert.match(panel.html, /Ваше слово/);
-      assert.ok(panel.html.indexOf('Ваше слово') < panel.html.indexOf('<details'));
+      assert.match(panel.html, /轮到你发言/);
+      assert.ok(panel.html.indexOf('轮到你发言') < panel.html.indexOf('<details'));
       await panel.nodes('v-btn')[0].props.onClick();
       assert.deepEqual(panel.sent, [['finishAiDiscussion', 'mixed-room']]);
     } else {
-      assert.doesNotMatch(panel.html, /Ваше слово|Передать слово/);
+      assert.doesNotMatch(panel.html, /轮到你发言|交棒/);
     }
   });
 }
@@ -913,15 +865,15 @@ for (const isHumanPlayer of [true, false]) {
 test('bot availability shows fractional hours to the quota reset and no estimate for occupied bots', async (t) => {
   t.mock.method(Date, 'now', () => 1000000000);
   const room = await fixture('components/view/board/modules/BotGameChoices.vue', {
-    locale: 'ru',
+    locale: 'zh_CN',
     props: { roomID: 'quota-wait' },
     accessOverrides: { canPlay: vue.ref(true), botWaitHours: vue.ref({ regular: 2.4 }) },
   });
   t.after(room.stop);
-  assert.ok(room.html.includes('2,4'), room.html);
-  assert.ok(room.html.includes('ч'), room.html);
+  assert.ok(room.html.includes('2.4'), room.html);
+  assert.ok(room.html.includes('小时'), room.html);
   room.access.botsBusy.value = true;
-  assert.ok(!(await room.render()).includes('2,4'), 'occupied slots have no promised release time');
+  assert.ok(!(await room.render()).includes('2.4'), 'occupied slots have no promised release time');
 });
 
 test('human action countdown separates normal turn time from the live shared reserve', async (t) => {
@@ -934,17 +886,17 @@ test('human action countdown separates normal turn time from the live shared res
   });
   t.mock.method(globalThis, 'clearInterval', () => {});
   const room = await fixture('components/view/board/modules/BotGameTimer.vue', {
-    locale: 'ru',
+    locale: 'zh_CN',
     props: { expiresAt: 1390000, baseExpiresAt: 1090000, timeBankMs: 300000, phase: 'action' },
   });
   t.after(room.stop);
-  assert.ok(room.html.includes('Твой ход: 90 с'), room.html);
-  assert.ok(room.html.includes('Общий запас: 300 с'), room.html);
+  assert.ok(room.html.includes('轮到你行动：90 秒'), room.html);
+  assert.ok(room.html.includes('共用备用时间：300秒'), room.html);
   now = 1120000;
   tick();
   const html = await room.render();
-  assert.ok(html.includes('Расходуется запас: 270 с'), html);
-  assert.ok(html.includes('Общий запас: 270 с'), html);
+  assert.ok(html.includes('正在使用备用时间：270秒'), html);
+  assert.ok(html.includes('共用备用时间：270秒'), html);
 });
 
 test('discussion countdown shows the shared reserve as it is spent', async (t) => {
@@ -957,24 +909,24 @@ test('discussion countdown shows the shared reserve as it is spent', async (t) =
   });
   t.mock.method(globalThis, 'clearInterval', () => {});
   const room = await fixture('components/view/board/modules/BotGameTimer.vue', {
-    locale: 'ru',
+    locale: 'zh_CN',
     props: { expiresAt: 1390000, baseExpiresAt: 1090000, phase: 'action', discussion: true, timeBankMs: 300000 },
   });
   t.after(room.stop);
-  assert.ok(room.html.includes('Ваше слово: 90 с'), room.html);
-  assert.ok(room.html.includes('слово передаётся автоматически'), room.html);
-  assert.ok(room.html.includes('Общий запас: 300 с'), room.html);
+  assert.ok(room.html.includes('轮到你发言：90秒'), room.html);
+  assert.ok(room.html.includes('自动跳过发言'), room.html);
+  assert.ok(room.html.includes('共用备用时间：300秒'), room.html);
   now = 1120000;
   tick();
   const html = await room.render();
-  assert.ok(html.includes('Расходуется запас: 270 с'), html);
-  assert.ok(html.includes('Общий запас: 270 с'), html);
+  assert.ok(html.includes('正在使用备用时间：270秒'), html);
+  assert.ok(html.includes('共用备用时间：270秒'), html);
 });
 
 test('beginner table hides settings and starts only regular five-seat play', async (t) => {
   const room = await fixture('components/view/board/modules/BotGameChoices.vue', {
     props: { roomID: 'beginner-room', beginner: true },
-    locale: 'ru',
+    locale: 'zh_CN',
     accessOverrides: { canPlay: vue.ref(true), botModes: vue.ref({ smart: true, regular: true, beginner: true }) },
   });
   t.after(room.stop);
@@ -984,7 +936,7 @@ test('beginner table hides settings and starts only regular five-seat play', asy
     .nodes('v-btn')
     .find((node) => node.props['data-bot-mode'] === 'regular')
     .props.onClick();
-    assert.deepEqual(room.sent, [['startHumanAiRoom', 'beginner-room', { difficulty: 'regular', language: 'ru', playMode: 'classic' }]]);
+    assert.deepEqual(room.sent, [['startHumanAiRoom', 'beginner-room', { difficulty: 'regular', language: 'zh-cn', playMode: 'classic' }]]);
 });
 
 test('standard table offers six unlocked sizes', async (t) => {
@@ -997,8 +949,8 @@ test('standard table offers six unlocked sizes', async (t) => {
     },
   });
   t.after(room.stop);
-  assert.equal(room.nodes('select').length, 3);
-  const count = room.nodes('select')[2];
+  assert.equal(room.nodes('select').length, 2);
+  const count = room.nodes('select')[1];
   assert.deepEqual(
     room.nodes('option', count).map((n) => [n.props.value, !!n.props.disabled]),
     [
@@ -1016,13 +968,13 @@ test('standard table offers six unlocked sizes', async (t) => {
     .find((node) => node.props['data-bot-mode'] === 'regular')
     .props.onClick();
   assert.deepEqual(room.sent, [
-    ['startHumanAiRoom', 'standard-room', { difficulty: 'regular', language: 'en', playerCount: 6, playMode: 'classic' }],
+    ['startHumanAiRoom', 'standard-room', { difficulty: 'regular', language: 'zh-cn', playerCount: 6, playMode: 'classic' }],
   ]);
 });
 
 test('AI lobby cards show the actual mixed table size and saved beginner mode', async (t) => {
   const room = await fixture('pages/lobby/LobbyRoom.vue', {
-    locale: 'ru',
+    locale: 'zh_CN',
     props: {
       game: {
         uuid: 'beginner',
@@ -1040,17 +992,17 @@ test('AI lobby cards show the actual mixed table size and saved beginner mode', 
     },
   });
   t.after(room.stop);
-  assert.ok(room.html.includes('1 человек + 5 ботов'));
-  assert.ok(room.html.includes('С подсказками'));
+  assert.ok(room.html.includes('1 位真人 + 5 个机器人'));
+  assert.ok(room.html.includes('有提示'));
   assert.ok(!room.html.includes('players-amount'), 'roster replaces the redundant AI player count');
-  assert.ok(room.html.includes('Победа зла'));
-  assert.ok(room.html.includes('Открыть'));
+  assert.ok(room.html.includes('邪恶方获胜'));
+  assert.ok(room.html.includes('查看'));
   assert.ok(!room.html.includes('<i aria-hidden="true">'), 'finished cards have no live dot');
 });
 
 test('AI lobby unifies legacy bot difficulty and retains a live-only indicator', async (t) => {
   const room = await fixture('pages/lobby/LobbyRoom.vue', {
-    locale: 'ru',
+    locale: 'zh_CN',
     props: {
       game: {
         uuid: 'smart',
@@ -1067,17 +1019,17 @@ test('AI lobby unifies legacy bot difficulty and retains a live-only indicator',
     },
   });
   t.after(room.stop);
-  assert.ok(room.html.includes('Боты'));
-  assert.ok(!room.html.includes('Умные'));
-  assert.ok(room.html.includes('1 человек + 7 ботов'));
+  assert.ok(room.html.includes('机器人'));
+  assert.ok(!room.html.includes('智能'));
+  assert.ok(room.html.includes('1 位真人 + 7 个机器人'));
   assert.ok(room.html.includes('<i aria-hidden="true">'));
-  assert.ok(room.html.includes('Смотреть'));
+  assert.ok(room.html.includes('观看'));
 });
 
 test('prepared table keeps settings out of the main view and retains them for launch after closing', async (t) => {
   const room = await fixture('components/view/board/modules/BotGameChoices.vue', {
     props: { roomID: 'compact-room' },
-    locale: 'ru',
+    locale: 'zh_CN',
     accessOverrides: {
       canPlay: vue.ref(true),
       canPlayLargeTables: vue.ref(true),
@@ -1092,22 +1044,21 @@ test('prepared table keeps settings out of the main view and retains them for la
   settings.props.onClick();
   const openHtml = await room.render();
   assert.ok(openHtml.includes('<select'), 'settings open with editable values');
-  room.nodes('select')[0].props['onUpdate:modelValue']('en');
-  room.nodes('select')[2].props['onUpdate:modelValue'](6);
+  room.nodes('select')[1].props['onUpdate:modelValue'](6);
   room
     .nodes('button')
     .find((node) => node.props['data-bot-settings-done'] !== undefined)
     .props.onClick();
   const closedHtml = await room.render();
   assert.ok(!closedHtml.includes('<select'));
-  assert.ok(closedHtml.includes('English'));
-  assert.ok(closedHtml.includes('6 игроков'));
+  assert.ok(closedHtml.includes('简体中文'));
+  assert.ok(closedHtml.includes('6 位玩家'));
   await room
     .nodes('v-btn')
     .find((node) => node.props['data-bot-mode'] === 'regular')
     .props.onClick();
   assert.deepEqual(room.sent, [
-    ['startHumanAiRoom', 'compact-room', { difficulty: 'regular', language: 'en', playerCount: 6, playMode: 'classic' }],
+    ['startHumanAiRoom', 'compact-room', { difficulty: 'regular', language: 'zh-cn', playerCount: 6, playMode: 'classic' }],
   ]);
 });
 
@@ -1121,31 +1072,31 @@ test('compact preparation countdown shows remaining launch time and reaches zero
   });
   t.mock.method(globalThis, 'clearInterval', () => {});
   const room = await fixture('components/view/board/modules/BotGameTimer.vue', {
-    locale: 'ru',
+    locale: 'zh_CN',
     props: { expiresAt: 1070000, phase: 'preparation', compact: true },
   });
   t.after(room.stop);
-  assert.ok(room.html.includes('На запуск 1:10'));
+  assert.ok(room.html.includes('请在 1:10'));
   assert.ok(!room.html.includes('<details'));
-  assert.ok(!room.html.includes('Твой ход'));
+  assert.ok(!room.html.includes('轮到你行动'));
   now = 1061000;
   tick();
-  assert.ok((await room.render()).includes('На запуск 0:09'));
+  assert.ok((await room.render()).includes('请在 0:09'));
   now = 1080000;
   tick();
-  assert.ok((await room.render()).includes('На запуск 0:00'));
+  assert.ok((await room.render()).includes('请在 0:00'));
 });
 
 test('friend preparation blocks launch until the second human joins', async (t) => {
   const props = vue.reactive({ roomID: 'friends', withFriend: true, humanCount: 1 });
   const room = await fixture('components/view/board/modules/BotGameChoices.vue', {
-    locale: 'ru',
+    locale: 'zh_CN',
     props,
     accessOverrides: { canPlay: vue.ref(true), botModes: vue.ref({ smart: true, regular: true }) },
   });
   t.after(room.stop);
-  assert.match(room.html, /Игроков: 2 · Ботов: 3/);
-  assert.match(room.html, /Свободных мест: 1/);
+  assert.match(room.html, /2 位玩家 \+ 3 个机器人/);
+  assert.match(room.html, /空位：1/);
   const button = room.nodes('v-btn').find((node) => node.props?.['data-bot-mode'] === 'regular');
   assert.equal(button.props.disabled, true);
   await button.props.onClick();
@@ -1161,7 +1112,7 @@ test('friend preparation blocks launch until the second human joins', async (t) 
 
 test('only the current human speaker gets the pass button in a friend game', async (t) => {
   const room = await fixture('components/view/panels/AiRoomPanel.vue', {
-    locale: 'ru',
+    locale: 'zh_CN',
     props: {
       roomID: 'friends',
       isHumanPlayer: true,
@@ -1170,10 +1121,10 @@ test('only the current human speaker gets the pass button in a friend game', asy
     },
   });
   t.after(room.stop);
-  assert.doesNotMatch(room.html, /Ваше слово|Передать слово/);
+  assert.doesNotMatch(room.html, /轮到你发言|交棒/);
 });
 
-test('Play with AI remains visible and opens setup when every bot is unavailable', async (t) => {
+test('与 AI 对战 remains visible and opens setup when every bot is unavailable', async (t) => {
   const room = await fixture('pages/lobby/BotRoomButton.vue', {
     accessOverrides: { canPlay: vue.ref(false), botModes: vue.ref({ regular: false, smart: false }) },
   });
@@ -1230,7 +1181,7 @@ test('setup preserves the bot choice when access refreshes', async (t) => {
 test('setup creates the chosen friend table without launching inference', async (t) => {
   const room = await fixture('pages/lobby/BotGameSetup.vue', {
     props: { modelValue: true, withFriend: true },
-    locale: 'ru',
+    locale: 'zh_CN',
     accessOverrides: {
       canPlay: vue.ref(true),
       canPlayLargeTables: vue.ref(true),
@@ -1252,7 +1203,7 @@ test('setup creates the chosen friend table without launching inference', async 
     .find((node) => node.props['data-create-bot-game'] !== undefined)
     .props.onClick();
   assert.deepEqual(room.sent, [
-    ['createHumanAiRoom', { beginner: false, withFriend: true, difficulty: 'regular', language: 'ru', playerCount: 8, playMode: 'classic' }],
+    ['createHumanAiRoom', { beginner: false, withFriend: true, difficulty: 'regular', language: 'zh-cn', playerCount: 8, playMode: 'classic' }],
   ]);
   assert.deepEqual(room.navigation, [{ name: 'room', params: { uuid: 'created-room' } }]);
 });
@@ -1260,18 +1211,18 @@ test('setup creates the chosen friend table without launching inference', async 
 test('setup omits availability-checking text while access loads', async (t) => {
   const room = await fixture('pages/lobby/BotGameSetup.vue', {
     props: { modelValue: true },
-    locale: 'ru',
+    locale: 'zh_CN',
     accessOverrides: { accessStatus: vue.ref('loading') },
   });
   t.after(room.stop);
-  assert.doesNotMatch(room.html, /Проверяем доступность|сейчас недоступны/);
+  assert.doesNotMatch(room.html, /正在检查|暂不可用/);
   assert.equal(room.nodes('v-btn').find((node) => 'data-create-bot-game' in node.props).props.disabled, true);
 });
 
 test('setup allows all player counts while keeping unavailable bots disabled', async (t) => {
   const room = await fixture('pages/lobby/BotGameSetup.vue', {
     props: { modelValue: true },
-    locale: 'ru',
+    locale: 'zh_CN',
     accessOverrides: {
       canPlay: vue.ref(true),
       botModes: vue.ref({ regular: true, smart: false }),
@@ -1279,9 +1230,9 @@ test('setup allows all player counts while keeping unavailable bots disabled', a
     },
   });
   t.after(room.stop);
-  assert.ok(!room.html.includes('Сильные боты'));
-  assert.ok(!room.html.includes('Будут доступны через 2 ч.'));
-  assert.ok(!room.html.includes('Проверить снова'));
+  assert.ok(!room.html.includes('强力机器人'));
+  assert.ok(!room.html.includes('2 小时后可用。'));
+  assert.ok(!room.html.includes('重新检查'));
   assert.equal(room.nodes('input').find((node) => node.props.value === 'regular').props.disabled, false);
   const seats = room.nodes('button').filter((node) => node.props['data-player-count']);
   assert.deepEqual(
@@ -1295,13 +1246,13 @@ test('setup allows all player counts while keeping unavailable bots disabled', a
       [10, false],
     ],
   );
-  assert.equal(room.nodes('v-select').length, 2);
+  assert.equal(room.nodes('v-select').length, 1);
 });
 
 test('setup explains the occupied slot without a recovery promise and cannot create', async (t) => {
   const room = await fixture('pages/lobby/BotGameSetup.vue', {
     props: { modelValue: true },
-    locale: 'ru',
+    locale: 'zh_CN',
     accessOverrides: {
       canPlay: vue.ref(true),
       botsBusy: vue.ref(true),
@@ -1309,8 +1260,8 @@ test('setup explains the occupied slot without a recovery promise and cannot cre
     },
   });
   t.after(room.stop);
-  assert.ok(room.html.includes('Они уже играют другую партию'));
-  assert.ok(!room.html.includes('Будут доступны'));
+  assert.ok(room.html.includes('所有机器人已在进行另一场游戏'));
+  assert.ok(!room.html.includes('小时后可用'));
   const create = room.nodes('v-btn').find((node) => node.props['data-create-bot-game'] !== undefined);
   assert.equal(create.props.disabled, true);
   await create.props.onClick();
@@ -1320,7 +1271,7 @@ test('setup explains the occupied slot without a recovery promise and cannot cre
 test('guest can open setup and reaches authentication without creating a room', async (t) => {
   const room = await fixture('pages/lobby/BotGameSetup.vue', {
     props: { modelValue: true },
-    locale: 'ru',
+    locale: 'zh_CN',
     profile: null,
   });
   t.after(room.stop);
@@ -1358,7 +1309,7 @@ test('created room uses the saved setup after reload and waits for the friend', 
     props: {
       roomID: 'saved-room',
       difficulty: 'smart',
-      language: 'ru',
+      language: 'zh-cn',
       playerCount: 8,
       withFriend: true,
       humanCount: 1,
@@ -1384,7 +1335,7 @@ test('created room uses the saved setup after reload and waits for the friend', 
 
 test('saved legacy solo setup preserves language and size while using the canonical bot mode', async (t) => {
   const room = await fixture('components/view/board/modules/BotGameChoices.vue', {
-    props: { roomID: 'saved-room', difficulty: 'smart', language: 'ru', playerCount: 8 },
+    props: { roomID: 'saved-room', difficulty: 'smart', language: 'zh-cn', playerCount: 8 },
     accessOverrides: {
       canPlay: vue.ref(true),
       canPlayLargeTables: vue.ref(true),
@@ -1397,7 +1348,7 @@ test('saved legacy solo setup preserves language and size while using the canoni
     .find((node) => node.props['data-prepared-start'] !== undefined)
     .props.onClick();
   assert.deepEqual(room.sent, [
-    ['startHumanAiRoom', 'saved-room', { difficulty: 'regular', language: 'ru', playerCount: 8, playMode: 'classic' }],
+    ['startHumanAiRoom', 'saved-room', { difficulty: 'regular', language: 'zh-cn', playerCount: 8, playMode: 'classic' }],
   ]);
 });
 
@@ -1417,22 +1368,22 @@ test('setup can resume a room discovered after opening even when new games are u
 test('setup describes the human and bot roster in player-facing language', async (t) => {
   const room = await fixture('pages/lobby/BotGameSetup.vue', {
     props: { modelValue: true },
-    locale: 'ru',
+    locale: 'zh_CN',
     accessOverrides: { canPlay: vue.ref(true), botModes: vue.ref({ regular: true, smart: true }) },
   });
   t.after(room.stop);
-  assert.ok(room.html.includes('Игроков: 1 · Ботов: 4'));
+  assert.ok(room.html.includes('1 位玩家 + 4 个机器人'));
   room
     .nodes('button')
     .find((node) => node.props['data-player-count'] === 6)
     .props.onClick();
   const html = await room.render();
-  assert.ok(html.includes('Игроков: 1 · Ботов: 5'));
+  assert.ok(html.includes('1 位玩家 + 5 个机器人'));
 });
 
 test('expired preparation offers a return to the lobby instead of an empty action panel', async (t) => {
   const room = await fixture('components/view/panels/StartPanel.vue', {
-    locale: 'ru',
+    locale: 'zh_CN',
     props: {
       roomState: {
         roomID: 'expired-room',
@@ -1444,7 +1395,7 @@ test('expired preparation offers a return to the lobby instead of an empty actio
     },
   });
   t.after(room.stop);
-  assert.ok(room.html.includes('Время подготовки истекло'));
+  assert.ok(room.html.includes('准备时间已结束'));
   assert.ok(room.nodes('v-btn').some((node) => node.props.to === '/ru/' || node.props.to === '/'));
 });
 
@@ -1457,11 +1408,11 @@ test('only the owner gets a remove-player action for the occupied friend seat', 
     players: [{ id: 'owner' }, { id: 'friend' }],
     ai: { publicBotGame: true, withFriend: true, status: 'ready', humanPlayerIDs: ['owner', 'friend'] },
   };
-  const owner = await fixture('components/view/panels/StartPanel.vue', { locale: 'ru', props: { roomState: state } });
+  const owner = await fixture('components/view/panels/StartPanel.vue', { locale: 'zh_CN', props: { roomState: state } });
   t.after(owner.stop);
   const remove = owner.nodes('v-btn').find((node) => 'data-kick-friend' in node.props);
   assert.ok(remove);
-  assert.ok(owner.html.includes('Удалить игрока'));
+  assert.ok(owner.html.includes('移除玩家'));
   remove.props.onClick();
   assert.deepEqual(owner.sent, [['kickPlayer', 'friend-room', 'friend']]);
   const guest = await fixture('components/view/panels/StartPanel.vue', {
@@ -1494,15 +1445,15 @@ test('lobby shows the actual friend-game roster and its empty seat', async (t) =
     props: { game: { ...game, aiHumanCount: 1, aiOpenSeats: 1 } },
   });
   t.after(waiting.stop);
-  assert.ok(waiting.html.includes('1 human + 5 bots'));
-  assert.ok(waiting.html.includes('Friend’s seat open'));
-  assert.ok(!waiting.html.includes('6 bots'));
+  assert.ok(waiting.html.includes('1 位真人 + 5 个机器人'));
+  assert.ok(waiting.html.includes('好友座位空缺'));
+  assert.ok(!waiting.html.includes('6个机器人'));
   const joined = await fixture('pages/lobby/LobbyRoom.vue', {
     props: { game: { ...game, aiHumanCount: 2, aiOpenSeats: 0 } },
   });
   t.after(joined.stop);
-  assert.ok(joined.html.includes('2 humans + 5 bots'));
-  assert.ok(!joined.html.includes('Friend’s seat open'));
+  assert.ok(joined.html.includes('2 位玩家 + 5 个机器人'));
+  assert.ok(!joined.html.includes('好友座位空缺'));
 });
 
 test('first game can be prepared and launched while regular bots are unavailable', async (t) => {
@@ -1512,20 +1463,20 @@ test('first game can be prepared and launched while regular bots are unavailable
   };
   const setup = await fixture('pages/lobby/BotGameSetup.vue', {
     props: { modelValue: true, beginner: true },
-    locale: 'ru',
+    locale: 'zh_CN',
     accessOverrides,
   });
   t.after(setup.stop);
   assert.equal(setup.nodes('input').find((node) => node.props.value === 'beginner').props.disabled, false);
   const create = setup.nodes('v-btn').find((node) => 'data-create-bot-game' in node.props);
   assert.equal(create.props.disabled, false);
-  assert.ok(!setup.html.includes('Все боты сейчас недоступны'));
+  assert.ok(!setup.html.includes('机器人暂不可用'));
   await create.props.onClick();
   assert.deepEqual(setup.sent, [
-    ['createHumanAiRoom', { beginner: true, withFriend: false, difficulty: 'regular', language: 'ru', playerCount: 5, playMode: 'classic' }],
+    ['createHumanAiRoom', { beginner: true, withFriend: false, difficulty: 'regular', language: 'zh-cn', playerCount: 5, playMode: 'classic' }],
   ]);
   const room = await fixture('components/view/board/modules/BotGameChoices.vue', {
-    props: { roomID: 'first', beginner: true, difficulty: 'regular', language: 'ru', playerCount: 5 },
+    props: { roomID: 'first', beginner: true, difficulty: 'regular', language: 'zh-cn', playerCount: 5 },
     accessOverrides,
     acknowledge: async () => ({ ok: true }),
   });
@@ -1533,13 +1484,13 @@ test('first game can be prepared and launched while regular bots are unavailable
   const start = room.nodes('v-btn').find((node) => 'data-prepared-start' in node.props);
   assert.equal(start.props.disabled, false);
   await start.props.onClick();
-  assert.deepEqual(room.sent, [['startHumanAiRoom', 'first', { difficulty: 'regular', language: 'ru', playMode: 'classic' }]]);
+  assert.deepEqual(room.sent, [['startHumanAiRoom', 'first', { difficulty: 'regular', language: 'zh-cn', playMode: 'classic' }]]);
 });
 
 test('setup recovery belongs to the displayed unavailable mode and excludes beginner in friend play', async (t) => {
   const solo = await fixture('pages/lobby/BotGameSetup.vue', {
     props: { modelValue: true },
-    locale: 'ru',
+    locale: 'zh_CN',
     accessOverrides: {
       canPlay: vue.ref(true),
       botModes: vue.ref({ smart: false, regular: false, beginner: true }),
@@ -1547,11 +1498,11 @@ test('setup recovery belongs to the displayed unavailable mode and excludes begi
     },
   });
   t.after(solo.stop);
-  assert.ok(solo.html.includes('Боты сейчас недоступны'));
-  assert.ok(solo.html.includes('Будут доступны через 4 ч.'));
+  assert.ok(solo.html.includes('机器人暂不可用'));
+  assert.ok(solo.html.includes('4 小时后可用。'));
   const friend = await fixture('pages/lobby/BotGameSetup.vue', {
     props: { modelValue: true, withFriend: true },
-    locale: 'ru',
+    locale: 'zh_CN',
     accessOverrides: {
       canPlay: vue.ref(true),
       botModes: vue.ref({ smart: false, regular: false, beginner: false }),
@@ -1559,13 +1510,13 @@ test('setup recovery belongs to the displayed unavailable mode and excludes begi
     },
   });
   t.after(friend.stop);
-  assert.ok(friend.html.includes('Будут доступны через 4 ч.'));
+  assert.ok(friend.html.includes('4 小时后可用。'));
 });
 
 test('three-human setup reserves two friends and sends the chosen format', async (t) => {
   const room = await fixture('pages/lobby/BotGameSetup.vue', {
     props: { modelValue: true },
-    locale: 'ru',
+    locale: 'zh_CN',
     accessOverrides: { canPlay: vue.ref(true), botModes: vue.ref({ regular: true, smart: true }) },
   });
   t.after(room.stop);
@@ -1578,7 +1529,7 @@ test('three-human setup reserves two friends and sends the chosen format', async
   assert.ok(seats, 'friends format offers a human player count');
   seats.props['onUpdate:modelValue'](3);
   const html = await room.render();
-  assert.match(html, /Игроков: 3 · Ботов: 2/);
+  assert.match(html, /3 位玩家 \+ 2 个机器人/);
   await room
     .nodes('v-btn')
     .find((node) => 'data-create-bot-game' in node.props)
@@ -1591,7 +1542,7 @@ test('three-human setup reserves two friends and sends the chosen format', async
         withFriend: true,
         humanSeats: 3,
         difficulty: 'regular',
-        language: 'ru',
+        language: 'zh-cn',
         playerCount: 5,
         playMode: 'classic',
       },
@@ -1609,7 +1560,7 @@ test('three-human preparation waits for both friends', async (t) => {
   });
   const room = await fixture('components/view/board/modules/BotGameChoices.vue', {
     props,
-    locale: 'ru',
+    locale: 'zh_CN',
     accessOverrides: { canPlay: vue.ref(true), botModes: vue.ref({ regular: true, smart: true }) },
   });
   t.after(room.stop);
@@ -1619,7 +1570,7 @@ test('three-human preparation waits for both friends', async (t) => {
   assert.deepEqual(room.sent, []);
   props.humanCount = 3;
   await room.render();
-  assert.match(room.html, /Игроков: 3 · Ботов: 2/);
+  assert.match(room.html, /3 位玩家 \+ 2 个机器人/);
   start = room.nodes('v-btn').find((node) => 'data-prepared-start' in node.props);
   assert.equal(start.props.disabled, false);
   await start.props.onClick();
@@ -1636,23 +1587,23 @@ test('friends waiting message counts missing humans as players join', async (t) 
   });
   const room = await fixture('components/view/board/modules/BotGameChoices.vue', {
     props,
-    locale: 'ru',
+    locale: 'zh_CN',
     accessOverrides: { canPlay: vue.ref(true), botModes: vue.ref({ regular: true, smart: true }) },
   });
   t.after(room.stop);
-  assert.match(room.html, /Свободных мест: 2/);
+  assert.match(room.html, /空位：2/);
   props.humanCount = 2;
-  assert.match(await room.render(), /Свободных мест: 1/);
+  assert.match(await room.render(), /空位：1/);
   props.humanCount = 3;
   const html = await room.render();
-  assert.doesNotMatch(html, /Свободных мест:/);
+  assert.doesNotMatch(html, /空位：/);
   assert.equal(room.nodes('v-btn').find((node) => 'data-prepared-start' in node.props).props.disabled, false);
 });
 
 test('solo setup sends the selected role and resets roles absent from a new table size', async (t) => {
   const room = await fixture('pages/lobby/BotGameSetup.vue', {
     props: { modelValue: true },
-    locale: 'ru',
+    locale: 'zh_CN',
     accessOverrides: {
       canPlay: vue.ref(true),
       canPlayLargeTables: vue.ref(true),
@@ -1662,7 +1613,7 @@ test('solo setup sends the selected role and resets roles absent from a new tabl
   t.after(room.stop);
   const select = () => room.nodes('v-select').find((node) => 'data-solo-role' in node.props);
   assert.ok(select());
-  assert.match(room.html, /Случайная роль/);
+  assert.match(room.html, /随机角色/);
   room
     .nodes('button')
     .find((node) => node.props['data-player-count'] === 7)
@@ -1692,7 +1643,7 @@ test('solo setup sends the selected role and resets roles absent from a new tabl
 test('friend setup hides the solo role selector and omits the previously selected role', async (t) => {
   const room = await fixture('pages/lobby/BotGameSetup.vue', {
     props: { modelValue: true },
-    locale: 'ru',
+    locale: 'zh_CN',
     accessOverrides: { canPlay: vue.ref(true), botModes: vue.ref({ regular: true, smart: true }) },
   });
   t.after(room.stop);
@@ -1720,37 +1671,29 @@ test('friend setup hides the solo role selector and omits the previously selecte
 test('setup role and language choices include artwork in options and selected values', async (t) => {
   const room = await fixture('pages/lobby/BotGameSetup.vue', {
     props: { modelValue: true },
-    locale: 'ru',
+    locale: 'zh_CN',
     accessOverrides: { canPlay: vue.ref(true), botModes: vue.ref({ regular: true, smart: true }) },
   });
   t.after(room.stop);
   const role = room.nodes('v-select').find((node) => 'data-solo-role' in node.props);
   const language = room.nodes('v-select').find((node) => 'data-bot-language' in node.props);
   assert.ok(role, 'role uses a select that supports images');
-  assert.ok(language, 'language uses a select that supports flags');
-  assert.deepEqual(
-    language.props.items.map((item) => item.value),
-    ['en', 'ru', 'zh-tw', 'es', 'vi', 'pt', 'zh-cn'],
-  );
-  assert.ok(language.props.items.every((item) => item.flag.endsWith('.svg')));
+  assert.equal(language, undefined);
   assert.match(room.html, /data-role-icon="unknown"/);
   assert.match(room.html, /data-role-icon="merlin"/);
-  assert.match(room.html, /src="\/flags\/en.svg"/);
   role.props['onUpdate:modelValue']('merlin');
-  language.props['onUpdate:modelValue']('ru');
   const html = await room.render();
   assert.match(html, /data-role-icon="merlin"/);
-  assert.match(html, /src="\/flags\/ru.svg"/);
   await room
     .nodes('v-btn')
     .find((node) => 'data-create-bot-game' in node.props)
     .props.onClick();
   assert.equal(room.sent[0][1].role, 'merlin');
-  assert.equal(room.sent[0][1].language, 'ru');
+  assert.equal(room.sent[0][1].language, 'zh-cn');
 });
 
 test('wiki play block exposes the same direct AI setup button as the lobby', async (t) => {
-  const room = await fixture('components/view/information/WikiPlayCta.vue', { locale: 'ru' });
+  const room = await fixture('components/view/information/WikiPlayCta.vue', { locale: 'zh_CN' });
   t.after(room.stop);
   const button = room.nodes('BotRoomButton')[0];
   assert.ok(button, 'wiki reuses the bot setup and active-room navigation flow');
@@ -1761,7 +1704,7 @@ test('guest AI creation resumes once access loads and retains the chosen setting
   const room = await fixture('pages/lobby/BotGameSetup.vue', {
     profile: null,
     props: { modelValue: true },
-    locale: 'ru',
+    locale: 'zh_CN',
     accessOverrides: {
       canPlay: vue.ref(false),
       botModes: vue.ref({ regular: false, smart: false }),
@@ -1796,7 +1739,7 @@ test('guest AI creation resumes once access loads and retains the chosen setting
         beginner: false,
         withFriend: false,
         difficulty: 'regular',
-        language: 'ru',
+        language: 'zh-cn',
         playerCount: 6,
         playMode: 'classic',
       },
@@ -1881,7 +1824,7 @@ test('AI button forwards setup failures through its existing error event', async
 test('friends can reserve every seat except one and shrink to a valid roster', async (t) => {
   const room = await fixture('pages/lobby/BotGameSetup.vue', {
     props: { modelValue: true, withFriend: true },
-    locale: 'ru',
+    locale: 'zh_CN',
     accessOverrides: {
       canPlay: vue.ref(true),
       canPlayLargeTables: vue.ref(true),
@@ -1900,7 +1843,7 @@ test('friends can reserve every seat except one and shrink to a valid roster', a
     [2, 3, 4, 5, 6, 7],
   );
   select().props['onUpdate:modelValue'](7);
-  assert.match(await room.render(), /Игроков: 7 · Ботов: 1/);
+  assert.match(await room.render(), /7 位玩家 \+ 1 个机器人/);
   await room
     .nodes('v-btn')
     .find((node) => 'data-create-bot-game' in node.props)
@@ -1915,13 +1858,13 @@ test('friends can reserve every seat except one and shrink to a valid roster', a
     room.nodes('option').map((node) => node.props.value),
     [2, 3, 4],
   );
-  assert.match(await room.render(), /Игроков: 4 · Ботов: 1/);
+  assert.match(await room.render(), /4 位玩家 \+ 1 个机器人/);
 });
 
 test('table preview shows exact role counts and updates with table size', async (t) => {
   const room = await fixture('pages/lobby/BotGameSetup.vue', {
     props: { modelValue: true },
-    locale: 'ru',
+    locale: 'zh_CN',
     accessOverrides: { canPlayLargeTables: vue.ref(true) },
   });
   t.after(room.stop);
@@ -1972,7 +1915,7 @@ test('switching first game to friends selects a playable standard mode', async (
 test('setup preview shows Lady of the Lake only for seven and eight seats', async (t) => {
   const room = await fixture('pages/lobby/BotGameSetup.vue', {
     props: { modelValue: true },
-    locale: 'ru',
+    locale: 'zh_CN',
     accessOverrides: { canPlayLargeTables: vue.ref(true) },
   });
   t.after(room.stop);
@@ -1982,13 +1925,13 @@ test('setup preview shows Lady of the Lake only for seven and eight seats', asyn
       .find((node) => node.props['data-player-count'] === count)
       .props.onClick();
     const html = await room.render();
-    assert.match(html, /Дополнения/);
+    assert.match(html, /插件/);
     if (count >= 7) {
-      assert.match(html, /Леди озера/);
-      assert.doesNotMatch(html, /Без дополнений/);
+      assert.match(html, /湖中仙女/);
+      assert.doesNotMatch(html, /无扩展/);
     } else {
-      assert.match(html, /Без дополнений/);
-      assert.doesNotMatch(html, /Леди озера/);
+      assert.match(html, /无扩展/);
+      assert.doesNotMatch(html, /湖中仙女/);
     }
   }
 });
@@ -1996,11 +1939,11 @@ test('setup preview shows Lady of the Lake only for seven and eight seats', asyn
 test('guest setup accepts difficulty settings before asking for a nickname', async (t) => {
   const room = await fixture('pages/lobby/BotGameSetup.vue', {
     props: { modelValue: true },
-    locale: 'ru',
+    locale: 'zh_CN',
     profile: null,
   });
   t.after(room.stop);
-  assert.doesNotMatch(room.html, /Настройки можно выбрать заранее/);
+  assert.doesNotMatch(room.html, /可以先选择设置/);
   for (const mode of ['regular', 'beginner']) {
     assert.equal(room.nodes('input').find((node) => node.props.value === mode).props.disabled, false);
   }
@@ -2050,7 +1993,7 @@ test('first game hides larger tables and restores them when changing difficulty'
 test('AI rows show dates only after completion', async (t) => {
   for (const finished of [false, true]) {
     const room = await fixture('pages/lobby/LobbyRoom.vue', {
-      locale: 'ru',
+      locale: 'zh_CN',
       props: {
         game: {
           uuid: 'date',
@@ -2071,17 +2014,16 @@ test('AI rows show dates only after completion', async (t) => {
   }
 });
 
-for (const language of ['es', 'vi']) {
+for (const language of ['zh-cn']) {
   test(`AI setup creates and starts a room using ${language}`, async (t) => {
     const setup = await fixture('pages/lobby/BotGameSetup.vue', {
       props: { modelValue: true },
-      locale: language,
+      locale: 'zh_CN',
       accessOverrides: { canPlay: vue.ref(true), botModes: vue.ref({ regular: true }) },
     });
     t.after(setup.stop);
     const select = setup.nodes('v-select').find((node) => 'data-bot-language' in node.props);
-    assert.equal(select.props.modelValue, language);
-    assert.ok(select.props.items.some((item) => item.value === language));
+    assert.equal(select, undefined);
     await setup
       .nodes('v-btn')
       .find((node) => 'data-create-bot-game' in node.props)
@@ -2136,22 +2078,22 @@ const openLobbyAi = async (room) => {
   await room.render();
 };
 test('lobby AI setup makes seat impact, role sides and the launch action easy to scan', async (t) => {
-  const room = await lobbyAiFixture({ locale: 'ru' });
+  const room = await lobbyAiFixture({ locale: 'zh_CN' });
   t.after(room.stop);
   await openLobbyAi(room);
   const html = await room.render();
   const sizes = room.nodes('button').filter((node) => node.props?.['data-lobby-ai-size']);
   for (const size of sizes) {
     const text = await renderToString(vue.createSSRApp({ render: () => size }));
-    assert.match(text, /Ботов:/, 'every size explains the number of bots before selecting it');
+    assert.match(text, /机器人：/, 'every size explains the number of bots before selecting it');
   }
   assert.equal((html.match(/data-role-icon=/g) || []).length, 5);
-  assert.match(html, /Добро/);
-  assert.match(html, /Зло/);
+  assert.match(html, /正义/);
+  assert.match(html, /邪恶/);
   assert.ok(room.nodes('footer').some((node) => node.props?.class === 'dialog-actions'));
   const close = room.nodes('button').find((node) => 'data-close-lobby-ai' in node.props);
-  assert.equal(close.props['aria-label'], 'Закрыть');
-  assert.match(html, /Голосовой чат они не слышат/);
+  assert.equal(close.props['aria-label'], '关闭');
+  assert.match(html, /听不到语音聊天/);
 });
 test('lobby AI language choices show local flags and preserve the selected launch language', async (t) => {
   const room = await lobbyAiFixture({
@@ -2160,20 +2102,13 @@ test('lobby AI language choices show local flags and preserve the selected launc
   t.after(room.stop);
   await openLobbyAi(room);
   const select = room.nodes('v-select').find((node) => 'data-lobby-ai-language' in node.props);
-  assert.ok(select);
-  for (const language of select.props.items) {
-    assert.equal(language.flag, `/flags/${language.value}.svg`);
-    assert.ok(fs.existsSync(path.join(__dirname, '../public', language.flag)));
-  }
-  assert.match(await room.render(), /src="\/flags\/en.svg"/);
-  select.props['onUpdate:modelValue']('vi');
-  await room.render();
+  assert.equal(select, undefined);
   await launchButton(room).props.onClick();
-  assert.equal(room.sent.at(-1)[2].language, 'vi');
+  assert.equal(room.sent.at(-1)[2].language, 'zh-cn');
 });
 test('lobby AI shows unlocked player counts, fixed roles and selected language launch payload', async (t) => {
   const room = await lobbyAiFixture({
-    locale: 'ru',
+    locale: 'zh_CN',
     acknowledge: async (event) => (event === 'startLobbyAiRoom' ? { ok: true } : lobbyAccess),
   });
   t.after(room.stop);
@@ -2209,7 +2144,7 @@ test('lobby AI shows unlocked player counts, fixed roles and selected language l
   assert.deepEqual(room.sent.at(-1), [
     'startLobbyAiRoom',
     'lobby-room',
-    { playerCount: 5, language: 'ru', humanPlayerIDs: ['owner', 'friend'], playMode: 'classic' },
+    { playerCount: 5, language: 'zh-cn', humanPlayerIDs: ['owner', 'friend'], playMode: 'classic' },
   ]);
 });
 test('lobby AI invalidates confirmation when the roster changes and requires reopening', async (t) => {
@@ -2301,7 +2236,7 @@ test('lobby AI suppresses duplicate launches and renders a server failure', asyn
   assert.equal(room.sent.filter(([event]) => event === 'startLobbyAiRoom').length, 1);
   release({ error: 'The strong bots are busy' });
   await pending;
-  assert.match(await room.render(), /Could not start the match/);
+  assert.match(await room.render(), /无法开始对局/);
   assert.equal(launchButton(room).props.loading, false);
 });
 test('lobby AI offers all large tables and previews fixed roles and Lady', async (t) => {
@@ -2340,7 +2275,7 @@ test('lobby AI offers all large tables and previews fixed roles and Lady', async
       ['oberon', 1],
     ],
   );
-  assert.match(await room.render(), /Lady of the lake/);
+  assert.match(await room.render(), /湖中仙女/);
 });
 for (const locale of locales) {
   test(`lobby AI explanations are translated in ${locale}`, async (t) => {

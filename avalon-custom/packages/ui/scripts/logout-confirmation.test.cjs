@@ -32,7 +32,7 @@ test('requesting logout leaves the account active until explicit confirmation', 
   state.confirmLogout();
   assert.equal(state.logoutDialog, false);
   assert.deepEqual(actions, [
-    ['navigate', '/ru/'],
+    ['navigate', '/zh-cn/'],
     ['commit', 'clearUserProfile'],
   ]);
   state.confirmLogout();

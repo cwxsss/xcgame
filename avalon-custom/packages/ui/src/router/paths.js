@@ -7,14 +7,13 @@ function basePath(path) {
 }
 
 function localizedPath(path, language) {
-  const prefix = language.toLowerCase() === 'en' ? '' : `/${language.toLowerCase()}`;
-  return prefix + basePath(path);
+  const normalized = basePath(path);
+  if (isNeutralPath(normalized)) return normalized;
+  return `/zh-cn${normalized}`;
 }
 
 function languageSwitchTarget(path, language, availableLocales, hash = '') {
-  const available =
-    !availableLocales || availableLocales.some((locale) => locale.toLowerCase() === language.toLowerCase());
-  return { path: localizedPath(available ? path : '/', language), hash: available ? hash : '' };
+  return { path: localizedPath(path, 'zh-CN'), hash };
 }
 
 function isNeutralPath(path) {

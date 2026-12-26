@@ -50,7 +50,7 @@ test('successful registration opens the welcome dialog after reaching the lobby'
   await state.registerUser();
   assert.equal(state.overlay, false);
   assert.deepEqual(actions, [
-    ['navigate', '/'],
+    ['navigate', '/zh-cn/'],
     ['emit', 'registered'],
   ]);
 });
@@ -198,7 +198,7 @@ test('a request from a previous page cannot resume after navigation', async () =
   state.continuation = { route: '/lobby/', resume: () => actions.push(['created-room']) };
   await state.registerUser();
   assert.deepEqual(actions, [
-    ['navigate', '/'],
+    ['navigate', '/zh-cn/'],
     ['emit', 'registered'],
   ]);
 });
@@ -226,17 +226,21 @@ test('joining after authentication seats the user instead of leaving an already 
     '@/helpers/event-bus': { default: { emit: (...args) => requests.push(args) } },
   });
   const roomState = vue.reactive({ roomID: 'invited-room', players: [], stage: 'created' });
-  const state = options.setup({ roomState });
+  const seatEvents = [];
+  const state = options.setup({ roomState }, { emit: (...args) => seatEvents.push(args) });
   state.onJoinClick();
+  assert.deepEqual(seatEvents, []);
   assert.deepEqual(sent, []);
   const resume = requests.find(([event]) => event === 'openAuthModal')[1];
   assert.equal(typeof resume, 'function');
   store.state.profile = { id: 'new-user' };
   await resume();
-  assert.deepEqual(sent, [['joinGame', 'invited-room']]);
+  assert.deepEqual(seatEvents, [['change-seat', 'join']]);
+  assert.deepEqual(sent, []);
   roomState.players.push({ id: 'new-user' });
   await resume();
-  assert.deepEqual(sent, [['joinGame', 'invited-room']]);
+  assert.deepEqual(seatEvents, [['change-seat', 'join']]);
+  assert.deepEqual(sent, []);
 });
 
 for (const method of ['registerUser', 'loginInAccount']) {
@@ -258,3 +262,46 @@ for (const method of ['registerUser', 'loginInAccount']) {
     assert.equal(state.overlay, true);
   });
 }
+
+test('the hall welcome dialog offers AI and friends without resolving the standalone community route', async (t) => {
+  const { compile, createSSRApp } = require('vue');
+  const { renderToString } = require('vue/server-renderer');
+  const path = '../src/components/user/WelcomeModal.vue';
+  const { descriptor } = parse(fs.readFileSync(require.resolve(path), 'utf8'));
+  const render = compile(descriptor.template.content);
+  const original = process.env.VUE_APP_HALL_BASE;
+  t.after(() => {
+    if (original === undefined) delete process.env.VUE_APP_HALL_BASE;
+    else process.env.VUE_APP_HALL_BASE = original;
+  });
+
+  for (const embedded of [true, false]) {
+    process.env.VUE_APP_HALL_BASE = embedded ? '/avalon/' : '/';
+    const options = component(path, {
+      '@/helpers/acquisition': { trackOnboarding() {} },
+      '@/router/paths': require('../src/router/paths.js'),
+    });
+    const app = createSSRApp({ ...options, components: {}, render }, { modelValue: true });
+    app.config.globalProperties.$t = (key) => key;
+    app.config.globalProperties.$i18n = { locale: 'en' };
+    app.config.globalProperties.$router = {
+      resolve({ name }) {
+        assert.equal(embedded, false, 'community must not resolve in the hall');
+        assert.equal(name, 'community_group');
+        return { path: '/community/groups/' };
+      },
+    };
+    for (const name of ['v-dialog', 'v-card', 'v-btn', 'v-icon', 'BotRoomButton']) {
+      app.component(name, {
+        inheritAttrs: false,
+        render() {
+          return this.$slots.default?.();
+        },
+      });
+    }
+    const html = await renderToString(app);
+    assert.match(html, /welcome-ai-title/);
+    assert.match(html, /welcome-friends-title/);
+    assert.equal(html.includes('welcome-board-title'), !embedded);
+  }
+});

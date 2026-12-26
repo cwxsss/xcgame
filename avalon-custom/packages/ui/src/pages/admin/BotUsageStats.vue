@@ -71,20 +71,6 @@
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="statusIcons[game.status]" /></svg>
                     {{ $t(`aiArena.${game.status}`) }}
                   </span>
-                  <span
-                    class="game-badge language-badge"
-                    :title="`${$t('aiArena.usageLanguage')}: ${language(game.language)}`"
-                  >
-                    <img
-                      v-if="game.language"
-                      :src="`/flags/${game.language}.svg`"
-                      alt=""
-                      width="24"
-                      height="16"
-                      class="language-flag"
-                    />
-                    <span>{{ game.language ? game.language.toUpperCase() : $t('aiArena.usageNoData') }}</span>
-                  </span>
                 </div>
                 <span class="details-label"
                   ><span class="when-closed">{{ $t('aiArena.usageDetails') }}</span
@@ -168,10 +154,6 @@
                       <dd>{{ setting.reasoning || $t('aiArena.usageNoData') }}</dd>
                     </div>
                   </template>
-                  <div>
-                    <dt>{{ $t('aiArena.usageLanguage') }}</dt>
-                    <dd>{{ language(game.language) }}</dd>
-                  </div>
                 </dl>
                 <dl class="game-options">
                   <div>
@@ -265,8 +247,6 @@ const mode = (game: AiGameUsage) =>
   t(
     `aiArena.${game.mode === 'custom' ? 'usageCustom' : `dashboardMode${game.mode === 'beginner' ? 'beginner' : 'regular'}`}`,
   );
-const language = (value?: string) =>
-  value ? new Intl.DisplayNames([locale.value], { type: 'language' }).of(value) : t('aiArena.usageNoData');
 function optionList(options: object | undefined, group: string, counts = false) {
   return (
     Object.entries(options ?? {})
@@ -444,11 +424,6 @@ select {
   font-size: 0.8rem;
   line-height: 1.4;
 }
-.language-flag {
-  flex-shrink: 0;
-  border-radius: 2px;
-  object-fit: cover;
-}
 .game-badge svg {
   width: 1rem;
   height: 1rem;
@@ -470,9 +445,6 @@ select {
 }
 .status-stopped,
 .status-ready,
-.language-badge {
-  color: rgba(var(--v-theme-on-surface), 0.8);
-}
 .game-identity time {
   font-weight: 600;
 }
