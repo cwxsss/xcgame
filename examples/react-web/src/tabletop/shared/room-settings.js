@@ -29,9 +29,16 @@ export const seriesSettings = [
   ],
 ];
 
+// 斗地主的记牌器在开局前决定。0 表示不限次数，正数按每次展开扣除一次。
+export const doudizhuSettings = [
+  ...seriesSettings,
+  ['记牌器', 'counterEnabled', [true, false], ['开启', '关闭']],
+  ['每人每局记牌次数', 'counterUses', [0]],
+];
+
 export const settingsFor = (game) => {
   // 斗地主的附加玩法单独配置。
-  if (game === 'doudizhu') return seriesSettings;
+  if (game === 'doudizhu') return doudizhuSettings;
   return [
     ...seriesSettings,
     [

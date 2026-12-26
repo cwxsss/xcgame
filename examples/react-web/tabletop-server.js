@@ -540,7 +540,11 @@ async function rematch(ctx, matchID) {
   };
 }
 
-const publicMatchData = (matchID, metadata, state) => ({
+const publicMatchData = (
+  matchID,
+  { counterUsage: _usage, ...metadata },
+  state,
+) => ({
   ...metadata,
   matchID,
   seatingOpen: isWaiting(state?.G) && !state?.G?.bots?.length,
@@ -868,6 +872,48 @@ async function resolveMatchSeat(ctx, gameName, matchID) {
     ctx.throw(403, 'Seat credentials are no longer valid');
   }
   ctx.body = { playerID: String(matched[0]) };
+}
+
+// 记牌器可以在别人出牌时开关。与出牌共用房间队列，单独保存次数，
+// 不产生游戏操作，也不重置当前玩家的时钟。
+async function updateCounter(ctx, matchID) {
+  const { credentials, playerID, round, open } = ctx.request.body ?? {};
+  const { metadata, state } = await server.db.fetch(matchID, {
+    metadata: true,
+    state: true,
+  });
+  if (metadata?.gameName !== 'doudizhu' || !state) ctx.throw(404);
+  if (
+    typeof playerID !== 'string' ||
+    !/^[012]$/.test(playerID) ||
+    !credentials ||
+    credentials !== metadata.players[playerID]?.credentials
+  )
+    ctx.throw(403);
+  if (open !== undefined && typeof open !== 'boolean') ctx.throw(400);
+  const { G } = state;
+  if (
+    !G.started ||
+    G.winners ||
+    state.ctx.gameover ||
+    round !== G.series?.round
+  )
+    ctx.throw(409);
+  const limit = G.options?.counterUses;
+  if (!G.options?.counterEnabled || !limit) ctx.throw(409);
+  const usage =
+    metadata.counterUsage?.round === round ? metadata.counterUsage : { round };
+  const current = usage[playerID] ?? { used: 0, open: false };
+  if (
+    open !== undefined &&
+    open !== current.open &&
+    (!open || current.used < limit)
+  ) {
+    usage[playerID] = { open, used: current.used + Number(open) };
+    await server.db.setMetadata(matchID, { ...metadata, counterUsage: usage });
+  }
+  const result = usage[playerID] ?? current;
+  ctx.body = { round, open: result.open, remaining: limit - result.used };
 }
 
 async function swapSplendorSeats(ctx, matchID) {
@@ -1435,6 +1481,17 @@ server.app.use(async (ctx, next) => {
         server.transport
           .getMatchQueue(matchID)
           .add(() => changeSplendorPause(ctx, matchID)),
+      );
+    }
+    if (
+      ctx.method === 'POST' &&
+      gameName === 'doudizhu' &&
+      action === 'counter'
+    ) {
+      return parseRoomRequest(ctx, () =>
+        server.transport
+          .getMatchQueue(matchID)
+          .add(() => updateCounter(ctx, matchID)),
       );
     }
     if (ctx.method === 'POST' && action === 'cancel-autoplay') {

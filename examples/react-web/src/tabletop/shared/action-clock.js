@@ -3,7 +3,7 @@ import { INVALID_MOVE } from 'boardgame.io/core';
 const secondsFor = (G) =>
   G.actionSeconds ?? (G.timer?.durationMs ?? 60000) / 1000;
 
-export function updateClocks(G, { label, seats, key }) {
+export function updateClocks(G, { label, seats, key, seconds }) {
   const now = Date.now();
   const current = G.actionClocks;
   const counts = { ...G.timeoutCounts };
@@ -15,7 +15,7 @@ export function updateClocks(G, { label, seats, key }) {
   }
   const sameStep = current?.key === key;
   const previous = sameStep && !G.resetActionClocks ? current.deadlines : {};
-  const endsAt = now + secondsFor(G) * 1000;
+  const endsAt = now + (seconds ?? secondsFor(G)) * 1000;
   const deadlines = Object.fromEntries(
     seats
       .filter((id) => id != null && !G.bots?.includes(id))
@@ -26,6 +26,7 @@ export function updateClocks(G, { label, seats, key }) {
     timeoutCounts: counts,
     resetActionClocks: false,
     actionClocks: {
+      ...(seconds != null ? { seconds } : {}),
       key,
       label,
       deadlines,
@@ -38,7 +39,7 @@ export function actionClockView(G, playerID) {
   const deadlines = G.actionClocks?.deadlines ?? {};
   const endsAt = deadlines[playerID];
   return {
-    actionSeconds: secondsFor(G),
+    actionSeconds: G.actionClocks?.seconds ?? secondsFor(G),
     actionDeadlines: deadlines,
     actionClock: endsAt ? { label: G.actionClocks.label, endsAt } : null,
   };

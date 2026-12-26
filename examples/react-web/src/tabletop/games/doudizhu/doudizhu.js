@@ -2,7 +2,7 @@ import { ActivePlayers, INVALID_MOVE, TurnOrder } from 'boardgame.io/core';
 import { buildLobbyMoves } from '../../shared/lobby-moves';
 import { actionClockView, updateClocks } from '../../shared/action-clock';
 import { chooseDdzDouble } from './bot';
-import { classifyDdzHand } from './hands';
+import { classifyDdzHand, findAllDdzHints } from './hands';
 import {
   createSeriesState,
   recordSeriesRound,
@@ -232,8 +232,20 @@ function bidLandlord({ G, playerID, random, events }, action) {
 function updateDdzActionClocks({ G, ctx }) {
   const finished = Boolean(G.winners);
   const unlimited = (G.actionSeconds ?? 60) === 0;
+  const currentID =
+    ctx.currentPlayer == null ? null : String(ctx.currentPlayer);
+  const currentPlayer = currentID == null ? null : G.players[Number(currentID)];
+  const activeLastPlay =
+    G.stage === 'play' && G.lastPlayer !== currentID ? G.lastPlay : null;
+  const noPlayableReply =
+    !finished &&
+    !G.isPaodekuai &&
+    currentPlayer &&
+    activeLastPlay &&
+    findAllDdzHints(currentPlayer.hand, activeLastPlay, G.wildRank).length ===
+      0;
   const seats =
-    finished || unlimited
+    finished || (unlimited && !noPlayableReply)
       ? []
       : G.stage === 'double'
         ? G.players
@@ -243,7 +255,8 @@ function updateDdzActionClocks({ G, ctx }) {
           ? []
           : [ctx.currentPlayer];
   return updateClocks(G, {
-    label: finished || unlimited ? null : '回合操作',
+    seconds: noPlayableReply ? 10 : undefined,
+    label: finished || (unlimited && !noPlayableReply) ? null : '回合操作',
     seats,
     key: [ctx.turn, ctx.currentPlayer, G.stage, finished].join(':'),
   });
@@ -258,6 +271,14 @@ function configureTable({ G, playerID }, key, value) {
   if (String(playerID) !== '0' || G.started) return INVALID_MOVE;
   if (key === 'seconds' && STEP_SECONDS.includes(value)) {
     G.actionSeconds = value;
+  } else if (
+    (key === 'counterEnabled' && typeof value === 'boolean') ||
+    (key === 'counterUses' &&
+      Number.isInteger(value) &&
+      value >= 0 &&
+      value <= 99)
+  ) {
+    G.options[key] = value;
   } else if (key !== 'seriesTarget' || !SERIES_TARGETS.includes(value)) {
     return INVALID_MOVE;
   }
@@ -276,6 +297,12 @@ export const Doudizhu = {
   disableUndo: true,
   setup({ ctx }, options = {}) {
     const laizi = options?.laizi === true;
+    const counter = {
+      counterEnabled: options?.counterEnabled !== false,
+      counterUses: Number.isInteger(options?.counterUses)
+        ? Math.min(99, Math.max(0, options.counterUses))
+        : 0,
+    };
     const seconds = STEP_SECONDS.includes(options?.seconds)
       ? options.seconds
       : 60;
@@ -284,6 +311,7 @@ export const Doudizhu = {
       : 1;
     return {
       options: {
+        ...counter,
         laizi,
         noShuffle: options?.noShuffle === true,
       },
@@ -292,6 +320,7 @@ export const Doudizhu = {
       ready: Array.from({ length: ctx.numPlayers }, () => false),
       actionSeconds: seconds,
       settings: {
+        ...counter,
         seriesTarget,
         seconds,
         ...(['easy', 'hard'].includes(options?.difficulty)

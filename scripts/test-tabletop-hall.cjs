@@ -191,7 +191,11 @@ async function checkCatalogCreation(context, base) {
           index: (await select.locator('option').count()) - 1,
         });
       }
-      if (game === 'doudizhu') await form.getByLabel('癞子').check();
+      if (game === 'doudizhu') {
+        await form.getByLabel('癞子').check();
+        await form.locator('#hall-counter-enabled').selectOption('false');
+        await form.locator('#hall-counter-uses').fill('7');
+      }
       const created = page.waitForResponse(
         (res) =>
           res.url() === base + '/games/' + game + '/create-seat' &&
@@ -200,11 +204,34 @@ async function checkCatalogCreation(context, base) {
       await form.locator('button[type=submit]').first().click();
       const response = await created;
       assert.equal(response.status(), 200, game);
+      if (game === 'doudizhu') {
+        const payload = JSON.parse(response.request().postData());
+        assert.equal(payload.setupData.counterEnabled, false);
+        assert.equal(payload.setupData.counterUses, 7);
+      }
       const { matchID } = await response.json();
       await page.waitForURL(
         (url) => url.hash === '#/room/' + game + '/' + matchID,
       );
       await page.locator('.mg-lobby, .splendor-mobile-lobby').first().waitFor();
+      if (game === 'doudizhu') {
+        const counter = page.locator('.cr-config');
+        assert.equal(await counter.getByLabel('记牌器').inputValue(), 'false');
+        assert.equal(
+          await counter.getByLabel('每人每局记牌次数').inputValue(),
+          '7',
+        );
+        assert.equal(await counter.getByLabel('记牌器').isDisabled(), false);
+        await counter.getByLabel('记牌器').selectOption('false');
+        await counter.getByLabel('每人每局记牌次数').fill('3');
+        await page.waitForFunction(
+          () =>
+            document.querySelector('[aria-label="记牌器"]')?.value ===
+              'false' &&
+            document.querySelector('[aria-label="每人每局记牌次数"]')?.value ===
+              '3',
+        );
+      }
       const menu = page.getByRole('button', { name: '打开房间功能菜单' });
       for (const width of [320, 390, 1280]) {
         await page.setViewportSize({

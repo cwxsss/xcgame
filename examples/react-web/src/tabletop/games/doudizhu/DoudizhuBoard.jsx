@@ -32,6 +32,7 @@ import {
 } from './TableInteractions';
 import { PlayEffect } from './PlayEffect';
 import { usePlayFeedback } from './usePlayFeedback';
+import { useCounter } from './useCounter';
 import Settlement from './Settlement';
 import { CardSettings } from '../../shared/CardTools';
 import { FullscreenButton } from '../../shared/FullscreenButton';
@@ -227,6 +228,8 @@ export function DoudizhuBoard({
   ctx,
   moves,
   playerID,
+  matchID,
+  credentials,
   matchData,
   isActive,
   isConnected,
@@ -242,7 +245,8 @@ export function DoudizhuBoard({
   const me = G.players[Number(myId)];
   const voiceSpeakers = useVoiceSpeakers();
   const [selectedIds, setSelectedIds] = useState(() => new Set());
-  const [showCounter, setShowCounter] = useState(false);
+  const counter = useCounter(G, matchID, myId, credentials, isConnected);
+  const showCounter = counter.open;
   const [soundOn, setSoundOn] = useState(true);
   const [now, setNow] = useState(Date.now);
   const dragRef = useRef(null);
@@ -696,15 +700,18 @@ export function DoudizhuBoard({
           </KittyCards>
         )}
         <div className="ddz-table-tools">
-          <button
+          {counter.enabled && <button
             type="button"
-            className={`xq-sound-btn${showCounter ? ' is-active' : ''}`}
+            className={`xq-sound-btn ddz-counter-toggle${showCounter ? ' is-active' : ''}`}
             aria-label="记牌器"
             aria-pressed={showCounter}
-            onClick={() => setShowCounter((v) => !v)}
+            disabled={counter.disabled}
+            title={counter.title}
+            onClick={counter.toggle}
           >
             📋<span> 记牌器</span>
-          </button>
+            {counter.badge != null && <b aria-live="polite">{counter.badge}</b>}
+          </button>}
           {themePicker}
           {musicPicker}
           <button

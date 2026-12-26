@@ -39,6 +39,8 @@ function bid(state, ...actions) {
 
 test('默认经典，底牌和对手手牌在叫抢时隐藏', () => {
   expect(start().G.options).toEqual({
+    counterEnabled: true,
+    counterUses: 0,
     laizi: false,
     noShuffle: false,
   });
@@ -308,13 +310,37 @@ test('旧房间保留的难度和历史记录不影响规则 AI，连续过牌�
   expect(chooseDoudizhuMove(state.G, '1').name).toBe('playCards');
 });
 
+test('记牌器开关与次数由房主开局前设置，限制为不限或每人每局 1 至 99 次', () => {
+  const G = Doudizhu.setup(
+    { ctx: { numPlayers: 3 } },
+    { counterEnabled: false, counterUses: 4 },
+  );
+  const change = Doudizhu.phases.lobby.moves.configureTable.move;
+  expect(G.settings).toMatchObject({ counterEnabled: false, counterUses: 4 });
+  expect(change({ G, playerID: '1' }, 'counterEnabled', true)).toBe(
+    INVALID_MOVE,
+  );
+  for (const value of [-1, 0.5, '1', 100])
+    expect(change({ G, playerID: '0' }, 'counterUses', value)).toBe(
+      INVALID_MOVE,
+    );
+  change({ G, playerID: '0' }, 'counterEnabled', true);
+  change({ G, playerID: '0' }, 'counterUses', 2);
+  for (const source of [G.options, G.settings])
+    expect(source).toMatchObject({ counterEnabled: true, counterUses: 2 });
+  G.started = true;
+  expect(change({ G, playerID: '0' }, 'counterUses', 0)).toBe(INVALID_MOVE);
+});
+
 test('局数和每步限时可配置，非房主不能修改，空 setupData 使用默认值', () => {
   expect(Doudizhu.setup({ ctx: { numPlayers: 3 } }, null).settings).toEqual({
+    counterEnabled: true,
+    counterUses: 0,
     seriesTarget: 1,
     seconds: 60,
   });
   const state = start({ seriesTarget: 5, seconds: 15 });
-  expect(state.G.settings).toEqual({ seriesTarget: 5, seconds: 15 });
+  expect(state.G.settings).toMatchObject({ seriesTarget: 5, seconds: 15 });
   expect(state.G.series).toMatchObject({ target: 5, round: 1 });
   expect(state.G.actionSeconds).toBe(15);
   expect(

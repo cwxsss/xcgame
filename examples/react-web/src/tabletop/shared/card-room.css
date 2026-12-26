@@ -418,7 +418,8 @@
 .cr-config label {
   font-size: 13px;
 }
-.cr-config select {
+.cr-config select,
+.cr-config input[type='number'] {
   display: block;
   border: 1px solid #ac9569;
   border-radius: 8px;

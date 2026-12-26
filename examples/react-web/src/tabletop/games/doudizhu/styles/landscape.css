@@ -309,6 +309,26 @@
     background: #fce2a0;
   }
 
+  .ddz-counter-toggle {
+    position: relative;
+  }
+
+  .ddz-counter-toggle b {
+    position: absolute;
+    inset: -2px -2px auto auto;
+    min-width: 14px;
+    border-radius: 8px;
+    background: #ffde85;
+    color: #362808;
+    padding-inline: 2px;
+    font-size: 10px;
+    line-height: 14px;
+  }
+
+  .ddz-counter-toggle:disabled {
+    opacity: 0.65;
+  }
+
   .ddz-kitty-box {
     padding: 0 5px;
     color: #ffeca9;

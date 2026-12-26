@@ -150,25 +150,60 @@ function RoomOptions({ gameKey, gameItem, options, setOptions }) {
         </SelectField>
       )}
       {gameKey === 'doudizhu' && (
-        <fieldset className="tt-modern-checks">
-          <legend>附加玩法</legend>
-          <label>
-            <input
-              type="checkbox"
-              checked={options.laizi}
-              onChange={(event) => patch('laizi', event.target.checked)}
-            />
-            癞子
-          </label>
-          <label>
-            <input
-              type="checkbox"
-              checked={options.noShuffle}
-              onChange={(event) => patch('noShuffle', event.target.checked)}
-            />
-            不洗牌
-          </label>
-        </fieldset>
+        <>
+          <fieldset className="tt-modern-checks">
+            <legend>附加玩法</legend>
+            <label>
+              <input
+                type="checkbox"
+                checked={options.laizi}
+                onChange={(event) => patch('laizi', event.target.checked)}
+              />
+              癞子
+            </label>
+            <label>
+              <input
+                type="checkbox"
+                checked={options.noShuffle}
+                onChange={(event) => patch('noShuffle', event.target.checked)}
+              />
+              不洗牌
+            </label>
+          </fieldset>
+          <div className="tt-modern-option-grid tt-modern-counter-options">
+            <SelectField
+              label="记牌器"
+              id="hall-counter-enabled"
+              value={String(options.counterEnabled)}
+              onChange={(value) => patch('counterEnabled', value === 'true')}
+            >
+              <option value="true">开启</option>
+              <option value="false">关闭</option>
+            </SelectField>
+            <label className="tt-modern-field" htmlFor="hall-counter-uses">
+              <span>每人每局记牌次数</span>
+              <input
+                id="hall-counter-uses"
+                type="number"
+                inputMode="numeric"
+                min="0"
+                max="99"
+                step="1"
+                value={options.counterUses}
+                onChange={(event) => {
+                  const value = Math.max(
+                    0,
+                    Math.min(99, Math.trunc(Number(event.target.value) || 0)),
+                  );
+                  patch('counterUses', value);
+                }}
+              />
+            </label>
+          </div>
+          <small className="tt-modern-option-note">
+            记牌器每次展开扣除一次，次数为 0 表示不限。
+          </small>
+        </>
       )}
     </div>
   );

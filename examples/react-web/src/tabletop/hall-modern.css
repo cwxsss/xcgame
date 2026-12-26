@@ -250,7 +250,8 @@
   font-weight: 800;
   font-size: 0.82rem;
 }
-.tt-modern-field select {
+.tt-modern-field select,
+.tt-modern-field input[type='number'] {
   width: 100%;
   min-height: 2.4rem;
   border: 1px solid #d4ddd6;
@@ -258,6 +259,10 @@
   background: #fff;
   padding: 0.35rem 0.55rem;
   color: var(--hall-ink);
+}
+.tt-modern-option-note {
+  color: var(--hall-muted);
+  font-size: 0.76rem;
 }
 .tt-modern-checks {
   display: flex;

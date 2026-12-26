@@ -618,6 +618,7 @@ async function checkVoiceDrag(page) {
 async function checkDoudizhuSeats(browser, base, post, cookie) {
   const { matchID } = await post('/games/doudizhu/create', {
     numPlayers: 3,
+    setupData: { seriesTarget: 5, counterUses: 1 },
     unlisted: true,
   });
   const contexts = [];
@@ -708,6 +709,18 @@ async function checkDoudizhuSeats(browser, base, post, cookie) {
       }
     };
     await check(0);
+    const limited = button(1, '记牌器');
+    await limited.click();
+    await pages[1].locator('.ddz-counter-bar').waitFor();
+    await limited.click();
+    await pages[1].locator('.ddz-counter-bar').waitFor({ state: 'hidden' });
+    assert.ok(await limited.isDisabled());
+    assert.equal(await button(0, '记牌器').locator('b').textContent(), '1');
+    await pages[1].reload();
+    await pages[1]
+      .locator('.ddz-counter-toggle:disabled b')
+      .filter({ hasText: '0' })
+      .waitFor();
     await button(0, '提示').click();
     await button(0, '出牌').click();
     await check(1);
@@ -750,6 +763,78 @@ async function checkDoudizhuSeats(browser, base, post, cookie) {
       );
     }
     await checkVoiceDrag(host);
+    await host.setViewportSize({ width: 1280, height: 844 });
+    async function finishHand(lead, selected = false) {
+      const second = (lead + 1) % 3;
+      for (let i = 0; i < 20; i++) {
+        if (i || !selected) await button(lead, '提示').click();
+        await button(lead, '出牌').click();
+        await pages[second]
+          .locator('.ddz-settlement, .ddz-play-actions')
+          .first()
+          .waitFor();
+        if (await pages[second].locator('.ddz-settlement').count()) break;
+        await button(second, '不出').click();
+        await button((lead + 2) % 3, '不出').click();
+      }
+      await host.locator('.ddz-settlement').waitFor();
+      await host.locator('.voice-quick-talk.is-live').waitFor();
+    }
+    await finishHand(0, true);
+    await button(0, '下一局').click();
+    const checkDeal = () =>
+      host.waitForFunction(
+        () => {
+          const hand = document.querySelectorAll('.ddz-hand-fan .ddz-card');
+          return (
+            hand.length === 17 &&
+            getComputedStyle(hand[0]).opacity === '1' &&
+            getComputedStyle(hand[16]).opacity === '0'
+          );
+        },
+        null,
+        { timeout: 4500 },
+      );
+    await checkDeal();
+    await host.getByText('正在发牌…').waitFor({ state: 'hidden' });
+    assert.equal(await limited.locator('b').textContent(), '1');
+    assert.ok(await limited.isEnabled());
+    assert.equal(await host.locator('.voice-quick-talk.is-live').count(), 1);
+    console.log('记牌器按人扣次、重载保留、局间重置与续局逐张发牌通过');
+    const first = await Promise.any(
+      pages.map(async (_, i) => {
+        await button(i, '叫地主').waitFor();
+        return i;
+      }),
+    );
+    await button(first, '叫地主').click();
+    await button((first + 1) % 3, '不抢').click();
+    await button((first + 2) % 3, '不抢').click();
+    for (const i of [0, 1, 2]) await button(i, '不加倍').click();
+    await finishHand(first);
+    host.once('dialog', (dialog) => dialog.accept());
+    await button(0, '结束系列').click();
+    for (const i of [0, 1, 2]) {
+      await button(i, '再来一局').click();
+      await pages[i].locator('.mg-lobby').waitFor();
+    }
+    await host.locator('.voice-quick-talk.is-live').waitFor();
+    const config = host.locator('.cr-config');
+    assert.equal(await config.getByLabel('每人每局记牌次数').inputValue(), '1');
+    await config.getByLabel('记牌器', { exact: true }).selectOption('false');
+    await pages[1].waitForFunction(
+      () =>
+        document.querySelector('.cr-config select[aria-label="记牌器"]')
+          .value === 'false',
+    );
+    for (const i of [0, 1, 2]) {
+      await button(i, '准备').click();
+      await button(i, '取消准备').waitFor();
+    }
+    await button(0, '开始游戏').click();
+    await checkDeal();
+    assert.equal(await button(0, '记牌器').count(), 0);
+    console.log('总排名后再来一局、保留语音、房主关闭记牌器和逐张起牌通过');
     console.log('斗地主三端出牌闹钟、过牌轮转与本人积分对齐通过');
   } finally {
     await Promise.all(contexts.map((context) => context.close()));
