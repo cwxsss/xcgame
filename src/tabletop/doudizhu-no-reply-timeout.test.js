@@ -40,7 +40,7 @@ test('没有可压牌型时只等待 10 秒', () => {
   const next = Doudizhu.phases.play.turn.onMove(
     clockState({ hand: [card(1, 3)] }),
   );
-  expect(remainingSeconds(next)).toBeGreaterThan(8_500);
+  expect(remainingSeconds(next)).toBeGreaterThan(8500);
   expect(remainingSeconds(next)).toBeLessThanOrEqual(10_000);
   expect(next.actionClocks.label).toBe('回合操作');
 });
@@ -71,7 +71,7 @@ test('不限时房间压不住也等待十秒，客户端拿到的是本次时�
   const next = Doudizhu.phases.play.turn.onMove(
     clockState({ hand: [card(1, 3)], seconds: 0 }),
   );
-  expect(remainingSeconds(next)).toBeGreaterThan(8_500);
+  expect(remainingSeconds(next)).toBeGreaterThan(8500);
   expect(next.actionSeconds).toBe(0);
   expect(Doudizhu.playerView({ G: next, playerID: '1' }).actionSeconds).toBe(
     10,

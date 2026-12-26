@@ -170,7 +170,7 @@ async function checkCatalogCreation(context, base) {
     const page = await isolated.newPage();
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
-    page.setDefaultTimeout(10000);
+    page.setDefaultTimeout(10_000);
     await page.goto(base);
     await page.locator('.tt-game--splendor').waitFor();
     const games = await page
@@ -247,7 +247,8 @@ async function checkCatalogCreation(context, base) {
           const code = document.querySelector('.tt-waiting-tools code');
           // 横屏房间在竖屏设备上旋转，使用变换前的高度判断是否折行。
           const lines =
-            code.offsetHeight / parseFloat(getComputedStyle(code).fontSize);
+            code.offsetHeight /
+            Number.parseFloat(getComputedStyle(code).fontSize);
           if (lines > 1.9 || code.scrollWidth > code.clientWidth + 1)
             return '房号折行或截断';
           const tools = [

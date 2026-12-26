@@ -280,7 +280,8 @@ function flushAndValidatePlugins(
   }
   // For moves and player departures the first entry belongs to the
   // initiating action. Never copy its metadata onto automatic events.
-  if (metadata === undefined || !newState.deltalog.length) return [newState];
+  if (metadata === undefined || newState.deltalog.length === 0)
+    return [newState];
   const [first, ...rest] = newState.deltalog;
   return [{ ...newState, deltalog: [{ ...first, metadata }, ...rest] }];
 }

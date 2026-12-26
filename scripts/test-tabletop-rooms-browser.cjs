@@ -533,9 +533,9 @@ async function joinSilentVoice(page) {
   await page.bringToFront();
   await page.evaluate(() => {
     const source = new AudioContext().createMediaStreamDestination();
-    window.testTracks = [];
+    globalThis.testTracks = [];
     navigator.mediaDevices.getUserMedia = async () => {
-      window.testTracks.push(source.stream.getAudioTracks()[0]);
+      globalThis.testTracks.push(source.stream.getAudioTracks()[0]);
       return source.stream;
     };
   });
@@ -644,7 +644,7 @@ async function checkDoudizhuSeats(browser, base, post, cookie) {
         },
       ]);
       const page = await context.newPage();
-      page.setDefaultTimeout(12000);
+      page.setDefaultTimeout(12_000);
       pages.push(page);
       await page.addInitScript(
         ({ matchID, playerID, credentials }) => {
@@ -1303,7 +1303,7 @@ async function main() {
         await live.waitFor();
         assert.deepEqual(
           await page.evaluate(() =>
-            window.testTracks.map((t) => [t.readyState, t.enabled]),
+            globalThis.testTracks.map((t) => [t.readyState, t.enabled]),
           ),
           [['live', true]],
         );
@@ -1311,7 +1311,7 @@ async function main() {
           location.hash = '#/';
         });
         await page.waitForFunction(
-          () => window.testTracks[0].readyState === 'ended',
+          () => globalThis.testTracks[0].readyState === 'ended',
         );
         console.log('结算可开闭麦、续局音轨保留和离房释放通过');
       }
