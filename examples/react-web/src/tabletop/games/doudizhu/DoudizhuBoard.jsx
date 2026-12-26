@@ -18,7 +18,7 @@ import {
 } from './doudizhu';
 import { playAudioFile } from '../../shared/gameAudio';
 import { getGameAudioVolume } from '../../gameAudioMix';
-import { DecisionActions, PlayActions } from './TableActions';
+import { DecisionActions, PlayActions, TurnClock } from './TableActions';
 import { TableMusic, useTableMusic } from './TableMusic';
 import { TableScenery, TableTheme, useTableTheme } from './TableTheme';
 import {
@@ -579,6 +579,8 @@ export function DoudizhuBoard({
         : String(ctx.currentPlayer) === player.id);
     const isLandlord = G.landlord === player.id;
     const deadline = !ctx.gameover ? G.actionDeadlines?.[player.id] : null;
+    const showPlayClock =
+      !G.isPaodekuai && G.stage === 'play' && isTurn && isConnected && deadline != null;
     const sec =
       deadline != null
         ? Math.min(G.actionSeconds ?? 60, Math.max(0, Math.ceil((deadline - now) / 1000)))
@@ -612,7 +614,7 @@ export function DoudizhuBoard({
             {player.doubleChoice > 1 && (
               <em className="ddz-double-tag">×{player.doubleChoice}</em>
             )}
-            {sec != null && (
+            {sec != null && !showPlayClock && (
               <em className={`ddz-clock-mini${sec <= 10 ? ' is-urgent' : ''}`}>
                 {sec}s
               </em>
@@ -626,7 +628,9 @@ export function DoudizhuBoard({
         >
           {player.handCount}
         </span>
-        <div className="ddz-side-desk">{renderDeskCards(player)}</div>
+        <div className="ddz-side-desk">
+          {showPlayClock ? <TurnClock seconds={sec} /> : renderDeskCards(player)}
+        </div>
       </div>
     );
   }
@@ -803,16 +807,17 @@ export function DoudizhuBoard({
 
       <section className="ddz-hand-area" aria-label="我的手牌">
         <div className="ddz-my-bar">
-          <span>
+          <span className="ddz-my-identity">
             {G.isPaodekuai ? '跑得快' : G.landlord == null ? '等待叫地主' : (
               <span className={`ddz-role-flag ${G.landlord === myId ? 'is-dizhu' : 'is-farmer'}`}>
                 {G.landlord === myId ? '地主' : '农民'}
               </span>
-            )}{' '}
-            · <b>{displayName(myId)}</b> · 积分 {score(me)}
-            {me.doubleChoice > 1 ? ` · ×${me.doubleChoice}` : ''}
+            )}
+            <b title={displayName(myId)}>{displayName(myId)}</b>
+            <span className="ddz-my-score">积分 {score(me)}</span>
+            {me.doubleChoice > 1 && <span className="ddz-double-tag">×{me.doubleChoice}</span>}
           </span>
-          <span>余 {me.hand.length} 张</span>
+          <span className="ddz-hand-count">余 {me.hand.length} 张</span>
         </div>
         <div
           ref={handRef}

@@ -225,7 +225,7 @@
     padding: 0;
     flex-direction: column;
     flex-wrap: nowrap;
-    align-self: flex-end;
+    align-self: center;
   }
 
   .tt-main .is-floating-talk .voice-quick-talk {
@@ -504,6 +504,23 @@
     right: 24%;
   }
 
+  /* 闹钟占用当前玩家空出的出牌区，保持牌桌和名牌的高度不变。 */
+  .ddz-side-desk > .ddz-turn-clock {
+    --clock-size: min(96cqh, 32cqw, 80px);
+    --choice-size: calc(var(--clock-size) / 1.3);
+    position: absolute;
+    top: 50%;
+    transform: translate(-50%, -50%);
+  }
+
+  .ddz-side-seat.is-left .ddz-turn-clock {
+    left: 26%;
+  }
+
+  .ddz-side-seat.is-right .ddz-turn-clock {
+    left: 74%;
+  }
+
   .ddz-my-desk {
     width: 35%;
     left: 32.5%;
@@ -622,19 +639,35 @@
   }
 
   .ddz-arena .ddz-my-bar {
-    padding: 0 46px;
+    padding: 0 max(46px, 1.6cqw + 34px);
     margin: 0;
     border: 0;
     border-radius: 0;
     background: linear-gradient(90deg, #05162fe6, #05162f44 45%, #05162fcc);
   }
 
-  .ddz-my-bar b {
-    display: inline-block;
+  .ddz-my-identity {
+    display: inline-flex;
+    align-items: center;
+    min-width: 0;
+    gap: clamp(4px, 0.6cqw, 12px);
+    line-height: 1.25;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ddz-my-score {
+    padding-inline-start: clamp(4px, 0.6cqw, 12px);
+    border-inline-start: 1px solid #fde68a70;
+  }
+
+  .ddz-my-identity b {
     max-width: 10cqw;
-    vertical-align: bottom;
     text-overflow: ellipsis;
     overflow: hidden;
+  }
+
+  .tt-main:has(.voice-quick-controls) .ddz-hand-count {
+    margin-inline-end: 144px;
   }
 
   .ddz-sel-preview {
@@ -751,6 +784,16 @@
     padding-inline: 39px;
   }
 
+  .tt-main .voice-quick-controls.is-floating-talk .voice-quick-talk {
+    font-size: 11px;
+    min-height: 28px;
+    padding-inline: 3px;
+  }
+
+  .tt-main:has(.voice-quick-controls) .ddz-hand-count {
+    margin-inline-end: 120px;
+  }
+
   .ddz-sel-preview {
     padding-inline: 5px;
     font-size: 11px;
@@ -844,7 +887,7 @@
     text-align: center;
   }
 
-  .ddz-my-bar b {
+  .ddz-my-identity b {
     max-width: 6cqw;
   }
 
