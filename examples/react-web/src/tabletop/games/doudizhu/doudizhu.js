@@ -7,6 +7,9 @@ import {
   createSeriesState,
   recordSeriesRound,
   finishSeries,
+  NO_REPLY_SECONDS,
+  PUBLIC_REPLY_SECONDS,
+  publicReplyDeadline,
   STEP_SECONDS,
   SERIES_TARGETS,
 } from '../../shared/card-series';
@@ -234,6 +237,25 @@ function bidLandlord({ G, playerID, random, events }, action) {
   }
 }
 
+const ROCKET_REPLY_SECONDS = 3;
+
+function ddzClockView(G, playerID) {
+  const view = actionClockView(G, playerID);
+  // 只有行动人收到无法压牌的短时限。按同一起始时间投影，刷新也不能重置。
+  if (G.actionClocks?.seconds !== NO_REPLY_SECONDS || view.actionClock)
+    return view;
+  return {
+    ...view,
+    actionSeconds: PUBLIC_REPLY_SECONDS,
+    actionDeadlines: Object.fromEntries(
+      Object.entries(view.actionDeadlines).map(([seat, deadline]) => [
+        seat,
+        publicReplyDeadline(deadline),
+      ]),
+    ),
+  };
+}
+
 function updateDdzActionClocks({ G, ctx }) {
   const finished = Boolean(G.winners);
   const unlimited = (G.actionSeconds ?? 60) === 0;
@@ -242,26 +264,28 @@ function updateDdzActionClocks({ G, ctx }) {
   const currentPlayer = currentID == null ? null : G.players[Number(currentID)];
   const activeLastPlay =
     G.stage === 'play' && G.lastPlayer !== currentID ? G.lastPlay : null;
-  const noPlayableReply =
-    !finished &&
-    !G.isPaodekuai &&
-    currentPlayer &&
-    activeLastPlay &&
-    findAllDdzHints(currentPlayer.hand, activeLastPlay, G.wildRank).length ===
-      0;
-  const seats =
-    finished || (unlimited && !noPlayableReply)
-      ? []
-      : G.stage === 'double'
-        ? G.players
-            .filter((p) => p.doubleChoice == null && !G.bots?.includes(p.id))
-            .map((p) => p.id)
-        : ctx.currentPlayer == null
-          ? []
-          : [ctx.currentPlayer];
+  let replySeconds;
+  if (!finished && !G.isPaodekuai && currentPlayer && activeLastPlay) {
+    if (activeLastPlay.type === 'rocket') replySeconds = ROCKET_REPLY_SECONDS;
+    else if (
+      findAllDdzHints(currentPlayer.hand, activeLastPlay, G.wildRank).length ===
+      0
+    )
+      replySeconds = NO_REPLY_SECONDS;
+  }
+  const inactive = finished || (unlimited && replySeconds == null);
+  const seats = inactive
+    ? []
+    : G.stage === 'double'
+      ? G.players
+          .filter((p) => p.doubleChoice == null && !G.bots?.includes(p.id))
+          .map((p) => p.id)
+      : ctx.currentPlayer == null
+        ? []
+        : [ctx.currentPlayer];
   return updateClocks(G, {
-    seconds: noPlayableReply ? 10 : undefined,
-    label: finished || (unlimited && !noPlayableReply) ? null : '回合操作',
+    seconds: replySeconds,
+    label: inactive ? null : '回合操作',
     seats,
     key: [ctx.turn, ctx.currentPlayer, G.stage, finished].join(':'),
   });
@@ -603,7 +627,7 @@ export const Doudizhu = {
         hand: p.id === id || G.winners ? p.hand : [],
         handCount: p.hand.length,
       })),
-      ...(G.winners ? { actionClock: null } : actionClockView(G, playerID)),
+      ...(G.winners ? { actionClock: null } : ddzClockView(G, playerID)),
     };
   },
 };

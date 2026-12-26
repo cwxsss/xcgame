@@ -39,7 +39,7 @@ export function paodekuaiTable(state, currentPlayer, playerID) {
   const G = {
     ...state,
     isPaodekuai: true,
-    actionSeconds: state.settings?.seconds ?? 60,
+    actionSeconds: state.cardTurnSeconds ?? state.settings?.seconds ?? 60,
     actionDeadlines: state.cardDeadline
       ? { [currentPlayer]: state.cardDeadline }
       : {},

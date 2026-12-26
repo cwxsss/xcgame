@@ -584,7 +584,7 @@ export function DoudizhuBoard({
     const isLandlord = G.landlord === player.id;
     const deadline = !ctx.gameover ? G.actionDeadlines?.[player.id] : null;
     const showPlayClock =
-      !G.isPaodekuai && G.stage === 'play' && isTurn && isConnected && deadline != null;
+      G.stage === 'play' && isTurn && isConnected && deadline != null;
     const sec =
       deadline != null
         ? Math.min(G.actionSeconds ?? 60, Math.max(0, Math.ceil((deadline - now) / 1000)))

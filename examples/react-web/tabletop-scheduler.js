@@ -107,13 +107,19 @@ export function createScheduler(server, gameRegistry) {
               return;
             }
           }
-          // AI 首叫会让客户端收齐整手牌。按本次发牌的时间等待，重连不重新计时。
+          // 首叫或首出会让客户端收齐手牌。按本次发牌的时间等待，重连不重新计时。
+          const openingDeal =
+            (gameName === 'doudizhu' &&
+              G.stage === 'bid' &&
+              G.bids?.length === 0) ||
+            (gameName === 'paodekuai' &&
+              G.stage === 'play' &&
+              G.played?.length === 0);
           if (
-            gameName === 'doudizhu' &&
+            openingDeal &&
             G.started &&
-            G.stage === 'bid' &&
-            G.bids?.length === 0 &&
-            G.bots?.includes(ctx.currentPlayer)
+            (G.bots?.includes(ctx.currentPlayer) ||
+              G.autoPlayPlayers?.includes(ctx.currentPlayer))
           ) {
             const { metadata } = await server.db.fetch(matchID, {
               metadata: true,

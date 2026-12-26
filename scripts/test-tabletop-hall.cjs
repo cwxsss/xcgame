@@ -191,8 +191,8 @@ async function checkCatalogCreation(context, base) {
           index: (await select.locator('option').count()) - 1,
         });
       }
-      if (game === 'doudizhu') {
-        await form.getByLabel('癞子').check();
+      if (['doudizhu', 'paodekuai'].includes(game)) {
+        if (game === 'doudizhu') await form.getByLabel('癞子').check();
         await form.locator('#hall-counter-enabled').selectOption('false');
         await form.locator('#hall-counter-uses').fill('7');
       }
@@ -204,7 +204,7 @@ async function checkCatalogCreation(context, base) {
       await form.locator('button[type=submit]').first().click();
       const response = await created;
       assert.equal(response.status(), 200, game);
-      if (game === 'doudizhu') {
+      if (['doudizhu', 'paodekuai'].includes(game)) {
         const payload = JSON.parse(response.request().postData());
         assert.equal(payload.setupData.counterEnabled, false);
         assert.equal(payload.setupData.counterUses, 7);
@@ -214,7 +214,7 @@ async function checkCatalogCreation(context, base) {
         (url) => url.hash === '#/room/' + game + '/' + matchID,
       );
       await page.locator('.mg-lobby, .splendor-mobile-lobby').first().waitFor();
-      if (game === 'doudizhu') {
+      if (['doudizhu', 'paodekuai'].includes(game)) {
         const counter = page.locator('.cr-config');
         assert.equal(await counter.getByLabel('记牌器').inputValue(), 'false');
         assert.equal(

@@ -1,4 +1,5 @@
 import { cardEngines } from './card-engines';
+import { NO_REPLY_SECONDS } from './card-series';
 import { chooseMiniGameBotMove } from './mini-games-bots';
 import { chooseDoudizhuMove } from '../games/doudizhu/bot';
 import { INVALID_MOVE } from 'boardgame.io/core';
@@ -38,14 +39,20 @@ export function withTimeoutControls(game) {
         if (G.timeouts) G.timeouts[pid] = 0;
         if (G.actionClocks?.deadlines?.[pid]) {
           const seconds =
+            G.actionClocks.seconds ??
             G.actionSeconds ??
             G.stepSeconds ??
             (G.timer?.durationMs ?? 60000) / 1000;
           G.actionClocks.deadlines[pid] = Date.now() + seconds * 1000;
         }
         const active = String(G.currentPlayer ?? G.turn ?? ctx.currentPlayer);
-        if (G.cardDeadline && !G.bankerV2 && active === pid)
-          G.cardDeadline = Date.now() + G.settings.seconds * 1000;
+        if (G.cardDeadline && !G.bankerV2 && active === pid) {
+          const seconds =
+            G.cardDeadlinePlayer === pid
+              ? NO_REPLY_SECONDS
+              : G.settings.seconds;
+          G.cardDeadline = Date.now() + seconds * 1000;
+        }
       },
     },
     enableAutoPlay: {

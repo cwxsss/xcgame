@@ -2,14 +2,20 @@ import { useEffect, useState } from 'react';
 import { request } from '../../shared/room-session';
 
 export function useCounter(G, matchID, playerID, credentials, connected) {
-  const enabled = G.isPaodekuai || G.options?.counterEnabled !== false;
-  const limit = G.isPaodekuai ? 0 : (G.options?.counterUses ?? 0);
+  const settings = G.isPaodekuai ? G.settings : G.options;
+  const enabled = settings?.counterEnabled !== false;
+  const limit = settings?.counterUses ?? 0;
   const round = G.series?.round ?? 1;
   const [state, setState] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
   const active = enabled && G.started && !G.winners;
-  const path = '/games/doudizhu/' + matchID + '/counter';
+  const path =
+    '/games/' +
+    (G.isPaodekuai ? 'paodekuai' : 'doudizhu') +
+    '/' +
+    matchID +
+    '/counter';
   const current = state?.round === round ? state : null;
   const open = enabled && Boolean(current?.open);
   const remaining = current?.remaining ?? limit;
