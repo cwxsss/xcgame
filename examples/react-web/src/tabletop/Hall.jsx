@@ -149,27 +149,29 @@ function RoomOptions({ gameKey, gameItem, options, setOptions }) {
           <option value="hard">困难</option>
         </SelectField>
       )}
-      {gameKey === 'doudizhu' && (
+      {['doudizhu', 'paodekuai'].includes(gameKey) && (
         <>
-          <fieldset className="tt-modern-checks">
-            <legend>附加玩法</legend>
-            <label>
-              <input
-                type="checkbox"
-                checked={options.laizi}
-                onChange={(event) => patch('laizi', event.target.checked)}
-              />
-              癞子
-            </label>
-            <label>
-              <input
-                type="checkbox"
-                checked={options.noShuffle}
-                onChange={(event) => patch('noShuffle', event.target.checked)}
-              />
-              不洗牌
-            </label>
-          </fieldset>
+          {gameKey === 'doudizhu' && (
+            <fieldset className="tt-modern-checks">
+              <legend>附加玩法</legend>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={options.laizi}
+                  onChange={(event) => patch('laizi', event.target.checked)}
+                />
+                癞子
+              </label>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={options.noShuffle}
+                  onChange={(event) => patch('noShuffle', event.target.checked)}
+                />
+                不洗牌
+              </label>
+            </fieldset>
+          )}
           <div className="tt-modern-option-grid tt-modern-counter-options">
             <SelectField
               label="记牌器"

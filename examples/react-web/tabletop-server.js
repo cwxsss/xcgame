@@ -882,7 +882,8 @@ async function updateCounter(ctx, matchID) {
     metadata: true,
     state: true,
   });
-  if (metadata?.gameName !== 'doudizhu' || !state) ctx.throw(404);
+  if (!['doudizhu', 'paodekuai'].includes(metadata?.gameName) || !state)
+    ctx.throw(404);
   if (
     typeof playerID !== 'string' ||
     !/^[012]$/.test(playerID) ||
@@ -895,12 +896,15 @@ async function updateCounter(ctx, matchID) {
   if (
     !G.started ||
     G.winners ||
+    G.handResult ||
+    G.winner != null ||
     state.ctx.gameover ||
     round !== G.series?.round
   )
     ctx.throw(409);
-  const limit = G.options?.counterUses;
-  if (!G.options?.counterEnabled || !limit) ctx.throw(409);
+  const settings = metadata.gameName === 'paodekuai' ? G.settings : G.options;
+  const limit = settings?.counterUses ?? 0;
+  if (settings?.counterEnabled === false || !limit) ctx.throw(409);
   const usage =
     metadata.counterUsage?.round === round ? metadata.counterUsage : { round };
   const current = usage[playerID] ?? { used: 0, open: false };
@@ -1485,7 +1489,7 @@ server.app.use(async (ctx, next) => {
     }
     if (
       ctx.method === 'POST' &&
-      gameName === 'doudizhu' &&
+      ['doudizhu', 'paodekuai'].includes(gameName) &&
       action === 'counter'
     ) {
       return parseRoomRequest(ctx, () =>
