@@ -33,6 +33,7 @@
 
 ## 本地验证与排障
 
+- **上线校验误报**。宝石商人连续超时会转入托管，双方打完一局可能超过 30 步。仅为结算等待放宽更新次数上限，保留单步超时、胜负和续局断言。Parcel 生成的 HTML 可能省略属性引号，核对线上资源时用 HTML 解析器或兼容有无引号的匹配，并分别验证入口和脚本哈希。探测连接退出后再统计在线连接。
 - **简中版阿瓦隆能编译但大厅空白**。仅保留简体中文词典后，加载器若继续无条件请求英文回退，首次路由解析就会失败。只加载目标词典，并以仅有简体中文的加载器验证并发去重、失败重试和百科分包。构建前在 UI 包运行 `node scripts/generate-avatars.cjs` 和 `node scripts/generate-locales.cjs`。用生产包实际打开默认入口及旧语言前缀，检查中文标题、建房按钮、查询参数和房间号，不能只看编译状态。
 - **阿瓦隆构建警告**。公共样式需要固定导入顺序，语音模块按需加载。检查普通资源和入口是否符合 webpack 默认体积限制，单独核对 LiveKit 的 gzip 体积预算。更换图片后需检查构建产物的透明通道和动画帧数。发布前以实际入口引用的资源哈希核对线上版本。
 - **阿瓦隆独立测试**。在 `avalon-custom/packages/ui` 运行 `node --test --test-concurrency=4 "scripts/*.test.cjs"`，在 `packages/backend` 另跑 Jest 的 `--runInBand --detectOpenHandles`。Windows 的 AI 账号目录按 `path.resolve` 对比，SSH 夹具用 Node 直接执行临时脚本，取消时分别断言 Windows 子进程和 Unix 进程组。MongoDB 测试偶发占端口时，用真实占用端口验证重选，并确认其他错误不重试。

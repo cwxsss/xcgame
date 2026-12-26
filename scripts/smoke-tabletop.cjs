@@ -141,9 +141,9 @@ async function play(room, player, type, ...args) {
   });
 }
 
-async function waitForState(player, condition) {
+async function waitForState(player, condition, maxUpdates = 30) {
   if (condition(player.state.G, player.state)) return player.state.G;
-  for (let attempt = 0; attempt < 30; attempt++) {
+  for (let attempt = 0; attempt < maxUpdates; attempt++) {
     const [, state] = await nextEvent(player.socket, 'update');
     if (condition(state.G, state)) return state.G;
   }
@@ -332,7 +332,8 @@ async function roomFor(game, seats) {
   await request(replayPath, replaySeat(replayHost), 409);
   await play(replay.matchID, replayHost, 'setActionSeconds', 1);
   await play(replay.matchID, replayHost, 'startGame');
-  await waitForState(replayHost, (_, state) => Boolean(state.ctx.gameover));
+  // 超时托管后双方会打完一整局。保留每次更新的超时，只扩大结算的步数上限。
+  await waitForState(replayHost, (_, state) => Boolean(state.ctx.gameover), 300);
   const [nextHost, nextGuest] = await Promise.all(
     replay.players.map((player) => request(replayPath, replaySeat(player))),
   );
