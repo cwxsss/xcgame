@@ -286,6 +286,34 @@ test.each([
   }
 });
 
+test('旧版房间缺少出牌列表和次数时可继续托管到结算', () => {
+  let state = bid(start({}, ['0', '1', '2']), 'call', 'decline', 'decline');
+  state = move(state, chooseDoudizhuMove(state.G, '0'));
+  const { playedCards, ...legacy } = state.G;
+  expect(playedCards.length).toBeGreaterThan(0);
+  state = {
+    ...state,
+    G: {
+      ...legacy,
+      players: legacy.players.map(({ playCount: _count, ...p }) => p),
+    },
+  };
+  for (let n = 0; n < 175 && !state.ctx.gameover; n++) {
+    const id = state.ctx.currentPlayer;
+    state = move(state, chooseDoudizhuMove(state.G, id));
+  }
+  expect(state.ctx.gameover).toBeTruthy();
+  expect(state.G.players.every((p) => Number.isInteger(p.playCount))).toBe(
+    true,
+  );
+  const cards = [
+    ...state.G.playedCards,
+    ...state.G.players.flatMap((p) => p.hand),
+  ];
+  expect(cards).toHaveLength(54);
+  expect(new Set(cards.map((c) => c.id)).size).toBe(54);
+});
+
 test('旧房间保留的难度和历史记录不影响规则 AI，连续过牌后恢复领出权', () => {
   let state = start({ botLevel: 'legacy' }, ['0', '1', '2']);
   expect(state.G.options).not.toHaveProperty('botLevel');
