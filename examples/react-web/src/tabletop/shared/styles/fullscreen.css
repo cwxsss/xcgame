@@ -96,9 +96,6 @@
     height: clamp(24px, 7cqh, 32px);
     width: 34px;
   }
-  .tt-site .tt-main .splendor-mobile > .splendor-mobile-players {
-    padding-right: 38px;
-  }
   .tt-site .tt-main .splendor-mobile > .splendor-mobile-status {
     padding-right: 0;
   }

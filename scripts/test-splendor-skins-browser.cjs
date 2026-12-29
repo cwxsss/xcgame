@@ -195,6 +195,21 @@ async function checkCardMotion(host, guest, stateFile) {
     await page.locator('[data-fx-card]').first().waitFor();
     assert.equal(await page.locator('.splendor-card-flight').count(), 0);
   }
+  const measure = (page) =>
+    page.evaluate(() => {
+      const positions = [
+        '.splendor-board',
+        '.splendor-mobile-market',
+        '.splendor-mobile-action-panel',
+      ].flatMap((selector) => {
+        const { top, height } = document
+          .querySelector(selector)
+          .getBoundingClientRect();
+        return [top, height];
+      });
+      return [...positions, scrollY];
+    });
+  const initial = await Promise.all(pages.map((page) => measure(page)));
   const check = async (
     page,
     kind,
@@ -280,6 +295,12 @@ async function checkCardMotion(host, guest, stateFile) {
     }
     await flight.waitFor({ state: 'detached', timeout: 2500 });
     assert.equal(await page.locator('.splendor-card-flight').count(), 0);
+    const before = initial[pages.indexOf(page)];
+    const after = await measure(page);
+    assert.ok(
+      after.every((value, index) => Math.abs(value - before[index]) <= 1),
+      JSON.stringify({ kind, refill, before, after }),
+    );
   };
 
   await guest.locator('[data-fx-deck="2"]').click();
@@ -352,6 +373,56 @@ async function checkConcurrentPreviews(page) {
   console.log(
     'PASS three independent opponent previews and reduced-motion cleanup',
   );
+}
+
+async function resizeTable(page, width, height) {
+  await page.setViewportSize({ width, height });
+  // useRoomSize applies zoom in a ResizeObserver after viewport changes.
+  await page.evaluate(
+    () =>
+      new Promise((done) =>
+        requestAnimationFrame(() => requestAnimationFrame(done)),
+      ),
+  );
+}
+
+async function checkCompactMarket(page, skin) {
+  for (const [width, height] of [
+    [568, 320],
+    [680, 320],
+    [844, 390],
+  ]) {
+    await resizeTable(page, width, height);
+    const faces = await page
+      .locator('.splendor-mobile-market-card')
+      .evaluateAll((nodes) =>
+        nodes.map((node) => {
+          const box = (element) => element.getBoundingClientRect().toJSON();
+          return {
+            card: box(node),
+            row: box(node.parentElement),
+            cost: box(node.querySelector('.splendor-mobile-cost')),
+            score: box(
+              node.querySelector('.splendor-mobile-card-top > strong'),
+            ),
+          };
+        }),
+      );
+    assert.equal(faces.length, 12);
+    for (const face of faces) {
+      const { card, row, cost, score } = face;
+      const expected = width <= 620 ? 5 / 7 : 7 / 5;
+      assert.ok(
+        Math.abs(card.width / card.height - expected) < 0.002 &&
+          card.top >= row.top - 1 &&
+          card.bottom <= row.bottom + 1 &&
+          cost.top >= score.bottom - 1 &&
+          cost.bottom <= card.bottom + 1,
+        JSON.stringify({ skin, width, height, face }),
+      );
+    }
+    console.log(`PASS ${skin} compact ${width}x${height}`);
+  }
 }
 
 async function main() {
@@ -493,6 +564,7 @@ async function main() {
       for (const [width, height] of [
         [1920, 1080],
         [1366, 768],
+        [1280, 844],
         [1024, 768],
         [621, 900],
         [620, 900],
@@ -500,9 +572,14 @@ async function main() {
         [390, 844],
         [360, 800],
         [320, 800],
+        [320, 680],
       ]) {
-        await host.setViewportSize({ width, height });
+        await resizeTable(host, width, height);
         const view = await host.evaluate(() => {
+          // Compare pseudo-element CSS lengths and DOMRects in viewport pixels.
+          const paintedSize = (node, pseudo, property) =>
+            Number.parseFloat(getComputedStyle(node, pseudo)[property]) *
+            node.currentCSSZoom;
           const box = (element) => {
             const r = element.getBoundingClientRect();
             return {
@@ -675,12 +752,8 @@ async function main() {
                 .borderRadius,
               countBg: getComputedStyle(element.querySelector('strong'))
                 .backgroundColor,
-              faceHeight: Number.parseFloat(
-                getComputedStyle(element, '::before').height,
-              ),
-              faceWidth: Number.parseFloat(
-                getComputedStyle(element, '::before').width,
-              ),
+              faceHeight: paintedSize(element, '::before', 'height'),
+              faceWidth: paintedSize(element, '::before', 'width'),
               stack: Number(element.dataset.stack),
               layer: getComputedStyle(element, '::after').display,
               shadow: getComputedStyle(element, '::after').boxShadow,
@@ -712,9 +785,7 @@ async function main() {
                 animal: face.backgroundImage,
                 pips: face.content,
                 position: face.backgroundPositionX,
-                edge: Number.parseFloat(
-                  getComputedStyle(sprite, '::before').width,
-                ),
+                edge: paintedSize(sprite, '::before', 'width'),
                 level: Number(element.className.match(/is-level-(\d)/)[1]),
                 adjacentCard: box(element.nextElementSibling),
                 remaining: Number(element.dataset.remaining),
@@ -1211,6 +1282,7 @@ async function main() {
         }
         console.log(`PASS ${skin} ${width}x${height}`);
       }
+      await checkCompactMarket(host, skin);
       assert.deepEqual(
         await host
           .locator('.splendor-mobile-market-card')

@@ -1,4 +1,4 @@
-/* 横屏按可用高度分配行，玩家、市场、操作区和自己的资源各占一行。 */
+/* 横屏时玩家、市场和公共资源并排，操作区和个人资源各占一行。 */
 @media (orientation: landscape) and (max-height: 550px) {
   body.tt-in-game:not(.tt-force-portrait) .tt-site[data-game='splendor'] {
     --room-tools: 0px;
@@ -29,26 +29,15 @@ body.tt-in-game .tt-site[data-game='splendor'] .tt-main:has(.splendor-mobile) {
     left: 5px;
     bottom: 8px;
   }
-}
-@container room-area (orientation:portrait) and (max-width:620px) {
-  .tt-site
-    .splendor-board
-    .splendor-mobile-tableau
-    .splendor-mobile-market-card.has-animal-art {
-    container-type: size;
-  }
-  .tt-site
-    .splendor-board
-    .splendor-mobile-tableau
-    .splendor-mobile-market-card.has-animal-art
-    > .splendor-mobile-card-art {
-    position: absolute;
-    left: 55%;
-    top: 52%;
-    width: min(64cqw, 80cqh);
-    height: min(64cqw, 80cqh);
-    transform: translate(-50%, -50%);
-    aspect-ratio: 1;
+  @media (max-width: 620px) {
+    body.tt-in-game
+      .tt-site[data-game='splendor']
+      .tt-main:has(.splendor-mobile)
+      :is(.voice-launcher, .tt-floating-menu-btn) {
+      grid-area: 3/1;
+      inset: auto;
+      align-self: center;
+    }
   }
 }
 @container room-area (orientation:landscape) and (max-height:540px) {
@@ -65,14 +54,15 @@ body.tt-in-game .tt-site[data-game='splendor'] .tt-main:has(.splendor-mobile) {
     max-width: none;
     height: 100%;
     min-height: 0;
-    grid-template-columns: 45% minmax(0, 1fr);
-    grid-template-rows: 7% 17% minmax(0, 1fr) 11% 18%;
+    grid-template-columns: 21% minmax(0, 1fr);
+    grid-template-rows: 8% minmax(0, 1fr) 11% 19%;
     gap: 2px;
     padding: 3px 6px 6px;
     align-items: stretch;
   }
   .tt-site .splendor-mobile > .splendor-mobile-status {
-    grid-area: 1/1;
+    grid-area: 1/1/2/3;
+    width: 48%;
     min-height: 0;
     padding: 0;
     gap: 4px;
@@ -85,14 +75,18 @@ body.tt-in-game .tt-site[data-game='splendor'] .tt-main:has(.splendor-mobile) {
   }
   .tt-site .splendor-mobile > .splendor-purchase-notice {
     grid-area: 1/2;
+    width: 62%;
+    justify-self: end;
+    margin: 0;
     min-height: 0;
     height: auto;
     padding: 0;
     font-size: 10px;
   }
   .tt-site .splendor-mobile > .splendor-mobile-players {
-    grid-area: 2/1/3/3;
+    grid-area: 2/1;
     display: flex;
+    flex-direction: column;
     gap: 3px;
   }
   .tt-site .splendor-mobile-players > button {
@@ -105,11 +99,11 @@ body.tt-in-game .tt-site[data-game='splendor'] .tt-main:has(.splendor-mobile) {
     font-size: 10px;
   }
   .tt-site .splendor-board .splendor-mobile > .splendor-mobile-tableau {
-    grid-area: 3/1/4/3;
-    grid-template-columns: minmax(0, 1fr) 15cqh;
-    --noble-size: 7.85cqh;
+    grid-area: 2/2;
+    grid-template-columns: minmax(0, 1fr) 26%;
+    --noble-size: min(12cqh, 6.2cqw);
     --cost-height: 12px;
-    grid-template-rows: 17% minmax(0, 1fr);
+    grid-template-rows: 42% minmax(0, 1fr);
     min-height: 0;
     width: 100%;
     max-width: none;
@@ -117,14 +111,16 @@ body.tt-in-game .tt-site[data-game='splendor'] .tt-main:has(.splendor-mobile) {
     align-items: stretch;
   }
   .tt-site .splendor-mobile-tableau > .splendor-mobile-supply {
-    grid-area: 1/1;
+    grid-area: 1/2;
+    grid-template-rows: minmax(0, 1fr);
     min-height: 0;
     padding: 0;
     margin: 0;
   }
   .tt-site .splendor-mobile-tableau .splendor-mobile-gems {
     display: grid;
-    grid-template-columns: repeat(6, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
     height: 100%;
     gap: 4px;
   }
@@ -134,9 +130,12 @@ body.tt-in-game .tt-site[data-game='splendor'] .tt-main:has(.splendor-mobile) {
     padding: 1px 5px;
     font-size: 13px;
   }
+  /* 中间留给三排牌。按宽高里更紧的一边定列宽，牌堆和空位也使用同一行。 */
   .tt-site .splendor-mobile-tableau > .splendor-mobile-market {
-    grid-area: 2/1;
+    grid-area: 1/1/3/2;
     display: grid;
+    container-type: size;
+    width: 100%;
     grid-template-rows: repeat(3, minmax(0, 1fr));
     gap: 2px;
     min-height: 0;
@@ -145,31 +144,46 @@ body.tt-in-game .tt-site[data-game='splendor'] .tt-main:has(.splendor-mobile) {
     .splendor-board
     .splendor-mobile-tableau
     .splendor-mobile-market-row {
-    display: grid;
-    grid-template-columns: 11cqh repeat(4, minmax(0, 1fr));
+    --face: min((100cqw - 12px) / 4.5, (100cqh - 4px) * 7 / 15);
+    grid-template-columns: calc(var(--face) / 2) repeat(4, var(--face));
+    place-content: center;
+    align-items: center;
     gap: 3px;
     min-height: 0;
-    height: 100%;
   }
   .tt-site
     .splendor-board
-    .splendor-mobile-tableau
     .splendor-mobile-market-row
-    > :is(
-      .splendor-mobile-market-card,
-      .splendor-mobile-market-empty,
-      .splendor-mobile-tier-label
-    ) {
-    height: 100%;
+    > .splendor-mobile-tier-label {
+    align-self: center;
+    height: auto;
+    aspect-ratio: 7 / 10;
     min-height: 0;
-    width: 100%;
-    min-width: 0;
-    aspect-ratio: auto;
+  }
+  .tt-site
+    .splendor-board
+    .splendor-mobile-market-row
+    > .splendor-mobile-market-card {
     padding: 1px;
-    overflow: hidden;
+  }
+  .tt-site
+    .splendor-board
+    .splendor-mobile-market-card
+    .splendor-mobile-card-top
+    > strong {
+    font-size: 16px;
+    line-height: 1;
+  }
+  .tt-site
+    .splendor-board
+    .splendor-mobile-market-card
+    .splendor-mobile-card-top
+    > .splendor-mobile-bonus {
+    width: min(30px, var(--face) * 0.3);
+    margin: 0;
   }
   .tt-site .splendor-mobile-tableau > .splendor-mobile-nobles {
-    grid-area: 1/2/3/3;
+    grid-area: 2/2;
     min-height: 0;
     padding: 0;
   }
@@ -180,7 +194,7 @@ body.tt-in-game .tt-site[data-game='splendor'] .tt-main:has(.splendor-mobile) {
     min-height: 0;
   }
   .tt-site .splendor-mobile > .splendor-mobile-action-panel {
-    grid-area: 4/1/5/3;
+    grid-area: 3/1/4/3;
     min-height: 0;
     height: 100%;
     padding: 0 6px;
@@ -193,11 +207,11 @@ body.tt-in-game .tt-site[data-game='splendor'] .tt-main:has(.splendor-mobile) {
     font-size: 12px;
   }
   .tt-site .splendor-mobile > .splendor-mobile-self {
-    grid-area: 5/1/6/3;
+    grid-area: 4/1/5/3;
     display: grid;
-    grid-template-columns: 41% 25% 1fr;
-    grid-template-rows: 1fr 1fr;
-    margin: 0 40px;
+    grid-template-columns: minmax(0, 1fr) 25% minmax(174px, 32%);
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    margin: 0 142px 0 42px;
     width: auto;
     min-height: 0;
     gap: 1px 6px;
@@ -209,8 +223,12 @@ body.tt-in-game .tt-site[data-game='splendor'] .tt-main:has(.splendor-mobile) {
     gap: 2px;
     font-size: 10px;
   }
+  .tt-site .splendor-mobile-self .splendor-self-title {
+    display: none;
+  }
   .tt-site .splendor-mobile-self > .splendor-mobile-gems {
     grid-area: 1/1;
+    grid-template-rows: minmax(0, 1fr);
     min-height: 0;
     height: 100%;
   }
@@ -225,7 +243,11 @@ body.tt-in-game .tt-site[data-game='splendor'] .tt-main:has(.splendor-mobile) {
     height: 100%;
     padding: 0;
   }
-  .tt-site .splendor-mobile-self .splendor-mobile-reserved {
+  .tt-site
+    .splendor-board
+    .splendor-mobile-self
+    .splendor-mobile-reserved-row
+    > .splendor-mobile-reserved {
     height: 100%;
     min-height: 0;
     aspect-ratio: auto;
@@ -286,27 +308,15 @@ body.tt-in-game .tt-site[data-game='splendor'] .tt-main:has(.splendor-mobile) {
     .splendor-mobile-market-card
     > .splendor-mobile-card-art {
     position: absolute;
-    left: 65%;
-    top: 50%;
+    left: 45%;
+    top: 36%;
     transform: translate(-50%, -50%);
-    width: 9cqh;
-    height: 9cqh;
-    max-height: 100%;
+    width: min(45%, var(--face) * 0.38);
+    height: auto;
+    margin: 0;
   }
-  .tt-site
-    .splendor-mobile-tableau
-    .splendor-mobile-market-card
-    .splendor-mobile-bonus {
-    width: 5cqh;
-  }
-  .tt-site
-    .splendor-mobile-tableau
-    .splendor-mobile-tier-label
-    .splendor-mobile-tier-sprite {
-    height: 100%;
-    min-height: 0;
-    max-width: 10cqh;
-    margin: auto;
+  .tt-site .splendor-board .splendor-mobile-self .splendor-mobile-mini-bonus {
+    max-width: 4.8cqh;
   }
   .tt-site
     .splendor-board
@@ -322,33 +332,13 @@ body.tt-in-game .tt-site[data-game='splendor'] .tt-main:has(.splendor-mobile) {
     height: 5cqh;
     width: 5cqh;
   }
-  .tt-site
-    .splendor-board
-    .splendor-mobile-nobles
-    .splendor-mobile-noble:not(.has-original-art) {
-    width: 100%;
+  .tt-site .splendor-board .splendor-mobile-self .splendor-mobile-gem {
+    justify-content: center;
+    gap: 1px;
     padding: 0;
   }
-  .tt-site .splendor-board .splendor-mobile-nobles .splendor-mobile-noble-art {
-    width: 7cqh;
-    height: 7cqh;
-    position: absolute;
-    right: 1px;
-    top: 0;
-    left: auto;
-  }
-  .tt-site .splendor-board .splendor-mobile-nobles .splendor-mobile-cost-token {
-    font-size: 9px;
-    height: 11px;
-    width: 11px;
-    min-width: 0;
-  }
-  .tt-site
-    .splendor-board
-    .splendor-mobile-nobles
-    .splendor-mobile-noble
-    strong {
-    font-size: 12px;
+  .tt-site .splendor-board .splendor-mobile-self .splendor-mobile-gem > strong {
+    font-size: 10px;
   }
   .tt-site .splendor-board .splendor-mobile-tableau > .splendor-mobile-nobles {
     display: block;
@@ -359,10 +349,10 @@ body.tt-in-game .tt-site[data-game='splendor'] .tt-main:has(.splendor-mobile) {
     .splendor-mobile-tableau
     .splendor-mobile-noble-grid {
     display: grid;
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     min-height: 0;
     justify-items: center;
-    grid-template-rows: repeat(var(--noble-slots), minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
     height: 100%;
     gap: 1px;
   }
@@ -373,45 +363,139 @@ body.tt-in-game .tt-site[data-game='splendor'] .tt-main:has(.splendor-mobile) {
     > button.splendor-mobile-noble {
     height: var(--noble-size);
     min-height: 0;
-    aspect-ratio: auto;
+    width: var(--noble-size);
+    aspect-ratio: 1;
     align-self: center;
   }
   .tt-site
-    .splendor-board
-    .splendor-mobile-noble-grid
-    .splendor-mobile-noble
-    > .splendor-mobile-noble-art {
-    height: 6cqh;
-    width: 6cqh;
-    left: auto;
-    top: 0;
-    right: 1px;
-    transform: none;
+    .splendor-board.is-skin-classic
+    .splendor-mobile-tableau
+    .splendor-mobile-noble {
+    --noble-cost-size: min(10px, var(--noble-size) / 4);
+    padding: 0;
   }
   .tt-site
-    .splendor-board
-    .splendor-mobile-noble-grid
+    .splendor-board.is-skin-classic
+    .splendor-mobile-tableau
+    .splendor-mobile-noble
+    > strong {
+    left: 1px;
+    top: 1px;
+    font-size: 11px;
+  }
+  .tt-site
+    .splendor-board.is-skin-classic
+    .splendor-mobile-tableau
     .splendor-mobile-noble
     > .splendor-mobile-cost {
-    position: absolute;
-    bottom: 0;
+    bottom: 1px;
     left: 1px;
     gap: 1px;
   }
   .tt-site
-    .splendor-board
-    .splendor-mobile-noble-grid
+    .splendor-board.is-skin-classic
+    .splendor-mobile-tableau
     .splendor-mobile-noble
-    > strong {
-    position: absolute;
-    left: 1px;
-    top: 0;
-    font-size: 11px;
-    line-height: 1;
+    > .splendor-mobile-cost
+    .splendor-mobile-cost-token {
+    width: var(--noble-cost-size);
+    height: var(--noble-cost-size);
+    font-size: 8px;
   }
-
   .tt-site .splendor-board .splendor-mobile-action-panel > * {
     min-height: 0;
     margin-block: 0;
+  }
+
+  @media (max-width: 620px) {
+    .tt-site .splendor-board .splendor-mobile > .splendor-mobile-tableau {
+      grid-template-columns: minmax(0, 1fr) 34%;
+      --noble-size: min(14cqh, 8cqw);
+    }
+    .tt-site
+      .splendor-board
+      .splendor-mobile-tableau
+      .splendor-mobile-supply
+      .splendor-mobile-gem {
+      --coin-size: min(8cqh, 28px);
+      height: var(--coin-size);
+    }
+    .tt-site .splendor-board .splendor-mobile-self .splendor-mobile-gem {
+      --self-coin-size: min(6cqh, 21px);
+    }
+    .tt-site
+      .splendor-board
+      .splendor-mobile-tableau
+      .splendor-mobile-market-row {
+      --face: min((100cqw - 12px) / 4.68, (100cqh - 4px) / 4.45);
+      grid-template-columns: calc(var(--face) * 0.68) repeat(4, var(--face));
+    }
+    .tt-site
+      .splendor-board
+      .splendor-mobile-tableau
+      .splendor-mobile-market-row
+      > .splendor-mobile-tier-label {
+      aspect-ratio: 2 / 5;
+    }
+    .tt-site
+      .splendor-board
+      .splendor-mobile-market-card
+      .splendor-mobile-card-top {
+      padding-top: 0;
+      align-items: flex-start;
+    }
+    .tt-site
+      .splendor-board
+      .splendor-mobile-market-card
+      .splendor-mobile-card-top
+      > strong {
+      font-size: 11px;
+      padding: 0;
+    }
+    .tt-site
+      .splendor-board
+      .splendor-mobile-market-card
+      .splendor-mobile-card-top
+      > .splendor-mobile-bonus {
+      width: 45%;
+    }
+    .tt-site
+      .splendor-board
+      .splendor-mobile-tableau
+      .splendor-mobile-market-card
+      > .splendor-mobile-card-art {
+      left: auto;
+      right: 0;
+      top: auto;
+      bottom: 5%;
+      width: 66%;
+      transform: none;
+    }
+    .tt-site
+      .splendor-board
+      .splendor-mobile-tableau
+      .splendor-mobile-market-card
+      > .splendor-mobile-cost {
+      bottom: 1px;
+      left: 0;
+      gap: 0;
+    }
+    .tt-site
+      .splendor-board
+      .splendor-mobile-tableau
+      .splendor-mobile-market-card
+      > .splendor-mobile-cost
+      .splendor-mobile-cost-token {
+      padding: 0 1px;
+      height: 8px;
+      line-height: 1;
+      font-size: 8px;
+    }
+    .tt-site .splendor-mobile-action-main .splendor-selected-card-detail img {
+      max-height: 8cqh;
+    }
+    .tt-site .splendor-mobile > .splendor-mobile-self {
+      margin: 0;
+    }
   }
 }
