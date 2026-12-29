@@ -64,8 +64,25 @@ export function VoicePanel({
   matchID,
   playerID,
   credentials,
+  waiting = false,
   onSeatReplaced,
 }) {
+  const closedKey = `tt.voice.closed:${gameName}:${matchID}`;
+  const [closed, setClosed] = useState(() => {
+    try {
+      return sessionStorage.getItem(closedKey) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const joinAttempted = useRef(false);
+  // 同桌续局会更换 matchID，沿用关闭选择。换到其他房间会重新挂载。
+  useEffect(() => {
+    try {
+      if (closed) sessionStorage.setItem(closedKey, '1');
+      else sessionStorage.removeItem(closedKey);
+    } catch {}
+  }, [closedKey, closed]);
   const socketRef = useRef(null);
   const localStreamRef = useRef(null);
   const peerConnectionsRef = useRef(new Map());
@@ -520,15 +537,10 @@ export function VoicePanel({
   }, [removePeer, setLocalAudioEnabled, stopRemoteLevelMonitor]);
 
   const join = useCallback(
-    async (onlyListen = false) => {
+    async ({ onlyListen = false, fallbackToListen = false } = {}) => {
       if (joinedRef.current || joiningRef.current) return;
+      joinAttempted.current = true;
       setErrorMessage('');
-      if (!onlyListen && !navigator.mediaDevices?.getUserMedia) {
-        setErrorMessage(
-          '当前浏览器不支持麦克风，请使用最新版 Chrome、Safari 或 Firefox。',
-        );
-        return;
-      }
       if (
         typeof RTCPeerConnection === 'undefined' &&
         !window.AudioContext &&
@@ -538,6 +550,7 @@ export function VoicePanel({
         return;
       }
 
+      setClosed(false);
       setConnectionState('connecting');
       setListenOnly(onlyListen);
       pendingToggleRef.current = !onlyListen && modeRef.current === 'toggle';
@@ -561,15 +574,32 @@ export function VoicePanel({
         );
         relayRef.current = relay;
         void relay?.resume().catch(() => setAudioBlocked(true));
+        let stream;
+        let micError = '';
         if (!onlyListen) {
-          const stream = await navigator.mediaDevices.getUserMedia({
-            audio: {
-              channelCount: { ideal: 1 },
-              echoCancellation: true,
-              noiseSuppression: prefs.noise,
-              autoGainControl: true,
-            },
-          });
+          try {
+            if (!navigator.mediaDevices?.getUserMedia)
+              throw new Error(
+                '当前浏览器无法使用麦克风，请检查浏览器和安全连接。',
+              );
+            stream = await navigator.mediaDevices.getUserMedia({
+              audio: {
+                channelCount: { ideal: 1 },
+                echoCancellation: true,
+                noiseSuppression: prefs.noise,
+                autoGainControl: true,
+              },
+            });
+          } catch (error) {
+            if (attempt !== joinAttemptRef.current) return;
+            if (!fallbackToListen) throw error;
+            micError = getErrorMessage(error);
+            onlyListen = true;
+            pendingToggleRef.current = false;
+            setListenOnly(true);
+          }
+        }
+        if (stream) {
           if (attempt !== joinAttemptRef.current) {
             stream.getTracks().forEach((track) => track.stop());
             return;
@@ -583,7 +613,7 @@ export function VoicePanel({
               setErrorMessage('麦克风连接中断，请重新加入或选择仅收听。');
               showVoiceToast('麦克风已断开');
             };
-          // Joining never opens the microphone unexpectedly.
+          // Keep capture muted until the server confirms our seat.
           setLocalAudioEnabled(false);
           // Wait until the relay has attached before exposing the joined controls.
           // Otherwise a fast press-and-hold can enable the track before the
@@ -618,10 +648,16 @@ export function VoicePanel({
           setJoined(true);
           connectedOnceRef.current = true;
           setConnectionState('connected');
-          setErrorMessage('');
+          setErrorMessage(micError);
           if (!announced) {
             announced = true;
-            showVoiceToast('已加入语音');
+            showVoiceToast(
+              micError
+                ? '麦克风不可用，已切换为仅收听'
+                : pendingToggleRef.current && !document.hidden
+                  ? '已加入语音，麦克风已开启'
+                  : '已加入语音',
+            );
           }
           if (onlyListen || document.hidden) return;
           if (modeRef.current === 'toggle' && pendingToggleRef.current) {
@@ -718,6 +754,19 @@ export function VoicePanel({
     ],
   );
 
+  // Only a verified seat in the waiting room can initiate automatic voice.
+  // Roster updates, rematches and preference edits must not reopen a mic.
+  useEffect(() => {
+    if (!waiting || closed || joinAttempted.current) return;
+    const start = () => {
+      if (!document.hidden && !joinAttempted.current)
+        void join({ fallbackToListen: true });
+    };
+    start();
+    document.addEventListener('visibilitychange', start);
+    return () => document.removeEventListener('visibilitychange', start);
+  }, [waiting, closed, join]);
+
   const toggleMicrophone = useCallback(() => {
     if (modeRef.current !== 'toggle' || !readyRef.current || listenOnly) return;
     setLocalAudioEnabled(!micEnabledRef.current);
@@ -790,9 +839,11 @@ export function VoicePanel({
     };
     window.addEventListener('pointerup', release, true);
     window.addEventListener('pointercancel', release, true);
+    window.addEventListener('blur', stopTalking);
     return () => {
       window.removeEventListener('pointerup', release, true);
       window.removeEventListener('pointercancel', release, true);
+      window.removeEventListener('blur', stopTalking);
     };
   }, [stopTalking]);
 
@@ -802,15 +853,15 @@ export function VoicePanel({
       modeRef.current = nextMode;
       speakingRef.current = false;
       talkPointerIdRef.current = null;
-      pendingToggleRef.current = false;
+      const open = nextMode === 'toggle' && !listenOnly && !document.hidden;
+      pendingToggleRef.current = open && joiningRef.current;
       setSpeaking(false);
-      setLocalAudioEnabled(false);
+      setLocalAudioEnabled(open && readyRef.current);
     },
-    [setLocalAudioEnabled],
+    [listenOnly, setLocalAudioEnabled],
   );
 
   const collapsePanel = useCallback(() => {
-    pendingToggleRef.current = false;
     // Collapsing must never leave a push-to-talk press active. A toggle-mode
     // microphone keeps its existing intent while the controls are minimized.
     if (modeRef.current === 'push') {
@@ -822,6 +873,14 @@ export function VoicePanel({
     setExpanded(false);
   }, [setLocalAudioEnabled]);
 
+  const closeVoice = () => {
+    setClosed(true);
+    disconnect();
+    setErrorMessage('');
+    collapsePanel();
+    showVoiceToast('已关闭语音');
+  };
+
   useEffect(() => {
     const collapseOnEscape = (event) => {
       if (event.key === 'Escape' && expanded) collapsePanel();
@@ -829,6 +888,17 @@ export function VoicePanel({
     document.addEventListener('keydown', collapseOnEscape);
     return () => document.removeEventListener('keydown', collapseOnEscape);
   }, [collapsePanel, expanded]);
+
+  useEffect(() => {
+    if (!expanded || gameName !== 'splendor') return;
+    // 选牌后立即让出确认栏，保留语音连接和当前模式。
+    const collapseOnTableClick = (event) => {
+      if (event.target.closest?.('.splendor-mobile')) collapsePanel();
+    };
+    document.addEventListener('click', collapseOnTableClick, true);
+    return () =>
+      document.removeEventListener('click', collapseOnTableClick, true);
+  }, [collapsePanel, expanded, gameName]);
 
   useEffect(() => {
     const stopForBackground = (event) => {
@@ -917,6 +987,7 @@ export function VoicePanel({
 
   useEffect(() => disconnect, [disconnect]);
 
+  const connecting = ['connecting', 'reconnecting'].includes(connectionState);
   const connectionLabel =
     connectionState === 'connected'
       ? '已连接'
@@ -1028,13 +1099,17 @@ export function VoicePanel({
             ref={launcherRef}
             className={`voice-launcher is-icon-only ${micEnabled || speaking ? 'is-live' : ''}`}
             type="button"
-            title={joined ? `房间语音（${connectionLabel}）` : '打开房间语音'}
+            title={
+              closed
+                ? '语音已关闭，点击重新加入'
+                : `房间语音（${connectionLabel}）`
+            }
             aria-label="打开房间语音控制"
             aria-expanded={false}
             onClick={() => setExpanded(true)}
           >
             <span className="voice-launcher-icon" aria-hidden="true">
-              {micEnabled || speaking ? '🎙️' : '🔊'}
+              {closed ? '🔇' : micEnabled || speaking ? '🎙️' : '🔊'}
             </span>
             <span
               className={`voice-launcher-status voice-status-${connectionState}`}
@@ -1047,7 +1122,13 @@ export function VoicePanel({
           <div className="voice-heading">
             <div>
               <h3>房间语音</h3>
-              <p className="voice-subtitle">加入后可和房间内的玩家直接通话</p>
+              <p className="voice-subtitle">
+                {closed
+                  ? '本房间语音已关闭'
+                  : mode === 'push'
+                    ? '按住发言，松开闭麦'
+                    : '闭麦后仍可收听'}
+              </p>
             </div>
             <div className="voice-heading-actions">
               <span
@@ -1079,45 +1160,60 @@ export function VoicePanel({
             {voiceActivityLabel}
           </p>
 
-          <div className="voice-toolbar">
-            <label className="voice-mode-label" htmlFor="voice-mode">
-              说话方式
-            </label>
-            <select
-              id="voice-mode"
-              className="voice-mode-select"
-              value={mode}
-              onChange={(event) => changeMode(event.target.value)}
-            >
-              <option value="toggle">点击开关麦克风</option>
-              <option value="push">按住说话</option>
-            </select>
-          </div>
+          {joined || connecting ? (
+            <div className="voice-room-actions">
+              <button
+                className="voice-leave-button"
+                type="button"
+                onClick={closeVoice}
+              >
+                关闭语音
+              </button>
+              <button
+                type="button"
+                className="voice-listen"
+                disabled={connecting && listenOnly}
+                onClick={() => {
+                  changeMode(mode === 'push' ? 'toggle' : 'push');
+                  if (listenOnly) {
+                    disconnect();
+                    void join({ fallbackToListen: true });
+                  }
+                }}
+              >
+                {mode === 'push' ? '开启自由说话' : '开启按住说话'}
+              </button>
+            </div>
+          ) : (
+            <div className="voice-toolbar">
+              <label className="voice-mode-label" htmlFor="voice-mode">
+                说话方式
+              </label>
+              <select
+                id="voice-mode"
+                className="voice-mode-select"
+                value={mode}
+                onChange={(event) => changeMode(event.target.value)}
+              >
+                <option value="toggle">自由说话</option>
+                <option value="push">按住说话</option>
+              </select>
+            </div>
+          )}
 
-          {['connecting', 'reconnecting'].includes(connectionState) ? (
-            <button
-              className="voice-leave-button"
-              type="button"
-              onClick={() => {
-                disconnect();
-                setErrorMessage('');
-              }}
-            >
-              取消连接
-            </button>
-          ) : !joined ? (
+          {connecting ? null : !joined ? (
             <div className="voice-join-options">
               <button
                 type="button"
                 className="voice-listen"
-                onClick={() => join(true)}
+                onClick={() => join({ onlyListen: true })}
               >
                 仅收听
               </button>
               <button
                 className="voice-primary-button"
                 type="button"
-                onClick={() => join(false)}
+                onClick={() => join()}
               >
                 {mode === 'toggle' ? '加入开麦' : '加入语音'}
               </button>
@@ -1130,7 +1226,7 @@ export function VoicePanel({
                   type="button"
                   onClick={() => {
                     disconnect();
-                    void join(false);
+                    void join({ fallbackToListen: true });
                   }}
                 >
                   {mode === 'toggle' ? '开启麦克风' : '切换到按住说话'}
@@ -1235,17 +1331,6 @@ export function VoicePanel({
                   点击播放其他玩家的语音
                 </button>
               ) : null}
-              <button
-                className="voice-leave-button"
-                type="button"
-                onClick={() => {
-                  disconnect();
-                  collapsePanel();
-                  showVoiceToast('已退出语音');
-                }}
-              >
-                退出语音
-              </button>
             </>
           )}
 

@@ -529,27 +529,66 @@ async function checkDoudizhuLandscape(page) {
     .waitFor();
 }
 
-async function joinSilentVoice(page) {
-  await page.bringToFront();
-  await page.evaluate(() => {
-    const source = new AudioContext().createMediaStreamDestination();
-    globalThis.testTracks = [];
-    navigator.mediaDevices.getUserMedia = async () => {
-      globalThis.testTracks.push(source.stream.getAudioTracks()[0]);
-      return source.stream;
+function installTestMic() {
+  globalThis.testTracks = [];
+  navigator.mediaDevices.getUserMedia = async () => {
+    const audio = new AudioContext();
+    const source = audio.createMediaStreamDestination();
+    const tone = audio.createOscillator();
+    tone.connect(source);
+    globalThis.startTestTone = () => {
+      tone.start();
+      return audio.resume();
     };
-  });
+    globalThis.testTracks.push(source.stream.getAudioTracks()[0]);
+    return source.stream;
+  };
+}
+
+async function checkWaitingVoice(page, listener) {
   const click = (name) =>
     page.getByRole('button', { name, exact: true }).click();
+  const layout = () =>
+    page.locator('.mg-lobby').evaluate((node) => {
+      const { top, height } = node.getBoundingClientRect();
+      return [top, height, scrollY];
+    });
+  const before = await layout();
   await click('打开房间语音控制');
-  await page.locator('#voice-mode').selectOption('toggle');
-  await click('加入开麦');
-  const mic = page.locator('.voice-mic-button');
-  await mic.waitFor();
-  if ((await mic.getAttribute('aria-pressed')) === 'false') await mic.click();
+  await click('开启按住说话');
+  await click('收起语音面板');
+  const talk = page.getByRole('button', { name: '按住说话，松开结束' });
+  const box = await talk.boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.locator('.voice-quick-talk.is-live').waitFor();
+  if (listener) {
+    await page.evaluate(() => globalThis.startTestTone());
+    await listener.waitForFunction(() =>
+      globalThis.__ttVoiceSpeakers.includes('0'),
+    );
+  }
+  await page.mouse.up();
+  await page.locator('.voice-quick-talk:not(.is-live)').waitFor();
+  if (listener)
+    await listener.waitForFunction(
+      () => !globalThis.__ttVoiceSpeakers.includes('0'),
+    );
+  await click('打开房间语音控制');
+  if (listener) {
+    await click('关闭语音');
+    await page.waitForFunction(
+      () => globalThis.testTracks[0].readyState === 'ended',
+    );
+    await click('打开房间语音控制');
+    await page.locator('#voice-mode').selectOption('toggle');
+    await click('加入开麦');
+  } else {
+    await click('开启自由说话');
+  }
   await page.locator('.voice-mic-button.is-live').waitFor();
   await click('收起语音面板');
-  await page.locator('.voice-quick-talk.is-live').waitFor();
+  assert.deepEqual(await layout(), before);
 }
 
 async function checkVoiceDrag(page) {
@@ -612,6 +651,63 @@ async function checkVoiceDrag(page) {
     await page.locator('.voice-quick-talk.is-live').waitFor();
   }
   console.log('桌面、竖屏旋转语音拖动与轻点开关通过');
+}
+
+async function checkSplendorVoice(page) {
+  const click = (name) =>
+    page.getByRole('button', { name, exact: true }).click();
+  await click('AI补齐开局');
+  await page.locator('.splendor-mobile-market-card').first().waitFor();
+  const layout = () =>
+    page.locator('.splendor-board').evaluate((node) => {
+      const { top, height } = node.getBoundingClientRect();
+      return [top, height, scrollY];
+    });
+  for (const [width, height] of [
+    [320, 680],
+    [390, 844],
+    [1280, 844],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.evaluate(
+      () =>
+        new Promise((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(resolve)),
+        ),
+    );
+    const before = await layout();
+    if (process.env.TABLETOP_SCREEN_DIR)
+      await page.screenshot({
+        path: path.join(
+          process.env.TABLETOP_SCREEN_DIR,
+          'gem-voice-' + width + '.png',
+        ),
+      });
+    await click('打开房间语音控制');
+    assert.deepEqual(
+      await layout(),
+      before,
+      '展开语音面板时牌桌保持稳定 ' + width,
+    );
+    await click('开启按住说话');
+    await click('收起语音面板');
+    assert.deepEqual(await layout(), before, '按住说话时牌桌保持稳定 ' + width);
+    await click('打开房间语音控制');
+    await click('开启自由说话');
+    await click('收起语音面板');
+    await click('打开房间语音控制');
+    await page.locator('.splendor-mobile-market-card').first().click();
+    await page.locator('.voice-panel.is-collapsed').waitFor();
+    await page.locator('.splendor-mobile-confirm-row .is-reserve').click({
+      trial: true,
+    });
+    await page.locator('.splendor-mobile-confirm-row .is-cancel').click();
+    assert.deepEqual(
+      await layout(),
+      before,
+      '选牌和收起语音时牌桌保持稳定 ' + width,
+    );
+  }
 }
 
 async function checkPaodekuaiDeal(page) {
@@ -758,6 +854,7 @@ async function checkThreeSeats(browser, base, post, cookie, game) {
       ]);
       const page = await context.newPage();
       page.setDefaultTimeout(12_000);
+      await page.addInitScript(installTestMic);
       pages.push(page);
       await page.addInitScript(
         ({ game, matchID, playerID, credentials }) => {
@@ -769,9 +866,17 @@ async function checkThreeSeats(browser, base, post, cookie, game) {
         { game, matchID, playerID, credentials: seat.playerCredentials },
       );
       await page.goto(base + '/#/room/' + game + '/' + matchID);
+      await page.locator('.voice-quick-talk.is-live').waitFor();
+      assert.equal(await page.evaluate(() => globalThis.testTracks.length), 1);
       await button(i, '准备').click();
       await button(i, '取消准备').waitFor();
     }
+    for (const [i, page] of pages.entries()) {
+      await checkWaitingVoice(page, i === 0 ? pages[1] : null);
+    }
+    console.log(
+      '三端待准备自动开麦、按住发言、对端收听、关闭释放和重新加入通过',
+    );
     await button(0, '开始游戏').click();
     if (game === 'paodekuai') {
       await checkPaodekuaiSeats(pages, button);
@@ -846,7 +951,7 @@ async function checkThreeSeats(browser, base, post, cookie, game) {
     await button(2, '不出').click();
     await check(0);
     const host = pages[0];
-    await joinSilentVoice(host);
+    await host.locator('.voice-quick-talk.is-live').waitFor();
     await button(0, '提示').click();
     for (const [width, height] of [
       [1444, 1274],
@@ -1171,6 +1276,7 @@ async function main() {
         }
       }
       const page = await context.newPage();
+      await page.addInitScript(installTestMic);
       if (game === 'doudizhu') {
         // 旧设备的牌面偏好不应改变手牌和底牌。
         await page.addInitScript(() => {
@@ -1202,6 +1308,11 @@ async function main() {
         );
         throw error;
       }
+      if (game !== 'silly-killer') {
+        await page
+          .locator('.voice-quick-talk.is-live')
+          .waitFor({ timeout: 8000 });
+      }
       await checkFullscreen(page);
       if (['paodekuai', 'doudizhu'].includes(game)) {
         assert.equal(await page.getByLabel('对局局数').inputValue(), '1');
@@ -1225,6 +1336,7 @@ async function main() {
       } else {
         await drawer.getByLabel('关闭菜单').click();
       }
+      if (game === 'splendor') await checkSplendorVoice(page);
       if (
         process.env.TABLETOP_TEST_CARDS &&
         ['holdem', 'zjh', 'niuniu', 'paigow', 'colorcards'].includes(game)
@@ -1377,7 +1489,7 @@ async function main() {
       }
       if (game === 'paodekuai' && process.env.TABLETOP_TEST_CARDS) {
         await checkThreeSeats(browser, base, post, cookie, game);
-        await joinSilentVoice(page);
+        await page.locator('.voice-quick-talk.is-live').waitFor();
         await page.getByRole('button', { name: /AI补齐开局/ }).click();
         const table = page.locator('.ddz-arena');
         await table.waitFor();

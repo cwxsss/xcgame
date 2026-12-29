@@ -75,6 +75,7 @@ export default function Room(props) {
           matchID={active.matchID}
           playerID={active.playerID}
           credentials={active.credentials}
+          waiting={active.waiting}
           onSeatReplaced={announceSeatLost}
         />
       )}
@@ -130,12 +131,15 @@ function Match({ room, roomCodeButton, journalOwner, setVoice }) {
         previous?.matchID === room.matchID &&
         previous.playerID === seat.playerID &&
         previous.credentials === seat.credentials
-          ? previous
-          : { matchID: room.matchID, ...seat },
+          ? previous.waiting === waiting
+            ? previous
+            : { ...previous, waiting }
+          : { matchID: room.matchID, ...seat, waiting },
       );
     }
   }, [
     game.voice,
+    waiting,
     exited,
     expired,
     seat,

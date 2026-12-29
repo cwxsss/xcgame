@@ -583,6 +583,7 @@ body.tt-in-game .tt-site .tt-main:has(.ddz-settlement) .voice-panel {
   padding: 5px 9px;
 }
 
+.voice-room-actions,
 .voice-join-options {
   display: grid;
   grid-template-columns: 1fr 1.3fr;
@@ -664,12 +665,15 @@ body.tt-in-game .tt-site .tt-main:has(.ddz-settlement) .voice-panel {
   margin-top: 12px;
 }
 
+.voice-room-actions {
+  margin-bottom: 10px;
+  font-size: 0.9rem;
+}
+
 .voice-leave-button {
-  background: transparent;
+  background: #fff0ef;
   color: #9b342c;
-  font-size: 0.84rem;
-  margin-top: 8px;
-  min-height: 36px;
+  padding-inline: 6px;
 }
 
 .voice-error {
