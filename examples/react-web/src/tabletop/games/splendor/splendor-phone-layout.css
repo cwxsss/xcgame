@@ -4,11 +4,15 @@
 
 /* Keep the phone board readable without changing the desktop layout. */
 @media (max-width: 620px) {
-  /* Share the board's top corners with the room controls. The first grid
-     row stays empty unless there is a notice or push-to-talk control. */
+  /* 语音快捷键单独占用固定底行。展开、收起和关闭都不移动牌桌。 */
+  body.tt-in-game .tt-site[data-game='splendor']:has(.splendor-mobile) {
+    --room-tools: 44px;
+  }
+
   body.tt-in-game .tt-main:has(.splendor-board .splendor-mobile) {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 0 minmax(0, 1fr) var(--room-tools);
     align-content: start;
     gap: 0;
     padding-bottom: env(safe-area-inset-bottom, 0px);
@@ -16,6 +20,20 @@
 
   .tt-main:has(.splendor-mobile) .voice-panel.is-collapsed {
     display: contents;
+  }
+
+  .tt-main:has(.splendor-mobile) .voice-quick-controls.is-floating-talk {
+    grid-area: 3 / 1;
+    place-self: center;
+    padding: 2px;
+    flex-wrap: nowrap;
+    z-index: 5;
+  }
+
+  /* 限制整行宽度，让明牌、售罄空位和牌堆按各自的原始比例同步缩放。 */
+  .splendor-mobile-tableau > .splendor-mobile-market {
+    width: min(100%, clamp(304px, 42svh, 470px));
+    justify-self: center;
   }
 
   .tt-main:has(.splendor-mobile) > .bgio-client {
@@ -51,13 +69,13 @@
   }
 
   .splendor-mobile > .splendor-mobile-status {
-    min-height: 30px;
+    min-height: calc(32px / var(--room-scale, 1));
     padding-inline: 36px;
   }
 
   .splendor-board > .splendor-mobile {
-    gap: 6px;
-    padding: 6px 5px 10px;
+    gap: 3px;
+    padding: 6px 5px 4px;
   }
 
   .splendor-mobile-players {
@@ -116,7 +134,7 @@
   .splendor-mobile-supply {
     width: 100%;
     margin: 0;
-    padding: 5px 3px;
+    padding: 2px 3px;
     border: 0;
     background: transparent;
     box-shadow: none;
@@ -248,11 +266,40 @@
     z-index: 20;
   }
 
+  /* 预览和确认按钮共用固定操作行，选牌时不把按钮挤到下一屏。 */
+  .splendor-mobile-action-main:has(.splendor-selected-card-detail) {
+    grid-template-columns: 24px minmax(0, 1fr);
+  }
+
+  .splendor-mobile-action-main .splendor-selected-card-detail {
+    margin: 0;
+  }
+
+  .splendor-selected-card-detail > img {
+    width: 100%;
+    max-height: 34px;
+    object-fit: contain;
+  }
+
+  .splendor-mobile-action-main .splendor-selected-card-detail > span {
+    display: none;
+  }
+
+  .splendor-mobile-action-main .splendor-mobile-confirm-row.is-card-action {
+    grid-column: auto;
+    gap: 3px;
+  }
+
+  .splendor-mobile-confirm-row.is-card-action button {
+    flex-basis: clamp(36px, 11vw, 56px);
+    padding-inline: 2px;
+  }
+
   .splendor-mobile-self {
     grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
     grid-template-rows: auto 32px minmax(17px, 1fr);
-    gap: 4px 8px;
-    padding: 6px;
+    gap: 2px 8px;
+    padding: 3px;
   }
 
   .splendor-mobile-self-heading {

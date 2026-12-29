@@ -233,7 +233,8 @@
     align-self: center;
   }
 
-  .tt-main .is-floating-talk .voice-quick-talk {
+  .tt-main .voice-quick-controls.is-floating-talk .voice-quick-talk {
+    min-height: min(36px, var(--ddz-info) - 2px);
     padding: 0 4px;
   }
 
@@ -691,7 +692,7 @@
     overflow: hidden;
   }
 
-  .tt-main:has(.voice-quick-controls) .ddz-hand-count {
+  .tt-main:has(.voice-panel) .ddz-hand-count {
     margin-inline-end: 144px;
   }
 
@@ -815,7 +816,7 @@
     padding-inline: 3px;
   }
 
-  .tt-main:has(.voice-quick-controls) .ddz-hand-count {
+  .tt-main:has(.voice-panel) .ddz-hand-count {
     margin-inline-end: 120px;
   }
 
