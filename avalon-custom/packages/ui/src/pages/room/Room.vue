@@ -204,6 +204,7 @@
         v-if="!inPerson && userID && !roomState.archived && !roomState.ai?.beginner"
         :roomUuid="uuid"
         :seatIds="roomState.players.map((player) => player.id).join(',')"
+        :roomStage="roomState.stage"
       >
         <template #tools><PlaygroundLauncher :turn-active="playgroundTurnActive" /></template>
       </VoicePanel>

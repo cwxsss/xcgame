@@ -41,6 +41,17 @@ const message = (error: unknown) => (error instanceof Error ? error.message : St
 
 export const isPushToTalkKey = (event: Pick<KeyboardEvent, 'code'>) => event.code === 'Space' || event.code === 'Enter';
 
+export const shouldAutoJoinRoomVoice = (stage: string | undefined, seated: boolean) =>
+  seated && (stage === 'created' || stage === 'locked');
+
+export const canAutoEnableRoomVoiceMicrophone = (options: {
+  eligible: boolean;
+  connected: boolean;
+  hidden: boolean;
+  closed: boolean;
+  mode: 'toggle' | 'pushToTalk';
+}) => options.eligible && options.connected && !options.hidden && !options.closed && options.mode === 'toggle';
+
 function loadPreferences(persistence?: Pick<VoicePreferenceStore, 'getItem' | 'setItem'>): Preferences {
   try {
     const raw = persistence?.getItem(preferenceKey);

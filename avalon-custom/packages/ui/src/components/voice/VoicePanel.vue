@@ -36,10 +36,9 @@
         :class="{ 'is-hold-mode': talkMode === 'pushToTalk' }"
         :aria-label="talkModeLabel"
         :title="talkModeLabel"
-        :aria-pressed="talkMode === 'pushToTalk'"
         @click="toggleTalkMode"
       >
-        {{ talkMode === 'pushToTalk' ? $t('voice.talkModeHoldShort') : $t('voice.talkModeToggleShort') }}
+        {{ talkModeLabel }}
       </button>
       <button
         v-if="isConnected"
@@ -66,6 +65,16 @@
         @contextmenu.prevent
       >
         <VoiceIcon :name="talkMode === 'pushToTalk' ? 'mic' : voice.microphoneEnabled.value ? 'mic' : 'micOff'" />
+      </button>
+      <button
+        v-if="isConnected || voice.status.value === 'connecting' || voice.reconnecting.value"
+        type="button"
+        class="voice-dock-close"
+        :aria-label="$t('voice.closeVoice')"
+        :title="$t('voice.closeVoice')"
+        @click="closeVoice"
+      >
+        <VoiceIcon name="leave" />
       </button>
       <div v-if="$slots.tools" class="voice-dock-tools"><slot name="tools" /></div>
     </div>
@@ -108,6 +117,25 @@
           <template v-if="voice.state.value.available && voice.state.value.canJoin">
             <template v-if="isConnected">
               <button
+                v-if="talkMode === 'pushToTalk'"
+                type="button"
+                class="voice-microphone voice-hold"
+                :class="{ 'is-muted': !pushToTalkActive }"
+                :aria-pressed="pushToTalkActive"
+                :disabled="voice.reconnecting.value"
+                @pointerdown="beginPushToTalk"
+                @pointerup="endPushToTalk"
+                @pointercancel="endPushToTalk"
+                @lostpointercapture="endPushToTalk"
+                @keydown="handlePushToTalkKeyDown"
+                @keyup="handlePushToTalkKeyUp"
+                @blur="endPushToTalk"
+                @contextmenu.prevent
+              >
+                <VoiceIcon name="mic" />{{ $t(pushToTalkActive ? 'voice.releaseToMute' : 'voice.talkModeHold') }}
+              </button>
+              <button
+                v-else
                 type="button"
                 class="voice-microphone"
                 :class="{ 'is-muted': !voice.microphoneEnabled.value }"
@@ -146,7 +174,7 @@
                 <p v-if="voice.microphoneError.value === 'permission'" class="voice-hint">
                   {{ $t('voice.micSystemHelp') }}
                 </p>
-                <div class="voice-mic-help-actions">
+                <div v-if="talkMode === 'toggle'" class="voice-mic-help-actions">
                   <button
                     type="button"
                     class="voice-primary"
@@ -243,7 +271,7 @@
                 type="button"
                 class="voice-primary"
                 :disabled="voice.status.value === 'connecting'"
-                @click="voice.join"
+                @click="joinVoice"
               >
                 <VoiceIcon name="headphones" />{{
                   $t(
@@ -280,8 +308,8 @@
               :aria-label="$t('voice.masterVolume')"
               @input="setMasterVolume"
           /></label>
-          <button type="button" class="voice-leave" @click="voice.leave">
-            <VoiceIcon name="leave" />{{ $t('voice.leave') }}
+          <button type="button" class="voice-leave" @click="closeVoice">
+            <VoiceIcon name="leave" />{{ $t('voice.closeVoice') }}
           </button>
         </footer>
       </section>
@@ -298,10 +326,15 @@ import { roomVoiceKey } from '@/helpers/room-voice-context';
 import { useI18n } from 'vue-i18n';
 import { socket } from '@/api/socket';
 import { useStore } from '@/store';
-import { createRoomVoice, isPushToTalkKey } from '@/helpers/composables/useRoomVoice';
+import {
+  canAutoEnableRoomVoiceMicrophone,
+  createRoomVoice,
+  isPushToTalkKey,
+  shouldAutoJoinRoomVoice,
+} from '@/helpers/composables/useRoomVoice';
 import { loadLiveKitVoiceClient } from '@/helpers/composables/liveKitVoiceClient';
 
-const props = defineProps<{ roomUuid: string; seatIds: string }>();
+const props = defineProps<{ roomUuid: string; seatIds: string; roomStage?: 'created' | 'locked' | 'started' }>();
 const store = useStore();
 const { t } = useI18n();
 const open = ref(false);
@@ -338,6 +371,20 @@ onUnmounted(() => {
   if (voiceContext?.value === voice) voiceContext.value = undefined;
 });
 const ownUserID = computed(() => store.state.profile?.id ?? '');
+const isSeatedPlayer = computed(() =>
+  Boolean(ownUserID.value && props.seatIds.split(',').filter(Boolean).includes(ownUserID.value)),
+);
+const shouldAutoJoin = computed(() => shouldAutoJoinRoomVoice(props.roomStage, isSeatedPlayer.value));
+const autoJoinAttempted = ref(false);
+const isVoiceClosed = (roomID: string) => {
+  try {
+    return sessionStorage.getItem('avalon.voice.closed:' + roomID) === '1';
+  } catch {
+    return false;
+  }
+};
+const voiceClosed = ref(isVoiceClosed(props.roomUuid));
+const pageHidden = ref(typeof document !== 'undefined' && document.hidden);
 const userStatus = (id: string) => voice.userStatus(id, ownUserID.value);
 const isConnected = computed(() => voice.status.value === 'connected');
 const participantCount = computed(() =>
@@ -366,11 +413,10 @@ const talkMode = ref<VoiceTalkMode>(
   preferenceStore?.getItem(talkModePreferenceKey) === 'pushToTalk' ? 'pushToTalk' : 'toggle',
 );
 const talkModeLabel = computed(() =>
-  t('voice.talkModeCurrent', {
-    mode: t(talkMode.value === 'pushToTalk' ? 'voice.talkModeHold' : 'voice.talkModeToggle'),
-  }),
+  t(talkMode.value === 'pushToTalk' ? 'voice.talkModeDisableHold' : 'voice.talkModeEnableHold'),
 );
 const micHelpOpen = ref(false);
+const autoMicrophonePending = ref(false);
 const microphoneWasEnabled = ref(false);
 const micHelpText = computed(() => {
   const failure = voice.microphoneError.value;
@@ -392,6 +438,24 @@ const requestMicrophone = async () => {
     microphoneWasEnabled.value = true;
     micHelpOpen.value = false;
   }
+};
+const joinVoice = async () => {
+  voiceClosed.value = false;
+  try {
+    sessionStorage.removeItem('avalon.voice.closed:' + props.roomUuid);
+  } catch {}
+  autoJoinAttempted.value = true;
+  await voice.join();
+};
+const closeVoice = () => {
+  voiceClosed.value = true;
+  try {
+    sessionStorage.setItem('avalon.voice.closed:' + props.roomUuid, '1');
+  } catch {}
+  endPushToTalk();
+  void voice.leave();
+  open.value = false;
+  showVoiceToast(t('voice.closed'));
 };
 const toggleMic = () => {
   if (voice.microphoneEnabled.value) {
@@ -449,7 +513,8 @@ const handlePushToTalkKeyUp = (event: KeyboardEvent) => {
 const toggleTalkMode = () => {
   const nextMode: VoiceTalkMode = talkMode.value === 'pushToTalk' ? 'toggle' : 'pushToTalk';
   if (nextMode === 'toggle') endPushToTalk();
-  if (nextMode === 'pushToTalk' && voice.microphoneEnabled.value) void voice.setMicrophoneEnabled(false);
+  if (nextMode === 'pushToTalk' && (voice.microphoneEnabled.value || voice.microphonePending.value))
+    void voice.setMicrophoneEnabled(false);
   talkMode.value = nextMode;
   try {
     preferenceStore?.setItem(talkModePreferenceKey, nextMode);
@@ -462,8 +527,11 @@ watch(voice.reconnecting, (reconnecting) => {
 });
 watch(voice.microphoneError, (failure) => {
   if (failure) {
-    open.value = true;
-    micHelpOpen.value = true;
+    if (autoMicrophonePending.value) showVoiceToast(t('voice.micNeedsAttention'));
+    else {
+      open.value = true;
+      micHelpOpen.value = true;
+    }
   }
 });
 const voiceToast = ref('');
@@ -481,7 +549,7 @@ watch(isConnected, (connected) => {
   if (!connected) micHelpOpen.value = false;
   if (!connected) {
     endPushToTalk();
-    if (hadVoiceConnection.value) showVoiceToast(t('voice.left'));
+    if (hadVoiceConnection.value && !voiceClosed.value) showVoiceToast(t('voice.left'));
     return;
   }
   hadVoiceConnection.value = true;
@@ -539,20 +607,65 @@ const connected = () => scheduleRefresh();
 const handleWindowBlur = () => endPushToTalk();
 const handlePointerCancel = () => endPushToTalk();
 const handleVisibilityChange = () => {
-  if (document.visibilityState === 'hidden') endPushToTalk();
+  pageHidden.value = document.visibilityState === 'hidden';
+  if (pageHidden.value) endPushToTalk();
 };
-const handlePageHide = () => endPushToTalk();
+const handlePageHide = () => {
+  pageHidden.value = true;
+  endPushToTalk();
+};
 watch(
   () => props.roomUuid,
   (roomID) => {
     clearTimeout(refreshTimer);
     refreshTimer = undefined;
     lastRefresh = Date.now();
+    autoJoinAttempted.value = false;
+    voiceClosed.value = isVoiceClosed(roomID);
     void voice.setRoom(roomID);
   },
   { flush: 'sync' },
 );
 watch(() => props.seatIds, scheduleRefresh);
+watch(isSeatedPlayer, (seated, wasSeated) => {
+  if (wasSeated && !seated) {
+    endPushToTalk();
+    void voice.leave();
+    autoJoinAttempted.value = false;
+  }
+});
+
+// Use the same server permission check as the manual join button. Do not
+// repeat the microphone request on every roster update or reconnect.
+watch(
+  [shouldAutoJoin, pageHidden, () => voice.state.value.available, () => voice.state.value.canJoin, () => props.roomUuid],
+  async ([eligible, hidden, available, canJoin], _, onCleanup) => {
+    if (!eligible || hidden || !available || !canJoin || voiceClosed.value || autoJoinAttempted.value) return;
+    if (voice.status.value === 'connecting' || isConnected.value) return;
+    let current = true;
+    onCleanup(() => {
+      current = false;
+      if (autoMicrophonePending.value) void voice.setMicrophoneEnabled(false);
+    });
+    autoJoinAttempted.value = true;
+    await voice.join();
+    if (!current) return;
+    if (!isConnected.value) {
+      autoJoinAttempted.value = false;
+      return;
+    }
+    if (!canAutoEnableRoomVoiceMicrophone({
+      eligible: shouldAutoJoin.value,
+      connected: isConnected.value,
+      hidden: pageHidden.value,
+      closed: voiceClosed.value,
+      mode: talkMode.value,
+    })) return;
+    autoMicrophonePending.value = true;
+    await requestMicrophone();
+    autoMicrophonePending.value = false;
+  },
+);
 watch(
   () => voice.participants.value.map((participant) => participant.userID).join(','),
   () => {
@@ -713,6 +826,13 @@ onUnmounted(() => {
   width: 16px;
   height: 16px;
 }
+.voice-hold,
+.voice-quick-mic {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
 .voice-quick-mic {
   display: grid;
   place-items: center;
@@ -720,9 +840,6 @@ onUnmounted(() => {
   height: 44px;
   border-radius: 12px;
   background: rgba(var(--v-theme-success), 0.12);
-  touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
 }
 .voice-quick-mic.is-muted {
   background: rgba(var(--v-theme-text-primary), 0.09);
@@ -734,6 +851,19 @@ onUnmounted(() => {
   background: rgb(var(--v-theme-primary));
   color: white;
   transform: scale(0.94);
+}
+.voice-dock-close {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 44px;
+  margin-inline-start: 2px;
+  border-radius: 12px;
+  color: rgba(var(--v-theme-text-primary), 0.72);
+}
+.voice-dock-close:hover {
+  background: rgba(var(--v-theme-error), 0.12);
+  color: rgb(var(--v-theme-error));
 }
 .voice-toast {
   position: absolute;
@@ -1170,6 +1300,15 @@ onUnmounted(() => {
   .voice-footer {
     padding-left: 16px;
     padding-right: 16px;
+  }
+}
+@media (max-width: 380px) {
+  .voice-dock.is-connected .voice-dock-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 }
 @media (max-height: 500px) {
