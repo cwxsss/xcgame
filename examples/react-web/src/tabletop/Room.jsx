@@ -5,6 +5,7 @@ import { games } from './shared/game-catalog';
 import { useRoomSize } from './shared/useRoomSize';
 import { RoomMenu } from './shared/RoomMenu';
 import { FullscreenButton } from './shared/FullscreenButton';
+import { createMatchFullscreen } from './shared/match-fullscreen';
 import { VoicePanel } from './VoicePanel';
 import {
   readSeat,
@@ -100,6 +101,11 @@ function Match({ room, roomCodeButton, journalOwner, setVoice }) {
   const fixedLandscape = games[room.game].landscape;
   const [exited, setExited] = useState(false);
   const [waiting, setWaiting] = useState(false);
+  const [fullscreen] = useState(createMatchFullscreen);
+  useEffect(() => fullscreen.leave, [fullscreen]);
+  useEffect(() => {
+    if (exited || expired || !seat) fullscreen.leave();
+  }, [fullscreen, exited, expired, seat]);
   const [startingWithAI, setStartingWithAI] = useState(false);
   const [rematchBusy, setRematchBusy] = useState(false);
   const [rematchError, setRematchError] = useState('');
@@ -512,6 +518,7 @@ function Match({ room, roomCodeButton, journalOwner, setVoice }) {
   }
   async function startWithAI(roles) {
     if (startingWithAI) return;
+    fullscreen.begin();
     setStartingWithAI(true);
     setError('');
     try {
@@ -521,6 +528,7 @@ function Match({ room, roomCodeButton, journalOwner, setVoice }) {
       }
       await request(`${roomPath(room)}/start-ai`, body);
     } catch (cause) {
+      fullscreen.cancelStart();
       setError(cause.message);
     } finally {
       setStartingWithAI(false);
@@ -881,6 +889,7 @@ function Match({ room, roomCodeButton, journalOwner, setVoice }) {
                 credentials={seat.credentials}
                 journalOwner={journalOwner}
                 onWaitingChange={setWaiting}
+                fullscreen={fullscreen}
                 onCancelAutoPlay={async () => {
                   try {
                     await request(roomPath(room) + '/cancel-autoplay', {

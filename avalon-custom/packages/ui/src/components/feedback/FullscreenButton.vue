@@ -30,15 +30,12 @@
 
 <script lang="ts">
 import { defineComponent, onMounted, onUnmounted, ref } from 'vue';
-
-type FullscreenDocument = Document & {
-  webkitFullscreenElement?: Element | null;
-  webkitExitFullscreen?: () => Promise<void> | void;
-};
-
-type FullscreenElement = HTMLElement & {
-  webkitRequestFullscreen?: () => Promise<void> | void;
-};
+import {
+  exitFullscreen,
+  canRequestFullscreen,
+  isFullscreen as isFullscreenActive,
+  requestFullscreen,
+} from '@/helpers/fullscreen';
 
 export default defineComponent({
   setup() {
@@ -46,10 +43,8 @@ export default defineComponent({
     const notice = ref('');
     let noticeTimer: ReturnType<typeof setTimeout> | undefined;
 
-    const currentDocument = () => document as FullscreenDocument;
     const syncFullscreenState = () => {
-      const doc = currentDocument();
-      isFullscreen.value = Boolean(doc.fullscreenElement || doc.webkitFullscreenElement);
+      isFullscreen.value = isFullscreenActive();
     };
     const showNotice = (message: string) => {
       notice.value = message;
@@ -59,26 +54,18 @@ export default defineComponent({
       }, 5200);
     };
     const toggleFullscreen = async () => {
-      const doc = currentDocument();
-      if (doc.fullscreenElement || doc.webkitFullscreenElement) {
-        try {
-          if (doc.exitFullscreen) await doc.exitFullscreen();
-          else if (doc.webkitExitFullscreen) await doc.webkitExitFullscreen();
-        } catch {
+      if (isFullscreenActive()) {
+        if (!(await exitFullscreen())) {
           showNotice('退出全屏失败，请使用浏览器返回键或系统手势。');
         }
         return;
       }
 
-      const root = doc.documentElement as FullscreenElement;
-      const requestFullscreen = root.requestFullscreen || root.webkitRequestFullscreen;
-      if (!requestFullscreen) {
+      if (!canRequestFullscreen()) {
         showNotice('当前浏览器不支持网页全屏。iPhone 可用 Safari 的“添加到主屏幕”后以网页 App 打开。');
         return;
       }
-      try {
-        await requestFullscreen.call(root);
-      } catch {
+      if (!(await requestFullscreen())) {
         showNotice('全屏未开启，请再次点击按钮。iPhone 可用 Safari 的“添加到主屏幕”后以网页 App 打开。');
       }
     };

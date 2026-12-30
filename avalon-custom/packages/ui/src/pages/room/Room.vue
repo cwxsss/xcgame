@@ -218,7 +218,7 @@
 import { localizedPath } from '@/router/paths';
 import { i18n } from '@/plugins/i18n';
 import { useRouter } from 'vue-router';
-import { defineComponent, ref, computed, watch, provide, shallowRef, onUnmounted } from 'vue';
+import { defineComponent, ref, computed, watch, provide, shallowRef, onMounted, onUnmounted } from 'vue';
 import { createRoomSession } from '@/helpers/room-session';
 import { trackRoomAcquisition } from '@/helpers/acquisition';
 import Board from '@/components/view/board/Board.vue';
@@ -245,6 +245,7 @@ import BotRematchButton from '@/components/view/board/modules/BotRematchButton.v
 import BeginnerTips from '@/components/view/information/BeginnerTips.vue';
 import { beginnerTipsSession as tipsSession, startBeginnerTips } from '@/helpers/beginner-tips-session';
 import FullscreenButton from '@/components/feedback/FullscreenButton.vue';
+import { createRoomFullscreen } from '@/helpers/fullscreen';
 
 type OrientationMode = 'auto' | 'landscape' | 'portrait';
 
@@ -334,6 +335,36 @@ export default defineComponent({
       ),
     );
     const game = stateManager.game;
+    let disposeFullscreen: (() => void) | undefined;
+    onMounted(() => {
+      const fullscreen = createRoomFullscreen();
+      // Socket.IO sends the start command synchronously in the host's click handler.
+      const onStart = (event: string, roomID: string, action?: string) => {
+        if (roomID !== props.uuid || roomState.value?.stage === 'started') return;
+        if (event === 'startGame' || event === 'startHumanAiRoom' || (event === 'controlAiRoom' && action === 'start'))
+          fullscreen.begin();
+      };
+      socket.onAnyOutgoing(onStart);
+      // Only the live game controls fullscreen, never the selected history frame.
+      const stop = watch(
+        () => {
+          const room = roomState.value;
+          const live = room?.stage === 'started' && room.roomID === props.uuid ? room.game : undefined;
+          return [props.uuid, room?.roomID, live?.uuid, live?.stage === 'end'] as const;
+        },
+        ([route, roomID, gameID, ended], previous) => {
+          if (previous && previous[0] !== route) fullscreen.leave();
+          if (roomID === route) fullscreen.sync(gameID, ended);
+        },
+        { immediate: true },
+      );
+      disposeFullscreen = () => {
+        stop();
+        socket.offAnyOutgoing(onStart);
+        fullscreen.leave();
+      };
+    });
+    onUnmounted(() => disposeFullscreen?.());
     const assassinationActive = ref(false);
     const spectatorDecisions = ref<AiSpectatorDecision[]>([]);
     const spectatorRoles = ref<Record<string, TRoles>>({});
