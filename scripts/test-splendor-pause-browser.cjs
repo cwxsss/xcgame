@@ -7,6 +7,7 @@ const { spawn } = require('node:child_process');
 const { createServer } = require('node:net');
 
 const playwright = require(process.env.PLAYWRIGHT_MODULE_DIR || 'playwright');
+const { resizeTable: resizeViewport } = require('./tabletop-viewport.cjs');
 const repo = path.resolve(__dirname, '..');
 const dist = process.env.TABLETOP_TEST_DIST;
 assert.ok(dist, 'Set TABLETOP_TEST_DIST to the built tabletop frontend');
@@ -137,7 +138,7 @@ async function main() {
       'displayed timer stays frozen',
     );
     for (const width of [320, 360, 390]) {
-      await guest.setViewportSize({ width, height: 800 });
+      await resizeViewport(guest, width, 800);
       const metrics = await guest.evaluate(() => ({
         width: document.documentElement.clientWidth,
         scroll: document.documentElement.scrollWidth,

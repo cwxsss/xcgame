@@ -6,6 +6,7 @@ const net = require('node:net');
 const os = require('node:os');
 const path = require('node:path');
 const playwright = require(process.env.PLAYWRIGHT_MODULE_DIR || 'playwright');
+const { resizeTable } = require('./tabletop-viewport.cjs');
 const repo = path.resolve(__dirname, '..');
 
 const games = [
@@ -41,13 +42,106 @@ async function checkFullscreen(page) {
   assert.ok(await page.evaluate(() => !document.fullscreenElement));
 }
 
+async function waitForFullscreen(page, expected) {
+  await page.waitForFunction(
+    (full) =>
+      (document.fullscreenElement === document.documentElement) === full,
+    expected,
+    { timeout: 5000 },
+  );
+}
+
+async function checkMatchFullscreen(
+  host,
+  browser,
+  base,
+  post,
+  cookie,
+  matchID,
+) {
+  const seat = await post('/games/gomoku/' + matchID + '/join', {
+    playerID: '1',
+    playerName: '全屏客席',
+  });
+  const guest = await browser.newPage({
+    viewport: { width: 320, height: 680 },
+    hasTouch: true,
+  });
+  try {
+    await guest.context().addCookies([
+      {
+        name: cookie.split('=')[0],
+        value: cookie.slice(cookie.indexOf('=') + 1),
+        url: base,
+      },
+    ]);
+    await guest.addInitScript(installTestMic);
+    await guest.addInitScript(
+      ({ matchID, credentials }) => {
+        localStorage.setItem(
+          'tabletop-seat:gomoku:' + matchID,
+          JSON.stringify({ playerID: '1', credentials }),
+        );
+        const request = Element.prototype.requestFullscreen;
+        Element.prototype.requestFullscreen = function (...args) {
+          if (!globalThis.allowFullscreen)
+            return Promise.reject(new Error('全屏请求被拦截'));
+          return request.apply(this, args);
+        };
+      },
+      { matchID, credentials: seat.playerCredentials },
+    );
+    await guest.goto(host.url());
+    for (const page of [guest, host]) {
+      await page.getByRole('button', { name: '准备', exact: true }).click();
+      await page.getByText('取消准备', { exact: true }).waitFor();
+      await waitForFullscreen(page, false);
+    }
+    await host.getByText('开始游戏', { exact: true }).click();
+    await waitForFullscreen(host, true);
+    await guest.locator('.gm-opening').waitFor();
+    await guest.evaluate(() => {
+      globalThis.allowFullscreen = true;
+    });
+    await guest.locator('.gm-dice-choice').tap();
+    await waitForFullscreen(guest, true);
+    await host.getByRole('button', { name: '退出全屏' }).click();
+    await waitForFullscreen(host, false);
+    await host.locator('.gm-dice-choice').click();
+    await host.locator('.gomoku-grid').waitFor();
+    assert.equal(
+      await host.evaluate(() => !!document.fullscreenElement),
+      false,
+    );
+    await host.getByRole('button', { name: '进入全屏' }).click();
+    await waitForFullscreen(host, true);
+    await host.getByText('认输', { exact: true }).click();
+    for (const page of [host, guest]) {
+      await page.locator('.mg-result-banner').waitFor();
+      await waitForFullscreen(page, true);
+    }
+    await guest.getByText('再来一局', { exact: true }).click();
+    await guest.locator('.mg-lobby').waitFor();
+    await waitForFullscreen(guest, false);
+    await host.evaluate(() => {
+      location.hash = '#/';
+    });
+    await waitForFullscreen(host, false);
+    console.log('双端开局、首次点击补全屏、手动退出、结算和返回房间/大厅通过');
+  } finally {
+    await guest.close();
+  }
+}
+
 async function checkDoudizhuLandscape(page) {
   page.setDefaultTimeout(10_000);
   const tap = (name) => page.getByRole('button', { name }).tap();
   const cards = page.locator('.ddz-hand-fan .ddz-card');
   // 只点叠牌露出的一边，竖屏旋转后左边对应屏幕上沿。
-  const tapCard = (card) => {
-    const { width, height } = page.viewportSize();
+  const viewport = () =>
+    page.evaluate(() => ({ width: innerWidth, height: innerHeight }));
+  const tapCard = async (card) => {
+    const { width, height } = await viewport();
     return card.tap({
       position: width < height ? { x: 20, y: 6 } : { x: 6, y: 20 },
     });
@@ -68,7 +162,7 @@ async function checkDoudizhuLandscape(page) {
       );
   const menu = page.getByRole('dialog', { name: '房间功能菜单' });
   const checkLandscape = async () => {
-    const { width, height } = page.viewportSize();
+    const { width, height } = await viewport();
     const layout = await page
       .locator('body.tt-force-landscape .tt-site[data-game="doudizhu"]')
       .evaluate((site) => {
@@ -151,7 +245,7 @@ async function checkDoudizhuLandscape(page) {
         })
         .map((el) => el.className);
     });
-    assert.deepEqual(clipped, [], JSON.stringify(page.viewportSize()));
+    assert.deepEqual(clipped, [], JSON.stringify(await viewport()));
   };
 
   const panel = page.locator('.ddz-theme-panel');
@@ -431,7 +525,7 @@ async function checkDoudizhuLandscape(page) {
     [1366, 768],
     [390, 844],
   ]) {
-    await page.setViewportSize({ width, height });
+    await resizeTable(page, width, height, true);
     await checkTable();
     assert.ok(await counter.isVisible());
     assert.ok(
@@ -603,7 +697,7 @@ async function checkVoiceDrag(page) {
     [390, 844],
     [320, 680],
   ]) {
-    await page.setViewportSize({ width, height });
+    await resizeTable(page, width, height);
     await page.evaluate(
       () =>
         new Promise((resolve) =>
@@ -658,6 +752,7 @@ async function checkSplendorVoice(page) {
     page.getByRole('button', { name, exact: true }).click();
   await click('AI补齐开局');
   await page.locator('.splendor-mobile-market-card').first().waitFor();
+  await waitForFullscreen(page, true);
   const layout = () =>
     page.locator('.splendor-board').evaluate((node) => {
       const { top, height } = node.getBoundingClientRect();
@@ -668,7 +763,7 @@ async function checkSplendorVoice(page) {
     [390, 844],
     [1280, 844],
   ]) {
-    await page.setViewportSize({ width, height });
+    await resizeTable(page, width, height);
     await page.evaluate(
       () =>
         new Promise((resolve) =>
@@ -960,7 +1055,7 @@ async function checkThreeSeats(browser, base, post, cookie, game) {
       [680, 320],
       [568, 320],
     ]) {
-      await host.setViewportSize({ width, height });
+      await resizeTable(host, width, height);
       await host.locator('.ddz-my-bar').waitFor();
       const overlap = await host.evaluate(() => {
         const boxes = [
@@ -985,7 +1080,7 @@ async function checkThreeSeats(browser, base, post, cookie, game) {
       );
     }
     await checkVoiceDrag(host);
-    await host.setViewportSize({ width: 1280, height: 844 });
+    await resizeTable(host, 1280, 844);
     async function finishHand(lead, selected = false) {
       const second = (lead + 1) % 3;
       for (let i = 0; i < 20; i++) {
@@ -1003,6 +1098,7 @@ async function checkThreeSeats(browser, base, post, cookie, game) {
       await host.locator('.voice-quick-talk.is-live').waitFor();
     }
     await finishHand(0, true);
+    await waitForFullscreen(host, true);
     await button(0, '下一局').click();
     const checkDeal = () =>
       host.waitForFunction(
@@ -1018,6 +1114,7 @@ async function checkThreeSeats(browser, base, post, cookie, game) {
         { timeout: 4500 },
       );
     await checkDeal();
+    await waitForFullscreen(host, true);
     await host.getByText('正在发牌…').waitFor({ state: 'hidden' });
     assert.equal(await limited.locator('b').textContent(), '1');
     assert.ok(await limited.isEnabled());
@@ -1039,6 +1136,7 @@ async function checkThreeSeats(browser, base, post, cookie, game) {
     for (const i of [0, 1, 2]) {
       await button(i, '再来一局').click();
       await pages[i].locator('.mg-lobby').waitFor();
+      await waitForFullscreen(pages[i], false);
     }
     await host.locator('.voice-quick-talk.is-live').waitFor();
     const config = host.locator('.cr-config');
@@ -1055,6 +1153,7 @@ async function checkThreeSeats(browser, base, post, cookie, game) {
     }
     await button(0, '开始游戏').click();
     await checkDeal();
+    await waitForFullscreen(host, true);
     assert.equal(await button(0, '记牌器').count(), 0);
     console.log('总排名后再来一局、保留语音、房主关闭记牌器和逐张起牌通过');
     console.log('斗地主三端出牌闹钟、过牌轮转与本人积分对齐通过');
@@ -1337,6 +1436,8 @@ async function main() {
         await drawer.getByLabel('关闭菜单').click();
       }
       if (game === 'splendor') await checkSplendorVoice(page);
+      if (game === 'gomoku')
+        await checkMatchFullscreen(page, browser, base, post, cookie, matchID);
       if (
         process.env.TABLETOP_TEST_CARDS &&
         ['holdem', 'zjh', 'niuniu', 'paigow', 'colorcards'].includes(game)
@@ -1344,6 +1445,7 @@ async function main() {
         page.setDefaultTimeout(8000);
         await page.getByRole('button', { name: /AI补齐开局/ }).click();
         await page.locator('.cr-table').waitFor();
+        await waitForFullscreen(page, true);
         assert.ok(
           await page.evaluate(
             () => document.documentElement.scrollWidth <= window.innerWidth,
@@ -1380,7 +1482,7 @@ async function main() {
         const checkScreens = async (phase) => {
           const result = [];
           for (const [width, height] of sizes) {
-            await page.setViewportSize({ width, height });
+            await resizeTable(page, width, height);
             await page.evaluate(
               () =>
                 new Promise((resolve) =>
@@ -1409,7 +1511,7 @@ async function main() {
                 ),
               });
           }
-          await page.setViewportSize({ width: 390, height: 844 });
+          await resizeTable(page, 390, 844);
           await page.waitForTimeout(120);
           return result;
         };
@@ -1470,6 +1572,7 @@ async function main() {
           );
         }
         await page.locator('.mg-result-banner').waitFor();
+        await waitForFullscreen(page, true);
         const results = await checkScreens('result');
         results.forEach((rect, i) =>
           rect.forEach((v, j) =>
@@ -1486,6 +1589,7 @@ async function main() {
         );
         await page.getByText('再来一局', { exact: true }).click();
         await page.locator('.mg-lobby').waitFor();
+        await waitForFullscreen(page, false);
       }
       if (game === 'paodekuai' && process.env.TABLETOP_TEST_CARDS) {
         await checkThreeSeats(browser, base, post, cookie, game);

@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-
-const active = () =>
-  Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+import {
+  enterFullscreen,
+  exitFullscreen,
+  isFullscreen as active,
+} from './match-fullscreen';
 
 function fullscreenHelp() {
   if (
@@ -16,7 +18,6 @@ function fullscreenHelp() {
 }
 
 export function FullscreenButton({ showLabel = false }) {
-  const button = React.useRef(null);
   const [full, setFull] = useState(active);
   const [notice, setNotice] = useState('');
   useEffect(() => {
@@ -24,17 +25,12 @@ export function FullscreenButton({ showLabel = false }) {
       setFull(active());
       setNotice('');
     };
-    const failed = () => {
-      if (button.current?.getClientRects().length) setNotice(fullscreenHelp());
-    };
     document.addEventListener('fullscreenchange', sync);
     document.addEventListener('webkitfullscreenchange', sync);
-    const root = document.documentElement;
-    root.addEventListener('webkitfullscreenerror', failed);
+    sync();
     return () => {
       document.removeEventListener('fullscreenchange', sync);
       document.removeEventListener('webkitfullscreenchange', sync);
-      root.removeEventListener('webkitfullscreenerror', failed);
     };
   }, []);
   useEffect(() => {
@@ -44,24 +40,10 @@ export function FullscreenButton({ showLabel = false }) {
   }, [notice]);
 
   async function toggle() {
-    const root = document.documentElement;
     try {
       if (active()) {
-        await (document.exitFullscreen || document.webkitExitFullscreen).call(
-          document,
-        );
-      } else if (
-        root.requestFullscreen &&
-        document.fullscreenEnabled !== false
-      ) {
-        await root.requestFullscreen({ navigationUI: 'hide' });
-      } else if (
-        !root.requestFullscreen &&
-        root.webkitRequestFullscreen &&
-        document.webkitFullscreenEnabled !== false
-      ) {
-        await root.webkitRequestFullscreen();
-      } else {
+        await exitFullscreen();
+      } else if (!(await enterFullscreen())) {
         setNotice(fullscreenHelp());
       }
     } catch {
@@ -75,7 +57,6 @@ export function FullscreenButton({ showLabel = false }) {
   return (
     <>
       <button
-        ref={button}
         type="button"
         className="tt-fullscreen"
         onClick={toggle}

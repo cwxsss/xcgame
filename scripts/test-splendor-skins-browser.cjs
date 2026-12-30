@@ -14,6 +14,7 @@ const { spawn } = require('node:child_process');
 const { createServer } = require('node:net');
 
 const playwright = require(process.env.PLAYWRIGHT_MODULE_DIR || 'playwright');
+const { resizeTable: resizeViewport } = require('./tabletop-viewport.cjs');
 const repo = path.resolve(__dirname, '..');
 const dist = process.env.TABLETOP_TEST_DIST;
 const playerCount = Number(process.env.SPLENDOR_TEST_PLAYERS || 4);
@@ -188,7 +189,7 @@ async function checkCardMotion(host, guest, stateFile) {
   writeFileSync(stateFile, JSON.stringify(state));
 
   const pages = [host, guest];
-  await guest.setViewportSize({ width: 1366, height: 768 });
+  await resizeViewport(guest, 1366, 768);
   for (const page of pages) {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.reload();
@@ -376,7 +377,7 @@ async function checkConcurrentPreviews(page) {
 }
 
 async function resizeTable(page, width, height) {
-  await page.setViewportSize({ width, height });
+  await resizeViewport(page, width, height);
   // useRoomSize applies zoom in a ResizeObserver after viewport changes.
   await page.evaluate(
     () =>
@@ -1291,7 +1292,7 @@ async function main() {
       );
     }
 
-    await host.setViewportSize({ width: 320, height: 800 });
+    await resizeViewport(host, 320, 800);
     await host.getByLabel('牌桌皮肤').selectOption('original');
     // Leave tier one selected for the reservation and purchase checks below.
     for (const tier of [3, 2, 1]) {
@@ -1382,7 +1383,7 @@ async function main() {
         ['none', 'normal'].includes(reservedStripe.content),
     );
     if (process.env.SKIN_SCREENSHOT_DIR) {
-      await host.setViewportSize({ width: 390, height: 844 });
+      await resizeViewport(host, 390, 844);
       await host.screenshot({
         path: path.join(
           process.env.SKIN_SCREENSHOT_DIR,
@@ -1424,10 +1425,10 @@ async function main() {
     );
     const next = pages[2] || host;
     if (playerCount === 4) {
-      await guest.setViewportSize({ width: 320, height: 800 });
+      await resizeViewport(guest, 320, 800);
       await guest.emulateMedia({ reducedMotion: 'no-preference' });
     }
-    await next.setViewportSize({ width: 320, height: 800 });
+    await resizeViewport(next, 320, 800);
     const reservedBefore = await next
       .locator('.splendor-mobile-reserved:not(.is-empty)')
       .count();
@@ -1491,7 +1492,7 @@ async function main() {
         await holdOpponentPreview(guest, page === host ? 0 : 3);
       }
       await checkConcurrentPreviews(guest);
-      await guest.setViewportSize({ width: 390, height: 844 });
+      await resizeViewport(guest, 390, 844);
       await guest
         .locator('.splendor-mobile-supply .splendor-mobile-gem.is-white')
         .click();
@@ -1539,7 +1540,7 @@ async function main() {
       writeFileSync(stateFile, JSON.stringify(state));
 
       const lastPlayer = pages[2];
-      await lastPlayer.setViewportSize({ width: 390, height: 844 });
+      await resizeViewport(lastPlayer, 390, 844);
       await lastPlayer.reload();
       await lastPlayer.getByLabel('牌桌皮肤').selectOption('classic');
       const lastDeck = lastPlayer.locator(
@@ -1592,7 +1593,7 @@ async function main() {
       }
       await lastPlayer.getByLabel('牌桌皮肤').selectOption('original');
       assert.equal(await spriteColumn(lastDeck), 0);
-      await lastPlayer.setViewportSize({ width: 1366, height: 768 });
+      await resizeViewport(lastPlayer, 1366, 768);
       assert.equal(
         await lastDeck.evaluate(
           (element) => getComputedStyle(element).backgroundImage,
@@ -1628,13 +1629,13 @@ async function main() {
       state.value._stateID += 1;
       writeFileSync(stateFile, JSON.stringify(state));
 
-      await host.setViewportSize({ width: 390, height: 844 });
+      await resizeViewport(host, 390, 844);
       await host.reload();
       await host.locator('.splendor-mobile-noble.is-near').first().waitFor();
       for (const skin of ['original', 'classic']) {
         await host.getByLabel('牌桌皮肤').selectOption(skin);
         for (const width of [320, 390, 621, 1366]) {
-          await host.setViewportSize({ width, height: 900 });
+          await resizeViewport(host, width, 900);
           const nearNoble = host
             .locator('.splendor-mobile-noble.is-near')
             .first();
@@ -1708,9 +1709,12 @@ async function main() {
       }
       await host.getByLabel('牌桌皮肤').selectOption('classic');
       const market = host.locator('.splendor-mobile-market');
-      const desktopViewport = host.viewportSize();
+      const desktopViewport = await host.evaluate(() => [
+        innerWidth,
+        innerHeight,
+      ]);
       const beforeClaim = await market.boundingBox();
-      await host.setViewportSize({ width: 390, height: 844 });
+      await resizeViewport(host, 390, 844);
       await host.emulateMedia({ reducedMotion: 'no-preference' });
       const claim = host.locator('.splendor-mobile-noble.is-eligible').first();
       const portrait = await animalPortrait(
@@ -1726,7 +1730,7 @@ async function main() {
       await host
         .getByRole('button', { name: /查看我的资源.*2位贵族/ })
         .waitFor();
-      await host.setViewportSize(desktopViewport);
+      await resizeViewport(host, ...desktopViewport);
       assert.equal(
         await animalPortrait(
           host.locator('.is-you .splendor-player-noble-badge').last(),

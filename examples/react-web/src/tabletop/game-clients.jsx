@@ -80,11 +80,18 @@ async function createClient(key) {
   return {
     default: Client({
       game,
-      board: function RoomBoard({ onWaitingChange, journalOwner, ...props }) {
-        const waiting = !props.ctx.gameover && !props.G.started;
+      board: function RoomBoard({
+        onWaitingChange,
+        fullscreen,
+        journalOwner,
+        ...props
+      }) {
+        const finished = Boolean(props.ctx.gameover);
+        const waiting = !finished && !props.G.started;
         useEffect(() => {
           onWaitingChange(waiting);
-        }, [onWaitingChange, waiting]);
+          fullscreen.sync(waiting, finished);
+        }, [onWaitingChange, fullscreen, waiting, finished]);
         useEffect(() => {
           recordTable(journalOwner, key, props);
         }, [
@@ -101,12 +108,22 @@ async function createClient(key) {
             !props.ctx.gameover &&
             (key === 'paodekuai' || !games[key].card),
         );
+        const moves = React.useMemo(() => {
+          if (!waiting || !guarded.startGame) return guarded;
+          return {
+            ...guarded,
+            startGame(...args) {
+              fullscreen.begin();
+              return guarded.startGame(...args);
+            },
+          };
+        }, [waiting, guarded, fullscreen]);
         const autoPlay = props.G.autoPlayPlayers?.includes(
           String(props.playerID),
         );
         return (
           <>
-            <Board {...props} moves={guarded} />
+            <Board {...props} moves={moves} />
             {autoPlay &&
               !props.ctx.gameover &&
               !props.G.handResult &&
